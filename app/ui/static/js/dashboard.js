@@ -742,7 +742,7 @@ window.openEditTalkModal = function(row) {
   const r = document.getElementById('quick-talk-room');
   loadQuickRooms(m.dataset.eventId, row.dataset.room || '');
   const sem = document.getElementById('quick-talk-speaker-email');
-  if (sem) sem.value = row.dataset.speakerEmail || '';
+  if (sem) sem.value = row.dataset.speakerEmails || row.dataset.speakerEmail || '';
   const toLocalInputFormat = (isoString) => {
     if (!isoString) return '';
     const d = new Date(isoString);
@@ -952,10 +952,11 @@ window.submitQuickTalk = async function() {
 
   try {
     const payload = editId ? { title, room } : { event_name: eventName, title, room };
-    if (speakerEmail) {
-      payload.speaker_email = speakerEmail;
+    const parsedEmails = [...new Set(speakerEmail.split(',').map(e => e.trim().toLowerCase()).filter(Boolean))];
+    if (parsedEmails.length > 0) {
+      payload.speaker_emails = parsedEmails;
     } else if (editId) {
-      payload.speaker_email = null;
+      payload.speaker_emails = [];
     }
 
     if (!editId && eventId) {

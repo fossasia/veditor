@@ -90,7 +90,14 @@ def _get_safe_redirect_target(target: str | None, default: str = '/studio') -> s
 
 
 def _sync_speaker_role(user: models.User, db: Session, email: str) -> None:
-    has_talk = db.scalar(select(models.Talk).where(models.Talk.speaker_email == email))
+    clean = email.strip().lower()
+    has_talk = (
+        db.scalar(
+            select(models.Talk.id).where(models.Talk.speaker_emails.contains([clean]))
+        )
+        if clean
+        else None
+    )
     if user.role == AuthRole.USER and has_talk:
         user.role = AuthRole.SPEAKER
         db.commit()
@@ -301,7 +308,7 @@ def signup_submit(
     hashed = hash_password(password)
 
     has_talk = db.scalar(
-        select(models.Talk).where(models.Talk.speaker_email == clean_email)
+        select(models.Talk.id).where(models.Talk.speaker_emails.contains([clean_email]))
     )
     user_role = AuthRole.SPEAKER if has_talk else AuthRole.USER
 

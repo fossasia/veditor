@@ -4177,8 +4177,12 @@ def test_admin_account_with_speaker_role_accesses_speaker_editor(
 
 
 def test_talk_speaker_email_index() -> None:
-    """Ensure speaker_email column has an index defined on models.Talk."""
-    assert models.Talk.__table__.c.speaker_email.index is True
+    """Ensure speaker_emails column has a GIN index defined on models.Talk."""
+    from sqlalchemy import Table
+
+    table = models.Talk.__table__
+    assert isinstance(table, Table)
+    assert any(idx.name == 'ix_talks_speaker_emails' for idx in table.indexes)
 
 
 def test_admin_can_edit_completed_talk_ui(
@@ -5783,3 +5787,72 @@ def test_import_schedule_coderabbit_edge_cases(
     assert talk2.speaker_email == 'charlie@example.com'
     # 01:15 = 75 minutes = 4500 seconds
     assert (talk2.end - talk2.start).total_seconds() == 4500.0
+
+
+def test_multi_speaker_studio_access_and_conflict_notices(
+    client: TestClient, db_session: Session
+) -> None:
+    """Any assigned panelist accesses Studio and sees edit/processing/finalized notices."""
+    now = datetime.now(UTC)
+    event = models.Event(name=f'Panel Conf {uuid.uuid4().hex[:6]}')
+    db_session.add(event)
+    db_session.commit()
+
+    talk = models.Talk(
+        event_id=event.id,
+        title='Panel Session',
+        speaker_emails=['alice@panel.org', 'bob@panel.org'],
+        status=TalkStatus.CUTTING,
+        cut_by_email='alice@panel.org',
+        cut_at=now,
+        cut_start=5.0,
+        cut_end=45.0,
+        start=now,
+        end=now + timedelta(minutes=30),
+    )
+    db_session.add(talk)
+    db_session.commit()
+
+    tok_bob = create_sso_token(
+        scope_type='talk',
+        scope_id=talk.id,
+        role=AuthRole.SPEAKER,
+        email='bob@panel.org',
+    )
+    client.cookies.set('veditor_session', tok_bob)
+
+    # 1. Cutting state: Bob sees processing notice for Alice's edit
+    res_cutting = client.get(f'/studio/talks/{talk.id}')
+    assert res_cutting.status_code == 200
+    assert 'alice@panel.org' in res_cutting.text
+    assert 'preview is still rendering' in res_cutting.text
+    assert 'data-speaker-viewer="true"' in res_cutting.text
+
+    # 2. Preview state: Bob sees already-edited metadata & notice; Alice does not
+    talk.status = TalkStatus.PREVIEW
+    db_session.commit()
+    res_preview_bob = client.get(f'/studio/talks/{talk.id}')
+    assert res_preview_bob.status_code == 200
+    assert 'Already edited by' in res_preview_bob.text
+    assert 'data-cut-by-email="alice@panel.org"' in res_preview_bob.text
+
+    tok_alice = create_sso_token(
+        scope_type='talk',
+        scope_id=talk.id,
+        role=AuthRole.SPEAKER,
+        email='alice@panel.org',
+    )
+    client.cookies.set('veditor_session', tok_alice)
+    res_preview_alice = client.get(f'/studio/talks/{talk.id}')
+    assert res_preview_alice.status_code == 200
+    assert 'Already edited by' not in res_preview_alice.text
+
+    # 3. Finalized state (done): speaker edits locked with organizer contact notice
+    talk.status = TalkStatus.DONE
+    db_session.commit()
+    client.cookies.set('veditor_session', tok_bob)
+    res_done = client.get(f'/studio/talks/{talk.id}')
+    assert res_done.status_code == 200
+    assert 'contact an organizer' in res_done.text
+    assert 'btn-needs-work' not in res_done.text
+    client.cookies.clear()

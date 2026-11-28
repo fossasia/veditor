@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from datetime import UTC, date, datetime, tzinfo
 from typing import Any, Self
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -24,7 +25,13 @@ from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.ext.mutable import MutableDict
 from sqlalchemy.orm import Mapped, mapped_column, relationship, validates
 
-from .consts import AuthRole, JobKind, JobStatus, TalkStatus
+from .consts import (
+    AuthRole,
+    JobKind,
+    JobStatus,
+    TalkStatus,
+    normalize_speaker_emails,
+)
 from .db import Base
 from .retention import validate_retention_overrides
 
@@ -265,6 +272,7 @@ class Talk(Base):
         UniqueConstraint(
             'event_id', 'external_id', name='uq_talks_event_id_external_id'
         ),
+        Index('ix_talks_speaker_emails', 'speaker_emails', postgresql_using='gin'),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -285,8 +293,11 @@ class Talk(Base):
         nullable=False,
         default=TalkStatus.WAITING_FILES,
     )
-    speaker_email: Mapped[str | None] = mapped_column(
-        String(255), nullable=True, index=True
+    speaker_emails: Mapped[list[str]] = mapped_column(
+        ARRAY(Text),
+        nullable=False,
+        default=list,
+        server_default=text("'{}'"),
     )
     handed_off_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
@@ -299,6 +310,10 @@ class Talk(Base):
     cut_end: Mapped[float | None] = mapped_column(Float, nullable=True)
     cut_segments: Mapped[list[dict[str, float]] | None] = mapped_column(
         JSONB, nullable=True
+    )
+    cut_by_email: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    cut_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
     )
     include_intro: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     include_outro: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
@@ -328,9 +343,40 @@ class Talk(Base):
         back_populates='talk', cascade='all, delete-orphan'
     )
 
-    @validates('speaker_email')
-    def _validate_speaker_email(self, key: str, value: str | None) -> str | None:
+    def __init__(self, **kwargs: Any) -> None:
+        if 'speaker_emails' in kwargs:
+            kwargs.pop('speaker_email', None)
+            if kwargs['speaker_emails'] is None:
+                kwargs['speaker_emails'] = []
+        elif 'speaker_email' not in kwargs:
+            kwargs['speaker_emails'] = []
+        super().__init__(**kwargs)
+
+    @validates('speaker_emails')
+    def _validate_speaker_emails(
+        self, key: str, value: Sequence[str] | str | None
+    ) -> list[str]:
+        return normalize_speaker_emails(value)
+
+    @validates('cut_by_email')
+    def _validate_cut_by_email(self, key: str, value: str | None) -> str | None:
         return value.strip().lower() or None if value else None
+
+    @property
+    def speaker_email(self) -> str | None:
+        """Return the primary speaker email for single-speaker compatibility."""
+        return self.speaker_emails[0] if self.speaker_emails else None
+
+    @speaker_email.setter
+    def speaker_email(self, value: str | None) -> None:
+        self.speaker_emails = normalize_speaker_emails(value)
+
+    def has_speaker_email(self, email: str | None) -> bool:
+        """Return True when the normalized email is assigned to this talk."""
+        if not email or not self.speaker_emails:
+            return False
+        clean = email.strip().lower()
+        return any(e.lower() == clean for e in self.speaker_emails)
 
     @property
     def is_eventyay_synced(self) -> bool:

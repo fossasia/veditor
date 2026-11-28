@@ -3,6 +3,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 from unittest.mock import MagicMock, patch
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 from fastapi.testclient import TestClient
@@ -18,7 +19,7 @@ from app.db import get_db
 from app.ingest import IngestPathRejectedError, InsufficientStorageError
 from app.main import app
 from app.pipeline.detect import DetectResult
-from app.security import create_sso_token
+from app.security import create_sso_token, decode_sso_token
 from app.storage import get_storage_backend
 from app.tasks import (
     STAGE_CONFIG,
@@ -1486,3 +1487,143 @@ def test_submit_cut_bounds_enqueue_failure_restores_prior_status(
         reloaded = db_session.get(models.Talk, talk.id)
         assert reloaded is not None
         assert reloaded.status == TalkStatus.PENDING_BOUNDS
+
+
+def test_multi_speaker_import_handoff_and_email_links(
+    db_session: Session,
+    out_of_band_sessions: Generator[None],
+) -> None:
+    """Import captures all speakers, PATCH updates them, and handoff sends per-speaker SSO links."""
+    api_key = f'multi_{hash_api_key("m")[:8]}'
+    client_row = models.Client(hashed_key=hash_api_key(api_key), event_ids=[])
+    db_session.add(client_row)
+    db_session.commit()
+
+    res = client.post(
+        '/talks/schedule/import',
+        json={
+            'event_name': 'Panel Conf',
+            'talks': [
+                {
+                    'title': 'Multi-Speaker Panel',
+                    'start': '2026-10-01T10:00:00Z',
+                    'duration': 60,
+                    'persons': [
+                        {'email': 'alice@panel.org'},
+                        {'email': 'BOB@panel.org'},
+                        {'email': 'alice@panel.org'},
+                    ],
+                }
+            ],
+        },
+        headers={'X-API-Key': api_key},
+    )
+    assert res.status_code == 200
+    talk = db_session.scalar(
+        select(models.Talk).where(models.Talk.title == 'Multi-Speaker Panel')
+    )
+    assert talk is not None
+    assert talk.speaker_emails == ['alice@panel.org', 'bob@panel.org']
+
+    patch_res = client.patch(
+        f'/talks/{talk.id}',
+        json={'speaker_emails': ['alice@panel.org', 'carol@panel.org']},
+        headers={'X-API-Key': api_key},
+    )
+    assert patch_res.status_code == 200
+    assert patch_res.json()['speaker_emails'] == ['alice@panel.org', 'carol@panel.org']
+
+    sent: list[tuple[str, str]] = []
+
+    def _capture_email(**kwargs: Any) -> bool:
+        sent.append((kwargs['recipient'], kwargs['studio_url']))
+        return True
+
+    with patch('app.email.send_speaker_handoff_email', side_effect=_capture_email):
+        assert job_send_speaker_handoff_email(talk.id) is True
+
+    assert [r for r, _ in sent] == ['alice@panel.org', 'carol@panel.org']
+    for recipient, studio_url in sent:
+        tok = parse_qs(urlsplit(studio_url).query)['sso_token'][0]
+        payload = decode_sso_token(tok)
+        assert payload is not None
+        assert payload.scope_id == talk.id
+        assert payload.role == AuthRole.SPEAKER
+        assert payload.email == recipient
+
+
+def test_submit_cut_records_editor_and_blocks_simultaneous_overwrite(
+    db_session: Session,
+    fake_storage: FakeStorageBackend,
+) -> None:
+    """First speaker cut stamps cut_by_email/cut_at; second submit returns 409 conflict details."""
+    event = _create_event(db_session)
+    talk = _create_pending_bounds_talk(db_session, event.id)
+    talk.speaker_emails = ['alice@panel.org', 'bob@panel.org']
+    db_session.commit()
+
+    fake_storage.put(f'{talk.id}/raw/raw.mp4', b'data')
+    app.dependency_overrides[get_storage_backend] = lambda: fake_storage
+
+    tok_alice = create_sso_token(
+        scope_type='talk',
+        scope_id=talk.id,
+        role=AuthRole.SPEAKER,
+        email='alice@panel.org',
+    )
+    tok_bob = create_sso_token(
+        scope_type='talk',
+        scope_id=talk.id,
+        role=AuthRole.SPEAKER,
+        email='bob@panel.org',
+    )
+
+    with patch('app.routes.talks.light_queue.enqueue'):
+        res1 = client.post(
+            f'/talks/{talk.id}/cut',
+            json={
+                'cut_start': '00:00:01',
+                'cut_end': '00:00:05',
+                'expected_cut_at': None,
+            },
+            headers={'X-SSO-Token': tok_alice},
+        )
+        assert res1.status_code == 202
+        body1 = res1.json()
+        assert body1['cut_by_email'] == 'alice@panel.org'
+        assert body1['cut_at'] is not None
+
+        res2 = client.post(
+            f'/talks/{talk.id}/cut',
+            json={
+                'cut_start': '00:00:02',
+                'cut_end': '00:00:06',
+                'expected_cut_at': None,
+            },
+            headers={'X-SSO-Token': tok_bob},
+        )
+        assert res2.status_code == 409
+        conflict = res2.json()['conflict']
+        assert conflict['code'] == 'already_edited'
+        assert conflict['status'] == TalkStatus.CUTTING
+        assert conflict['cut_by_email'] == 'alice@panel.org'
+        assert conflict['cut_start'] == 1.0
+        assert conflict['cut_end'] == 5.0
+
+        db_session.expire_all()
+        reloaded = db_session.get(models.Talk, talk.id)
+        assert reloaded is not None
+        reloaded.status = TalkStatus.PENDING_BOUNDS
+        db_session.commit()
+
+        res3 = client.post(
+            f'/talks/{talk.id}/cut',
+            json={
+                'cut_start': '00:00:02',
+                'cut_end': '00:00:06',
+                'expected_cut_at': None,
+            },
+            headers={'X-SSO-Token': tok_bob},
+        )
+        assert res3.status_code == 409
+        assert res3.json()['conflict']['cut_by_email'] == 'alice@panel.org'

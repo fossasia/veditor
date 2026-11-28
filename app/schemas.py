@@ -16,7 +16,14 @@ from pydantic import (
     model_validator,
 )
 
-from .consts import AuthRole, JobKind, JobStatus, SSOScopeType, TalkStatus
+from .consts import (
+    AuthRole,
+    JobKind,
+    JobStatus,
+    SSOScopeType,
+    TalkStatus,
+    normalize_speaker_emails,
+)
 from .retention import validate_retention_overrides
 
 
@@ -220,7 +227,18 @@ class TalkBase(BaseModel):
     end: datetime
     status: str = TalkStatus.WAITING_FILES
     speaker_email: str | None = None
+    speaker_emails: list[str] = Field(default_factory=list)
     external_id: str | None = None
+
+    @model_validator(mode='after')
+    def _sync_speaker_emails(self) -> Self:
+        if 'speaker_emails' in self.model_fields_set:
+            self.speaker_emails = normalize_speaker_emails(self.speaker_emails)
+            self.speaker_email = self.speaker_emails[0] if self.speaker_emails else None
+        elif 'speaker_email' in self.model_fields_set or self.speaker_email:
+            self.speaker_emails = normalize_speaker_emails(self.speaker_email)
+            self.speaker_email = self.speaker_emails[0] if self.speaker_emails else None
+        return self
 
 
 class TalkCreate(TalkBase):
@@ -235,6 +253,8 @@ class TalkRead(TalkBase):
     cut_start: float | None = None
     cut_end: float | None = None
     cut_segments: list[dict[str, float]] | None = None
+    cut_by_email: str | None = None
+    cut_at: datetime | None = None
     include_intro: bool = False
     include_outro: bool = False
     intro_source: str | None = None
@@ -450,6 +470,7 @@ class CutBoundsRequest(BaseModel):
     cut_end: str | None = None  # "HH:MM:SS"
     segments: list[CutSegment] | None = None
     note: str | None = None
+    expected_cut_at: datetime | None = None
 
     @model_validator(mode='after')
     def parse_and_validate(self) -> Self:
@@ -510,6 +531,7 @@ class IntroOutroRequest(BaseModel):
     custom_intro_path: str | None = None
     custom_outro_path: str | None = None
     speaker_email: str | None = None
+    speaker_emails: list[str] | str | None = None
 
     @model_validator(mode='after')
     def validate_custom_paths(self) -> Self:
@@ -618,6 +640,7 @@ class TalkUpdate(BaseModel):
     start: datetime | None = None
     end: datetime | None = None
     speaker_email: str | None = None
+    speaker_emails: list[str] | str | None = None
 
 
 class BulkDeleteRequest(BaseModel):

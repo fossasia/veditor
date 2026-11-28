@@ -577,11 +577,7 @@ def check_talk_access(
                     status_code=HTTPStatus.FORBIDDEN,
                     detail='SSO session is not authorized for this event',
                 )
-            if (
-                user.email
-                and target_talk.speaker_email
-                and target_talk.speaker_email.lower() == user.email.lower()
-            ):
+            if user.email and target_talk.has_speaker_email(user.email):
                 if user.role == AuthRole.USER:
                     user.role = AuthRole.SPEAKER
                     if user.user_id:
@@ -613,11 +609,7 @@ def check_talk_access(
     if user.role == AuthRole.ADMIN:
         return target_talk
 
-    if (
-        target_talk.speaker_email
-        and user.email
-        and target_talk.speaker_email.lower() == user.email.lower()
-    ):
+    if target_talk.has_speaker_email(user.email):
         if user.role == AuthRole.USER:
             user.role = AuthRole.SPEAKER
             if user.user_id:

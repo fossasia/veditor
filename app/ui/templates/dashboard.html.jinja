@@ -292,7 +292,7 @@
       </thead>
       <tbody>
         {% for talk in talks %}
-        <tr data-talk-id="{{ talk.id }}" data-event-id="{{ talk.event_id }}" data-status="{{ talk.status }}" data-title="{{ (talk.title or '') | e }}" data-room="{{ (talk.room or '') | e }}" data-start="{{ talk.start.isoformat() if talk.start else '' }}" data-end="{{ talk.end.isoformat() if talk.end else '' }}" data-speaker-email="{{ (talk.speaker_email or '') | e }}">
+        <tr data-talk-id="{{ talk.id }}" data-event-id="{{ talk.event_id }}" data-status="{{ talk.status }}" data-title="{{ (talk.title or '') | e }}" data-room="{{ (talk.room or '') | e }}" data-start="{{ talk.start.isoformat() if talk.start else '' }}" data-end="{{ talk.end.isoformat() if talk.end else '' }}" data-speaker-email="{{ (talk.speaker_email or '') | e }}" data-speaker-emails="{{ (talk.speaker_emails | join(', ')) | e }}">
           {% if can_manage %}
           <td class="col-checkbox">
             <input type="checkbox" class="talk-checkbox" value="{{ talk.id }}">
@@ -547,8 +547,8 @@
       </div>
 
       <div class="v-modal-field-sm">
-        <label class="v-modal-label v-modal-label-tight">Attach Speaker (Email)</label>
-        <input type="email" id="quick-talk-speaker-email" class="input-field" placeholder="speaker@example.com">
+        <label class="v-modal-label v-modal-label-tight" for="quick-talk-speaker-email">Speaker Emails (comma-separated)</label>
+        <input type="text" id="quick-talk-speaker-email" class="input-field" placeholder="alice@example.com, bob@example.com">
       </div>
 
       <div class="v-modal-grid-2">

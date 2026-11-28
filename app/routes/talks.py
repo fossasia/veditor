@@ -22,6 +22,7 @@ from fastapi import (
     Response,
     UploadFile,
 )
+from fastapi.responses import JSONResponse
 from redis.exceptions import RedisError
 from rq.command import send_stop_job_command
 from rq.exceptions import InvalidJobOperation, NoSuchJobError
@@ -41,7 +42,14 @@ from ..auth import (
     require_role,
 )
 from ..config import get_setting, settings
-from ..consts import AuthRole, JobKind, JobStatus, SSOScopeType, TalkStatus
+from ..consts import (
+    AuthRole,
+    JobKind,
+    JobStatus,
+    SSOScopeType,
+    TalkStatus,
+    normalize_speaker_emails,
+)
 from ..db import get_db
 from ..ingest import (
     IngestPathRejectedError,
@@ -164,11 +172,15 @@ def create_or_update_talk(
     )
 
     room_name = _ensure_event_room(db, payload.event_id, payload.room)
+    has_speakers = (
+        'speaker_emails' in payload.model_fields_set
+        or 'speaker_email' in payload.model_fields_set
+    )
     if talk:
         talk.room = room_name
         talk.end = payload.end
-        if payload.speaker_email is not None:
-            talk.speaker_email = payload.speaker_email
+        if has_speakers:
+            talk.speaker_emails = payload.speaker_emails
         db.commit()
         db.refresh(talk)
         response.status_code = HTTPStatus.OK
@@ -180,7 +192,7 @@ def create_or_update_talk(
         room=room_name,
         start=payload.start,
         end=payload.end,
-        speaker_email=payload.speaker_email,
+        speaker_emails=payload.speaker_emails,
         status=TalkStatus.WAITING_FILES,
     )
     db.add(talk)
@@ -202,8 +214,8 @@ def create_or_update_talk(
             raise
         talk.room = _ensure_event_room(db, payload.event_id, payload.room)
         talk.end = payload.end
-        if payload.speaker_email is not None:
-            talk.speaker_email = payload.speaker_email
+        if has_speakers:
+            talk.speaker_emails = payload.speaker_emails
         db.commit()
         db.refresh(talk)
         response.status_code = HTTPStatus.OK
@@ -578,6 +590,24 @@ def raw_preview(
     return {'url': storage.url(raw_keys[0])}
 
 
+def _cut_conflict_response(talk: models.Talk, message: str) -> JSONResponse:
+    return JSONResponse(
+        status_code=HTTPStatus.CONFLICT,
+        content={
+            'detail': message,
+            'conflict': {
+                'code': 'already_edited',
+                'status': str(talk.status),
+                'cut_by_email': talk.cut_by_email,
+                'cut_at': talk.cut_at.isoformat() if talk.cut_at else None,
+                'cut_start': talk.cut_start,
+                'cut_end': talk.cut_end,
+                'cut_segments': talk.cut_segments,
+            },
+        },
+    )
+
+
 @router.post(
     '/{talk_id}/cut',
     response_model=schemas.TalkRead,
@@ -589,7 +619,7 @@ def submit_cut_bounds(
     user: Annotated[CurrentUser, Depends(get_current_user)],
     db: Annotated[Session, Depends(get_db)],
     storage: Annotated[StorageBackend, Depends(get_storage_backend)],
-) -> TalkRead:
+) -> TalkRead | JSONResponse:
     """
     Submits file-relative cut bounds for a talk in pending_bounds state.
     Validates cut_end > cut_start and both within the detected file duration.
@@ -615,10 +645,27 @@ def submit_cut_bounds(
         check_event_access(talk.event_id, user, db)
 
     if talk.status not in (TalkStatus.PENDING_BOUNDS, TalkStatus.NEEDS_WORK):
-        raise HTTPException(
-            status_code=HTTPStatus.CONFLICT,
-            detail=f"Cannot submit cut bounds for talk in status '{talk.status}'",
+        return _cut_conflict_response(
+            talk, f"Cannot submit cut bounds for talk in status '{talk.status}'"
         )
+
+    if 'expected_cut_at' in payload.model_fields_set:
+        expected_at = _normalize_dt(payload.expected_cut_at)
+        current_at = _normalize_dt(talk.cut_at)
+        changed = (expected_at is None) != (current_at is None) or (
+            expected_at is not None
+            and current_at is not None
+            and abs((current_at - expected_at).total_seconds()) > 0.001
+        )
+        same_editor = (
+            user.email is not None
+            and talk.cut_by_email is not None
+            and user.email.strip().lower() == talk.cut_by_email.lower()
+        )
+        if changed and not same_editor:
+            return _cut_conflict_response(
+                talk, 'This talk was already edited by another speaker'
+            )
 
     parsed_segs = payload.parsed_segments()
     cut_start_s, cut_end_s = payload.parsed_seconds()
@@ -653,6 +700,8 @@ def submit_cut_bounds(
     prior_cut_start = talk.cut_start
     prior_cut_end = talk.cut_end
     prior_cut_segments = talk.cut_segments
+    prior_cut_by_email = talk.cut_by_email
+    prior_cut_at = talk.cut_at
 
     if len(parsed_segs) == 1:
         talk.cut_start = cut_start_s
@@ -664,6 +713,9 @@ def submit_cut_bounds(
         talk.cut_end = None
         talk.cut_segments = [{'start': s[0], 'end': s[1]} for s in parsed_segs]
         cut_fn = job_cut_multi
+
+    talk.cut_by_email = user.email.strip().lower() if user.email else None
+    talk.cut_at = datetime.now(UTC)
 
     advance(talk, TalkStatus.CUTTING)
     review = None
@@ -692,6 +744,8 @@ def submit_cut_bounds(
         talk.cut_start = prior_cut_start
         talk.cut_end = prior_cut_end
         talk.cut_segments = prior_cut_segments
+        talk.cut_by_email = prior_cut_by_email
+        talk.cut_at = prior_cut_at
         talk.updated_at = datetime.now(UTC)
         if review is not None:
             db.delete(review)
@@ -845,8 +899,10 @@ def handoff_talk(
 
     if talk.status == TalkStatus.PENDING_INTRO_OUTRO:
         _apply_intro_outro_config(talk, payload, storage)
-    if payload.speaker_email is not None:
-        talk.speaker_email = payload.speaker_email.strip() or None
+    if payload.speaker_emails is not None:
+        talk.speaker_emails = normalize_speaker_emails(payload.speaker_emails)
+    elif payload.speaker_email is not None:
+        talk.speaker_emails = normalize_speaker_emails(payload.speaker_email)
 
     event = (
         talk.event
@@ -863,7 +919,7 @@ def handoff_talk(
                 status_code=HTTPStatus.BAD_REQUEST,
                 detail='Handoff email cannot be sent for talks synced from Eventyay (managed via SSO)',
             )
-        if not talk.speaker_email:
+        if not talk.speaker_emails:
             raise HTTPException(
                 status_code=HTTPStatus.BAD_REQUEST,
                 detail='speaker_email is required to resend handoff email',
@@ -877,7 +933,7 @@ def handoff_talk(
     )
     if (
         not is_eventyay
-        and talk.speaker_email
+        and talk.speaker_emails
         and handed_off_at
         and now - handed_off_at < timedelta(seconds=60)
     ):
@@ -890,7 +946,7 @@ def handoff_talk(
     if is_initial_handoff:
         advance(talk, TalkStatus.PENDING_BOUNDS)
 
-    send_email = bool(talk.speaker_email) and not is_eventyay
+    send_email = bool(talk.speaker_emails) and not is_eventyay
     if send_email:
         talk.handed_off_at = now
         talk.handed_off_by_user_id = user.user_id if not user.is_machine else None
@@ -1108,6 +1164,8 @@ def abort_talk(
     talk.cut_start = None
     talk.cut_end = None
     talk.cut_segments = None
+    talk.cut_by_email = None
+    talk.cut_at = None
     talk.include_intro = False
     talk.include_outro = False
     talk.intro_source = None
@@ -1187,8 +1245,10 @@ def update_talk(
         talk.start = new_start
     if 'end' in update_data and new_end is not None:
         talk.end = new_end
-    if 'speaker_email' in update_data:
-        talk.speaker_email = payload.speaker_email if payload.speaker_email else None
+    if 'speaker_emails' in update_data:
+        talk.speaker_emails = normalize_speaker_emails(payload.speaker_emails)
+    elif 'speaker_email' in update_data:
+        talk.speaker_emails = normalize_speaker_emails(payload.speaker_email)
 
     try:
         db.commit()
@@ -1381,6 +1441,66 @@ def _extract_string_value(val: Any) -> str | None:
     return s if s else None
 
 
+def _extract_talk_speaker_emails(
+    t_info: dict[str, Any],
+    speakers_lookup: dict[Any, dict[str, str]],
+) -> list[str]:
+    """Collect all speaker email addresses from supported schedule talk schemas."""
+    collected: list[str] = []
+
+    def _add(raw: Any) -> None:
+        if raw is None:
+            return
+        if isinstance(raw, list):
+            for item in raw:
+                _add(item)
+        elif isinstance(raw, str):
+            collected.extend(normalize_speaker_emails(raw))
+        else:
+            val = _extract_string_value(raw)
+            if val:
+                collected.extend(normalize_speaker_emails(val))
+
+    def _add_entry_list(entries: Any) -> None:
+        if not isinstance(entries, list):
+            return
+        for entry in entries:
+            if isinstance(entry, dict):
+                if entry.get('email'):
+                    _add(entry['email'])
+                    continue
+                code = (
+                    entry.get('code')
+                    or entry.get('id')
+                    or entry.get('guid')
+                    or entry.get('pk')
+                    or entry.get('slug')
+                )
+                lookup = speakers_lookup.get(code) or (
+                    speakers_lookup.get(str(code)) if code is not None else None
+                )
+                if lookup and lookup.get('email'):
+                    _add(lookup['email'])
+            elif isinstance(entry, (str, int)):
+                lookup = speakers_lookup.get(entry) or speakers_lookup.get(str(entry))
+                if lookup and lookup.get('email'):
+                    _add(lookup['email'])
+                elif isinstance(entry, str) and '@' in entry:
+                    _add(entry)
+
+    _add(t_info.get('speaker_emails'))
+    _add(t_info.get('speaker_email'))
+    _add_entry_list(t_info.get('persons'))
+    _add_entry_list(t_info.get('speakers'))
+    speaker = t_info.get('speaker')
+    if isinstance(speaker, dict) and speaker.get('email'):
+        _add(speaker['email'])
+    elif isinstance(speaker, str) and '@' in speaker:
+        _add(speaker)
+
+    return normalize_speaker_emails(collected)
+
+
 def _parse_duration_seconds(val: str | float | None) -> float | None:
     if val is None:
         return None
@@ -1542,7 +1662,7 @@ async def import_schedule(
                     sp_name = _extract_string_value(
                         sp.get('name') or sp.get('public_name')
                     )
-                    sp_email = sp.get('email')
+                    sp_email = _extract_string_value(sp.get('email'))
                     entry = {'name': sp_name or '', 'email': sp_email or ''}
                     for lookup_key in ('code', 'id', 'guid', 'pk', 'slug'):
                         val = sp.get(lookup_key)
@@ -1703,64 +1823,7 @@ async def import_schedule(
             if not room:
                 room = _extract_string_value(raw_room)
 
-        speaker_email = None
-        if t_info.get('speaker_email'):
-            speaker_email = _extract_string_value(t_info['speaker_email'])
-        elif isinstance(t_info.get('persons'), list):
-            for p in t_info['persons']:
-                if isinstance(p, dict):
-                    if p.get('email'):
-                        speaker_email = _extract_string_value(p['email'])
-                        break
-                    p_code = (
-                        p.get('code')
-                        or p.get('id')
-                        or p.get('guid')
-                        or p.get('pk')
-                        or p.get('slug')
-                    )
-                    lookup_entry = speakers_lookup.get(p_code) or (
-                        speakers_lookup.get(str(p_code)) if p_code is not None else None
-                    )
-                    if lookup_entry and lookup_entry.get('email'):
-                        speaker_email = lookup_entry['email']
-                        break
-        elif isinstance(t_info.get('speakers'), list):
-            for sp in t_info['speakers']:
-                if isinstance(sp, dict):
-                    if sp.get('email'):
-                        speaker_email = _extract_string_value(sp['email'])
-                        break
-                    sp_code = (
-                        sp.get('code')
-                        or sp.get('id')
-                        or sp.get('guid')
-                        or sp.get('pk')
-                        or sp.get('slug')
-                    )
-                    lookup_entry = speakers_lookup.get(sp_code) or (
-                        speakers_lookup.get(str(sp_code))
-                        if sp_code is not None
-                        else None
-                    )
-                    if lookup_entry and lookup_entry.get('email'):
-                        speaker_email = lookup_entry['email']
-                        break
-                elif isinstance(sp, (str, int)):
-                    lookup_entry = speakers_lookup.get(sp) or speakers_lookup.get(
-                        str(sp)
-                    )
-                    if lookup_entry and lookup_entry.get('email'):
-                        speaker_email = lookup_entry['email']
-                        break
-                    if isinstance(sp, str) and '@' in sp:
-                        speaker_email = sp.strip()
-                        break
-        elif isinstance(t_info.get('speaker'), dict):
-            if t_info['speaker'].get('email'):
-                speaker_email = _extract_string_value(t_info['speaker']['email'])
-        elif isinstance(t_info.get('speaker'), str) and '@' in t_info['speaker']:
-            speaker_email = t_info['speaker'].strip()
+        speaker_emails = _extract_talk_speaker_emails(t_info, speakers_lookup)
 
         raw_ext_id = (
             t_info.get('external_id')
@@ -1874,7 +1937,7 @@ async def import_schedule(
                 'room': room,
                 'start': start_dt,
                 'end': end_dt,
-                'speaker_email': speaker_email,
+                'speaker_emails': speaker_emails,
                 'external_id': talk_external_id,
             }
         )
@@ -2133,8 +2196,8 @@ async def import_schedule(
             existing.room = resolve_import_room(v_talk['room'])
             existing.start = v_talk['start']
             existing.end = v_talk['end']
-            if v_talk.get('speaker_email'):
-                existing.speaker_email = v_talk['speaker_email']
+            if v_talk.get('speaker_emails'):
+                existing.speaker_emails = v_talk['speaker_emails']
             if ext_id and not existing.external_id:
                 existing.external_id = ext_id
             imported_count += 1
@@ -2147,7 +2210,7 @@ async def import_schedule(
             room=resolve_import_room(v_talk['room']),
             start=v_talk['start'],
             end=v_talk['end'],
-            speaker_email=v_talk.get('speaker_email'),
+            speaker_emails=v_talk.get('speaker_emails') or [],
             status=TalkStatus.WAITING_FILES,
         )
         db.add(talk)

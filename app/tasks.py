@@ -33,7 +33,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from . import email as app_email
 from .config import PREVIEW_PRESETS, get_setting, settings
-from .consts import JobKind, JobStatus, TalkStatus
+from .consts import AuthRole, JobKind, JobStatus, SSOScopeType, TalkStatus
 from .db import new_session
 from .ingest import (
     InsufficientStorageError,
@@ -72,7 +72,7 @@ from .retention import (
     run_retention_sweep,  # noqa: F401
 )
 from .schemas import MAX_CUT_SEGMENTS
-from .security import create_password_reset_token
+from .security import create_password_reset_token, create_sso_token
 from .states import advance
 from .storage import (
     StorageBackend,
@@ -1813,11 +1813,12 @@ def job_send_verification_email(
 
 
 def job_send_speaker_handoff_email(talk_id: int) -> bool:
-    """Send the review link for a handed-off talk."""
+    """Send speaker-specific review links for a handed-off talk."""
 
     with new_session() as db:
         talk = db.get(Talk, talk_id)
-        if not talk or not talk.speaker_email:
+        recipients = list(talk.speaker_emails) if talk else []
+        if not talk or not recipients:
             logger.info(
                 'Skipping handoff email: talk %s has no assigned speaker', talk_id
             )
@@ -1831,8 +1832,16 @@ def job_send_speaker_handoff_email(talk_id: int) -> bool:
             )
             return True
         event_name = event.name if event else 'VEditor'
-        recipient = talk.speaker_email
         title = talk.title
+        if event and event.speaker_magic_link_expire_hours is not None:
+            expires_in = event.speaker_magic_link_expire_hours * 3600
+        else:
+            global_hours = get_setting(
+                'speaker_magic_link_expire_hours',
+                default=settings.speaker_magic_link_expire_hours,
+                db=db,
+            )
+            expires_in = int(global_hours) * 3600
 
     if settings.smtp_host and not settings.base_url:
         raise RuntimeError(
@@ -1841,14 +1850,26 @@ def job_send_speaker_handoff_email(talk_id: int) -> bool:
     base = (
         settings.base_url.rstrip('/') if settings.base_url else 'http://localhost:8000'
     )
-    success = app_email.send_speaker_handoff_email(
-        recipient=recipient,
-        talk_title=title,
-        event_name=event_name,
-        studio_url=f'{base}/studio/talks/{talk_id}',
-    )
-    if not success:
-        raise RuntimeError(f'Failed to deliver handoff email to {recipient}')
+    failed: list[str] = []
+    # ponytail: serial SMTP loop — typical panel size is small (<=10 speakers).
+    for recipient in recipients:
+        token = create_sso_token(
+            scope_type=SSOScopeType.TALK,
+            scope_id=talk_id,
+            role=AuthRole.SPEAKER,
+            expires_in_seconds=expires_in,
+            email=recipient,
+        )
+        studio_url = f'{base}/studio/talks/{talk_id}?sso_token={token}'
+        if not app_email.send_speaker_handoff_email(
+            recipient=recipient,
+            talk_title=title,
+            event_name=event_name,
+            studio_url=studio_url,
+        ):
+            failed.append(recipient)
+    if failed:
+        raise RuntimeError(f'Failed to deliver handoff email to: {", ".join(failed)}')
     return True
 
 

@@ -1392,6 +1392,21 @@ a.breadcrumb-event:hover {
   margin-top: 0.5rem;
 }
 
+.speaker-edit-notice {
+  margin-bottom: 10px;
+  padding: 10px 12px;
+  border-left: 3px solid var(--v-primary);
+  background: var(--v-bg-card);
+  border-radius: var(--v-radius-sm);
+  color: var(--v-text-secondary);
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+
+.speaker-edit-notice.speaker-edit-locked {
+  border-left-color: var(--v-warning, #d97706);
+}
+
 .assigned-speaker-display {
   display: flex;
   align-items: center;

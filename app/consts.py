@@ -1,4 +1,21 @@
+from collections.abc import Sequence
 from enum import StrEnum
+
+
+def normalize_speaker_emails(values: Sequence[str] | str | None) -> list[str]:
+    """Normalize a string or sequence into deduplicated, lowercased emails."""
+    if not values:
+        return []
+    items = [values] if isinstance(values, str) else values
+    return list(
+        dict.fromkeys(
+            clean
+            for item in items
+            if isinstance(item, str)
+            for part in item.split(',')
+            if (clean := part.strip().lower())
+        )
+    )
 
 
 class AuthRole(StrEnum):
