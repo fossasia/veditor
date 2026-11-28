@@ -1,5 +1,7 @@
 import html
 import re
+import shutil
+import subprocess
 import urllib.parse
 from collections.abc import Iterator
 from datetime import UTC, date, datetime, timedelta
@@ -1891,3 +1893,204 @@ def test_studio_event_timezone_create_edit_and_rendering(
     )
     assert resp_invalid_edit.status_code == 400
     assert 'Invalid timezone' in resp_invalid_edit.json()['detail']
+
+
+def test_webhook_confirmation_persists_after_save_and_clear(
+    client: TestClient,
+) -> None:
+    """Verify Issue #387: webhook confirmation alerts persist after save/clear reload."""
+    events_js = client.get('/static/js/events.js')
+    assert events_js.status_code == 200
+
+    node_bin = shutil.which('node')
+    if not node_bin:
+        pytest.skip('node is not installed')
+
+    node_script = """
+const assert = require('assert');
+const code = process.argv[1];
+const flush = () => new Promise((r) => setTimeout(r, 0));
+
+function setupEnvironment(initialWebhook, { saveOk = true, deleteOk = true } = {}) {
+  const elements = {};
+  const docListeners = {};
+
+  function makeElement(id) {
+    const classes = new Set();
+    const listeners = {};
+    const attrs = {};
+    const el = {
+      value: '',
+      placeholder: '',
+      type: 'text',
+      disabled: false,
+      textContent: '',
+      innerHTML: '',
+      classList: {
+        add: (...t) => t.forEach(c => classes.add(c)),
+        remove: (...t) => t.forEach(c => classes.delete(c)),
+        contains: (c) => classes.has(c),
+      },
+      get className() { return Array.from(classes).join(' '); },
+      set className(v) {
+        classes.clear();
+        String(v || '').split(/\\s+/).filter(Boolean).forEach(c => classes.add(c));
+      },
+      addEventListener: (evt, h) => { (listeners[evt] = listeners[evt] || []).push(h); },
+      dispatchEvent: async (evt) => {
+        for (const h of listeners[evt] || []) await h.call(el, evt);
+      },
+      getAttribute: (n) => attrs[n] ?? null,
+      setAttribute: (n, v) => { attrs[n] = String(v); },
+      removeAttribute: (n) => { delete attrs[n]; },
+      appendChild: () => {},
+      querySelector: () => null,
+      querySelectorAll: () => [],
+      reset: () => {},
+    };
+    if (id) elements[id] = el;
+    return el;
+  }
+
+  const openBtn = makeElement('open-btn');
+  openBtn.setAttribute('data-event-id', '42');
+  openBtn.setAttribute('data-event-name', 'Test Conf');
+  const closeBtn = makeElement('close-btn');
+
+  const document = {
+    getElementById: (id) => elements[id] || makeElement(id),
+    querySelector: () => null,
+    querySelectorAll: (sel) => (
+      sel === '.btn-api-keys' ? [openBtn]
+        : sel === '.btn-close-api-keys-modal' ? [closeBtn] : []
+    ),
+    addEventListener: (evt, h) => { (docListeners[evt] = docListeners[evt] || []).push(h); },
+    createElement: () => makeElement(),
+  };
+
+  const state = { webhook: { ...initialWebhook }, getCalls: 0 };
+  const fetch = async (url, opts = {}) => {
+    const method = (opts.method || 'GET').toUpperCase();
+    if (url === '/events/42/api-keys') return { ok: true, json: async () => [] };
+    if (url === '/events/42/webhook' && method === 'GET') {
+      state.getCalls += 1;
+      return { ok: true, json: async () => ({ ...state.webhook }) };
+    }
+    if (url === '/events/42/webhook' && method === 'POST') {
+      if (!saveOk) return { ok: false, status: 400, json: async () => ({ detail: 'Invalid webhook URL' }) };
+      const body = JSON.parse(opts.body);
+      state.webhook = { url: body.url, has_secret: Boolean(body.secret), masked_secret: body.secret ? 'abcd****' : '' };
+      return { ok: true, json: async () => ({ status: 'saved' }) };
+    }
+    if (url === '/events/42/webhook' && method === 'DELETE') {
+      if (!deleteOk) return { ok: false, status: 500, json: async () => ({ detail: 'Server error' }) };
+      state.webhook = { url: '', has_secret: false, masked_secret: '' };
+      return { ok: true, json: async () => ({ status: 'deleted' }) };
+    }
+    return { ok: true, json: async () => ({}) };
+  };
+
+  const Modal = { open: () => {}, close: () => {}, confirm: async () => true, alert: async () => {} };
+  const window = { document, crypto: { getRandomValues: (a) => a } };
+  const navigator = { clipboard: { writeText: async () => {} } };
+  new Function('window', 'document', 'Modal', 'fetch', 'navigator', code)(window, document, Modal, fetch, navigator);
+
+  return { docListeners, get: (id) => document.getElementById(id), openBtn, closeBtn, state };
+}
+
+async function openModal(initialWebhook = { url: '', has_secret: false, masked_secret: '' }, opts = {}) {
+  const env = setupEnvironment(initialWebhook, opts);
+  for (const h of env.docListeners['DOMContentLoaded'] || []) await h();
+  const alertEl = env.get('webhook-test-alert');
+  const msgEl = env.get('webhook-test-message');
+  if (opts.staleAlert) {
+    alertEl.className = 'alert alert-info';
+    msgEl.textContent = opts.staleAlert;
+  }
+  await env.openBtn.dispatchEvent('click');
+  await flush();
+  return { ...env, alertEl, msgEl };
+}
+
+function assertAlert(alertEl, msgEl, visible, cls, text) {
+  assert.strictEqual(alertEl.classList.contains('webhook-alert-hidden'), !visible);
+  if (cls) assert.ok(alertEl.classList.contains(cls));
+  assert.strictEqual(msgEl.textContent, text);
+}
+
+async function runTests() {
+  // 1. Opening modal clears stale alerts
+  {
+    const { alertEl, msgEl } = await openModal(undefined, { staleAlert: 'Stale alert' });
+    assertAlert(alertEl, msgEl, false, null, '');
+  }
+
+  // 2. Successful Save preserves success alert after reload and restores secret
+  {
+    const { get, state, alertEl, msgEl } = await openModal();
+    get('webhook-url-input').value = 'https://example.com/hook';
+    get('webhook-secret-input').value = 'my-secret-123';
+    const getsBefore = state.getCalls;
+
+    await get('btn-save-webhook').dispatchEvent('click');
+    await flush();
+
+    assert.strictEqual(state.getCalls, getsBefore + 1);
+    assertAlert(alertEl, msgEl, true, 'alert-success', '✓ Webhook configuration saved successfully.');
+    assert.strictEqual(get('webhook-secret-input').value, 'my-secret-123');
+  }
+
+  // 3. Successful Clear preserves info alert after reload
+  {
+    const { get, state, alertEl, msgEl } = await openModal(
+      { url: 'https://example.com/hook', has_secret: true, masked_secret: 'abcd****' },
+    );
+    const getsBefore = state.getCalls;
+
+    await get('btn-delete-webhook').dispatchEvent('click');
+    await flush();
+
+    assert.strictEqual(state.getCalls, getsBefore + 1);
+    assertAlert(alertEl, msgEl, true, 'alert-info', 'Webhook settings cleared.');
+  }
+
+  // 4. Closing modal clears the alert
+  {
+    const { get, closeBtn, alertEl, msgEl } = await openModal();
+    get('webhook-url-input').value = 'https://example.com/hook';
+    await get('btn-save-webhook').dispatchEvent('click');
+    await flush();
+    assertAlert(alertEl, msgEl, true, 'alert-success', '✓ Webhook configuration saved successfully.');
+
+    await closeBtn.dispatchEvent('click');
+    assertAlert(alertEl, msgEl, false, null, '');
+  }
+
+  // 5. Failed Save and failed Clear show danger alerts without reloading
+  {
+    const { get, state, alertEl, msgEl } = await openModal(undefined, { saveOk: false, deleteOk: false });
+    get('webhook-url-input').value = 'https://example.com/hook';
+
+    const getsBeforeSave = state.getCalls;
+    await get('btn-save-webhook').dispatchEvent('click');
+    await flush();
+    assert.strictEqual(state.getCalls, getsBeforeSave);
+    assertAlert(alertEl, msgEl, true, 'alert-danger', '✕ Invalid webhook URL');
+
+    const getsBeforeDelete = state.getCalls;
+    await get('btn-delete-webhook').dispatchEvent('click');
+    await flush();
+    assert.strictEqual(state.getCalls, getsBeforeDelete);
+    assertAlert(alertEl, msgEl, true, 'alert-danger', '✕ Failed to clear webhook settings.');
+  }
+}
+
+runTests().catch((err) => { console.error(err); process.exit(1); });
+"""
+    result = subprocess.run(
+        [node_bin, '-e', node_script, events_js.text],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, f'Node test failed: {result.stderr}\n{result.stdout}'

@@ -443,8 +443,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
   let webhookLoadGeneration = 0;
 
-  async function loadWebhook(eventId) {
-    hideWebhookAlert();
+  async function loadWebhook(eventId, { preserveAlert = false } = {}) {
+    if (!preserveAlert) hideWebhookAlert();
     if (!webhookUrlInput || !webhookSecretInput) return;
 
     const currentGen = ++webhookLoadGeneration;
@@ -721,7 +721,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const data = await resp.json();
         if (resp.ok) {
           showWebhookAlert('✓ Webhook configuration saved successfully.', 'success');
-          await loadWebhook(currentActiveEventId);
+          await loadWebhook(currentActiveEventId, { preserveAlert: true });
           if (secret && webhookSecretInput) {
             webhookSecretInput.value = secret;
           }
@@ -761,7 +761,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         if (resp.ok) {
           showWebhookAlert('Webhook settings cleared.', 'info');
-          await loadWebhook(currentActiveEventId);
+          await loadWebhook(currentActiveEventId, { preserveAlert: true });
         } else {
           showWebhookAlert('✕ Failed to clear webhook settings.', 'danger');
         }
