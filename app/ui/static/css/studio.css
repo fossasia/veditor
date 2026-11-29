@@ -13,17 +13,7 @@ a.breadcrumb-event:hover {
   color: var(--v-primary);
 }
 
-.breadcrumb-event {
-  color: var(--v-text-secondary);
-  font-weight: 500;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  min-width: 0;
-  max-width: 160px;
-  flex-shrink: 1;
-}
-
+.breadcrumb-event,
 .breadcrumb-room {
   color: var(--v-text-secondary);
   font-weight: 500;
@@ -71,15 +61,10 @@ a.breadcrumb-event:hover {
 }
 
 @media (max-width: 640px) {
-  .topbar-brand .logo-text {
-    display: none;
-  }
   .breadcrumb-event,
   .breadcrumb-room,
-  .breadcrumb .sep:nth-of-type(n+2) {
-    display: none;
-  }
-  .topbar-control-group > .badge-role {
+  .breadcrumb-event + .sep,
+  .breadcrumb-room + .sep {
     display: none;
   }
   .topbar-actions .badge {

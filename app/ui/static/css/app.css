@@ -286,6 +286,9 @@ html[data-sidebar="collapsed"] .main-content {
   .topbar-control-group > .badge-role {
     display: none;
   }
+  .topbar-brand .logo-text {
+    display: none;
+  }
 }
 
 @media (max-width: 480px) {
