@@ -18,6 +18,7 @@ from pydantic import (
 
 from .consts import (
     AuthRole,
+    CutConflictCode,
     JobKind,
     JobStatus,
     SSOScopeType,
@@ -466,8 +467,8 @@ MAX_CUT_SEGMENTS: int = 50
 
 
 class CutConflictDetail(BaseModel):
-    code: Literal['already_edited'] = 'already_edited'
-    status: str
+    code: CutConflictCode = CutConflictCode.ALREADY_EDITED
+    status: TalkStatus
     cut_by_email: str | None = None
     cut_at: datetime | None = None
     cut_start: float | None = None

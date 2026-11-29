@@ -44,6 +44,7 @@ from ..auth import (
 from ..config import get_setting, settings
 from ..consts import (
     AuthRole,
+    CutConflictCode,
     JobKind,
     JobStatus,
     SSOScopeType,
@@ -594,8 +595,8 @@ def _cut_conflict_response(talk: models.Talk, message: str) -> JSONResponse:
     body = schemas.CutConflictResponse(
         detail=message,
         conflict=schemas.CutConflictDetail(
-            code='already_edited',
-            status=str(talk.status),
+            code=CutConflictCode.ALREADY_EDITED,
+            status=talk.status,
             cut_by_email=talk.cut_by_email,
             cut_at=talk.cut_at,
             cut_start=talk.cut_start,
@@ -908,6 +909,19 @@ def handoff_talk(
             detail=f"Cannot handoff talk in status '{talk.status}'; talk must be in 'pending_intro_outro' or 'pending_bounds'",
         )
 
+    prior_status = talk.status
+    prior_handed_off_at = talk.handed_off_at
+    prior_handed_off_by = talk.handed_off_by_user_id
+    prior_speaker_emails = list(talk.speaker_emails)
+    prior_intro_outro = (
+        talk.include_intro,
+        talk.include_outro,
+        talk.intro_source,
+        talk.outro_source,
+        talk.custom_intro_path,
+        talk.custom_outro_path,
+    )
+
     if talk.status == TalkStatus.PENDING_INTRO_OUTRO:
         _apply_intro_outro_config(talk, payload, storage)
     if payload.speaker_emails is not None:
@@ -954,9 +968,6 @@ def handoff_talk(
         )
 
     is_initial_handoff = talk.status == TalkStatus.PENDING_INTRO_OUTRO
-    prior_status = talk.status
-    prior_handed_off_at = talk.handed_off_at
-    prior_handed_off_by = talk.handed_off_by_user_id
     if is_initial_handoff:
         advance(talk, TalkStatus.PENDING_BOUNDS)
 
@@ -975,11 +986,29 @@ def handoff_talk(
             logger.error(
                 'Failed to enqueue handoff email for talk %s: %s', talk.id, exc
             )
-            talk.status = prior_status
-            talk.handed_off_at = prior_handed_off_at
-            talk.handed_off_by_user_id = prior_handed_off_by
-            talk.updated_at = datetime.now(UTC)
-            db.commit()
+            db.rollback()
+            locked = db.scalar(
+                select(models.Talk).where(models.Talk.id == talk.id).with_for_update()
+            )
+            if (
+                locked is not None
+                and locked.status == TalkStatus.PENDING_BOUNDS
+                and _normalize_dt(locked.handed_off_at) == _normalize_dt(now)
+            ):
+                locked.status = prior_status
+                locked.handed_off_at = prior_handed_off_at
+                locked.handed_off_by_user_id = prior_handed_off_by
+                locked.speaker_emails = prior_speaker_emails
+                (
+                    locked.include_intro,
+                    locked.include_outro,
+                    locked.intro_source,
+                    locked.outro_source,
+                    locked.custom_intro_path,
+                    locked.custom_outro_path,
+                ) = prior_intro_outro
+                locked.updated_at = datetime.now(UTC)
+                db.commit()
             raise HTTPException(
                 status_code=HTTPStatus.SERVICE_UNAVAILABLE,
                 detail='Handoff email queue is temporarily unavailable; please try again.',
@@ -2320,7 +2349,14 @@ def create_talk_sso_token(
             detail='Client is not authorized to mint an SSO token for this talk',
         )
 
-    target_email = payload.email if payload else None
+    target_email = (
+        (payload.email.strip() or None) if payload and payload.email else None
+    )
+    if target_email and not talk.has_speaker_email(target_email):
+        raise HTTPException(
+            status_code=HTTPStatus.FORBIDDEN,
+            detail='Speaker email is not assigned to this talk',
+        )
     target_display_name = payload.display_name if payload else None
 
     if payload and payload.expires_in_seconds is not None:

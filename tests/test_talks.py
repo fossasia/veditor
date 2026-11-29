@@ -1544,12 +1544,22 @@ def test_multi_speaker_import_handoff_and_email_links(
 
     assert [r for r, _ in sent] == ['alice@panel.org', 'carol@panel.org']
     for recipient, studio_url in sent:
-        tok = parse_qs(urlsplit(studio_url).query)['sso_token'][0]
+        parsed_url = urlsplit(studio_url)
+        assert parsed_url.path == f'/studio/talks/{talk.id}'
+        tok = parse_qs(parsed_url.query)['sso_token'][0]
         payload = decode_sso_token(tok)
         assert payload is not None
         assert payload.scope_id == talk.id
         assert payload.role == AuthRole.SPEAKER
         assert payload.email == recipient
+
+    # Talk SSO mint rejects an email not assigned to the talk
+    unassigned_res = client.post(
+        f'/talks/{talk.id}/sso-token',
+        json={'email': 'outsider@panel.org'},
+        headers={'X-API-Key': api_key},
+    )
+    assert unassigned_res.status_code == 403
 
 
 def test_submit_cut_records_editor_and_blocks_simultaneous_overwrite(
@@ -1696,7 +1706,7 @@ def test_import_schedule_preserves_zero_speaker_id(db_session: Session) -> None:
 def test_handoff_enqueue_failure_restores_status_and_cooldown(
     db_session: Session, fake_storage: FakeStorageBackend
 ) -> None:
-    """Enqueue failure on handoff rolls back status/handed_off_at and returns 503."""
+    """Enqueue failure on handoff rolls back edits when unchanged and skips concurrent changes."""
     event = _create_event(db_session)
     talk = _create_talk(
         db_session,
@@ -1714,7 +1724,12 @@ def test_handoff_enqueue_failure_restores_status_and_cooldown(
     ):
         resp = client.post(
             f'/talks/{talk.id}/handoff',
-            json={'include_intro': False, 'include_outro': False},
+            json={
+                'include_intro': True,
+                'intro_source': 'generated',
+                'include_outro': False,
+                'speaker_emails': ['bob@panel.org'],
+            },
             headers={'X-API-Key': API_KEY},
         )
     assert resp.status_code == 503
@@ -1724,6 +1739,28 @@ def test_handoff_enqueue_failure_restores_status_and_cooldown(
     assert reloaded is not None
     assert reloaded.status == TalkStatus.PENDING_INTRO_OUTRO
     assert reloaded.handed_off_at is None
+    assert reloaded.speaker_emails == ['alice@panel.org']
+    assert reloaded.include_intro is False
+    assert reloaded.intro_source is None
+
+    # Concurrent status change between commit and enqueue failure is preserved
+    def _advance_then_fail(*_args: Any, **_kwargs: Any) -> None:
+        reloaded.status = TalkStatus.CUTTING
+        db_session.commit()
+        raise RedisError('Redis down')
+
+    with patch('app.routes.talks.light_queue.enqueue', side_effect=_advance_then_fail):
+        race_resp = client.post(
+            f'/talks/{talk.id}/handoff',
+            json={'include_intro': False, 'include_outro': False},
+            headers={'X-API-Key': API_KEY},
+        )
+    assert race_resp.status_code == 503
+
+    db_session.expire_all()
+    after_race = db_session.get(models.Talk, talk.id)
+    assert after_race is not None
+    assert after_race.status == TalkStatus.CUTTING
 
 
 def test_job_detect_clears_edit_attribution_when_clearing_stale_bounds(

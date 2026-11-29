@@ -4180,7 +4180,9 @@ def test_talk_speaker_email_index() -> None:
     """Ensure speaker_emails column has a GIN index defined on models.Talk."""
     table = models.Talk.__table__
     assert isinstance(table, Table)
-    assert any(idx.name == 'ix_talks_speaker_emails' for idx in table.indexes)
+    idx = next((i for i in table.indexes if i.name == 'ix_talks_speaker_emails'), None)
+    assert idx is not None
+    assert idx.dialect_options['postgresql']['using'] == 'gin'
 
 
 def test_admin_can_edit_completed_talk_ui(

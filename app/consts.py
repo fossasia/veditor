@@ -102,3 +102,9 @@ class JobStatus(StrEnum):
             JobStatus.REJECTED,
             JobStatus.CANCELLED,
         )
+
+
+class CutConflictCode(StrEnum):
+    """Machine-readable conflict codes returned on HTTP 409 cut rejections."""
+
+    ALREADY_EDITED = 'already_edited'
