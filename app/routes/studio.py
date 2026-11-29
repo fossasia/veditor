@@ -1542,7 +1542,7 @@ def get_recording_studio(
 
     user = _get_authenticated_user_from_cookie(request, db)
     sso_payload = _resolve_studio_sso(request)
-    if not user and not sso_payload:
+    if not user and not sso_payload and not get_optional_ui_client(request, db):
         return RedirectResponse(
             url=f'/login?next=/studio/recordings/{recording_id}',
             status_code=HTTPStatus.FOUND,

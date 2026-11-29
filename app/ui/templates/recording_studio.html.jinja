@@ -101,6 +101,7 @@
                   value="{{ talk.id }}"
                   class="rec-talk-checkbox"
                   {% if match %}checked{% endif %}
+                  {% if recording.status.value != 'ready' %}disabled{% endif %}
                 >
               </div>
               <div class="rec-talk-content-col">
@@ -166,7 +167,7 @@
                 </p>
               </div>
               <label class="bumper-toggle-label" for="chk-handoff" title="Toggle speaker handoff">
-                <input type="checkbox" id="chk-handoff" name="handoff" class="toggle-checkbox" checked>
+                <input type="checkbox" id="chk-handoff" name="handoff" class="toggle-checkbox" checked {% if recording.status.value != 'ready' %}disabled{% endif %}>
                 <span class="toggle-slider"></span>
               </label>
             </div>

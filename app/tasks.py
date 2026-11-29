@@ -394,46 +394,64 @@ def job_ingest_room_url(
 
         if stage_only:
             with new_session() as db:
-                rec = db.get(RoomRecording, recording_id) if recording_id else None
-                if rec and isinstance(rec, RoomRecording):
-                    event = db.get(Event, event_id)
-                    room_talks = db.scalars(
-                        select(Talk)
-                        .where(
-                            Talk.event_id == event_id,
-                            Talk.room == room,
-                            Talk.status.in_(
-                                (
-                                    TalkStatus.WAITING_FILES,
-                                    TalkStatus.DETECTING,
-                                    TalkStatus.BROKEN,
-                                )
-                            ),
+                rec_written_key: str | None = None
+                committed = False
+                try:
+                    rec = db.get(RoomRecording, recording_id) if recording_id else None
+                    if rec and isinstance(rec, RoomRecording):
+                        event = db.get(Event, event_id)
+                        room_talks = db.scalars(
+                            select(Talk)
+                            .where(
+                                Talk.event_id == event_id,
+                                Talk.room == room,
+                                Talk.status.in_(
+                                    (
+                                        TalkStatus.WAITING_FILES,
+                                        TalkStatus.DETECTING,
+                                        TalkStatus.BROKEN,
+                                    )
+                                ),
+                            )
+                            .order_by(Talk.start)
+                        ).all()
+                        rec_start = resolve_recording_start(
+                            room_talks,
+                            duration,
+                            explicit_start=recording_start,
+                            creation_time=creation_time,
+                            target_date=parsed_target_date or rec.target_date,
+                            event_tz=event.event_tz if event else UTC,
                         )
-                        .order_by(Talk.start)
-                    ).all()
-                    rec_start = resolve_recording_start(
-                        room_talks,
-                        duration,
-                        explicit_start=recording_start,
-                        creation_time=creation_time,
-                        target_date=parsed_target_date or rec.target_date,
-                        event_tz=event.event_tz if event else UTC,
-                    )
-                    rec.duration_seconds = duration
-                    if rec.recording_start is None and rec_start:
-                        rec.recording_start = rec_start
-                    # A reviewer may have rejected or attached the recording while
-                    # the download was running. Never overwrite that decision.
-                    if rec.status != RecordingStatus.PENDING_ANALYSIS:
-                        db.commit()
-                        return
-                    rec.status = RecordingStatus.READY
-                    if parsed_target_date:
-                        rec.target_date = parsed_target_date
-                    rec.storage_key = f'recordings/{rec.id}/recording.mp4'
-                    storage.link_or_copy(rec.storage_key, staged_path)
-                db.commit()
+                        rec.duration_seconds = duration
+                        if rec.recording_start is None and rec_start:
+                            rec.recording_start = rec_start
+                        # A reviewer may have rejected or attached the recording while
+                        # the download was running. Never overwrite that decision.
+                        if rec.status != RecordingStatus.PENDING_ANALYSIS:
+                            db.commit()
+                            committed = True
+                            return
+                        rec.status = RecordingStatus.READY
+                        if parsed_target_date:
+                            rec.target_date = parsed_target_date
+                        rec.storage_key = f'recordings/{rec.id}/recording.mp4'
+                        storage.link_or_copy(rec.storage_key, staged_path)
+                        rec_written_key = rec.storage_key
+                    db.commit()
+                    committed = True
+                finally:
+                    if not committed:
+                        db.rollback()
+                        if rec_written_key:
+                            try:
+                                storage.delete(rec_written_key)
+                            except (OSError, ValueError) as exc:
+                                logger.debug(
+                                    'Failed deleting staged recording key %s: %s',
+                                    rec_written_key,
+                                    exc,
+                                )
             return
 
         # Match talks with schedule window
@@ -459,6 +477,10 @@ def job_ingest_room_url(
                     db_talk = db.get(Talk, tid)
                     if db_talk and db_talk.status == TalkStatus.DETECTING:
                         db_talk.status = TalkStatus.WAITING_FILES
+                if recording_id:
+                    rec = db.get(RoomRecording, recording_id)
+                    if rec and rec.status == RecordingStatus.PENDING_ANALYSIS:
+                        rec.status = RecordingStatus.BROKEN
                 db.commit()
                 return
 
@@ -496,8 +518,9 @@ def job_ingest_room_url(
             rec = db.get(RoomRecording, recording_id) if recording_id else None
             staged_keys: list[str] = []
             replaced_backups: dict[str, str] = {}
-            rec_written_key: str | None = None
+            rec_written_key = None
             matched_ids: list[int] = []
+            committed = False
             try:
                 if rec and isinstance(rec, RoomRecording):
                     rec.duration_seconds = duration
@@ -539,15 +562,16 @@ def job_ingest_room_url(
                     matched_ids.append(talk.id)
 
                 db.commit()
-            except Exception:
-                db.rollback()
-                restore_staged_media(
-                    storage,
-                    staged_keys,
-                    replaced_backups,
-                    extra_delete_keys=(rec_written_key,) if rec_written_key else (),
-                )
-                raise
+                committed = True
+            finally:
+                if not committed:
+                    db.rollback()
+                    restore_staged_media(
+                        storage,
+                        staged_keys,
+                        replaced_backups,
+                        extra_delete_keys=(rec_written_key,) if rec_written_key else (),
+                    )
 
             cleanup_staged_backups(storage, replaced_backups)
 

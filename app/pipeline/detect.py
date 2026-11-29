@@ -231,7 +231,7 @@ def resolve_recording_start(
 
     scheduled = [t for t in talks if t.start is not None and t.end is not None]
     if target_date is not None:
-        dated = [
+        scheduled = [
             t
             for t in scheduled
             if (t.start.replace(tzinfo=UTC) if t.start.tzinfo is None else t.start)
@@ -239,8 +239,6 @@ def resolve_recording_start(
             .date()
             == target_date
         ]
-        if dated:
-            scheduled = dated
 
     if creation_time is not None and duration_seconds > 0:
         cand_start = (

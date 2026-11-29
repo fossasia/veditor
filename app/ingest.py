@@ -153,6 +153,7 @@ def stage_uploaded_bumper(
 
     max_size = settings.max_bumper_upload_size_bytes
     total_bytes = 0
+    promoted = False
     try:
         # storage-boundary-exempt: bumper staging upload
         with open(temp_path, 'wb') as f_out:
@@ -168,19 +169,25 @@ def stage_uploaded_bumper(
             validate_media_file(temp_path)
 
         temp_path.replace(staged_path)
-    except Exception:
-        # storage-boundary-exempt: bumper staging cleanup
-        temp_path.unlink(missing_ok=True)
-        # storage-boundary-exempt: bumper staging cleanup
-        staged_path.unlink(missing_ok=True)
-        raise
+        promoted = True
+    finally:
+        if not promoted:
+            # storage-boundary-exempt: bumper staging cleanup
+            temp_path.unlink(missing_ok=True)
+            # storage-boundary-exempt: bumper staging cleanup
+            staged_path.unlink(missing_ok=True)
 
     # Only delete files that existed before this upload started, so a slower
     # request cannot delete a newer upload that completed first.
     for previous_path in existing_before:
         if previous_path != staged_path:
-            # storage-boundary-exempt: remove superseded bumper staging upload
-            previous_path.unlink(missing_ok=True)
+            try:
+                # storage-boundary-exempt: remove superseded bumper staging upload
+                previous_path.unlink(missing_ok=True)
+            except OSError as exc:
+                logger.warning(
+                    'Failed removing superseded bumper %s: %s', previous_path, exc
+                )
 
     return staged_path
 

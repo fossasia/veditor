@@ -2427,11 +2427,13 @@ async def attach_room_recording(
         rec_start_iso = recording_start.isoformat() if recording_start else None
         talk_ids: list[int] = []
         prev_statuses: dict[int, TalkStatus] = {}
+        cancelled_tids: set[int] = set()
         if not stage_only:
             talk_ids = [t.id for t in eligible_talks]
             for t in eligible_talks:
                 if t.status == TalkStatus.DETECTING:
                     _cancel_talk_jobs(t.id)
+                    cancelled_tids.add(t.id)
             prev_statuses = {t.id: t.status for t in eligible_talks}
             for talk in eligible_talks:
                 talk.status = TalkStatus.DETECTING
@@ -2465,7 +2467,9 @@ async def attach_room_recording(
         except (OSError, RedisError, RuntimeError) as exc:
             logger.error('Failed to enqueue room URL ingest job: %s', exc)
             for talk in eligible_talks:
-                if talk.id in prev_statuses:
+                if talk.id in cancelled_tids:
+                    talk.status = TalkStatus.BROKEN
+                elif talk.id in prev_statuses:
                     talk.status = prev_statuses[talk.id]
             room_rec.status = RecordingStatus.BROKEN
             db.commit()
