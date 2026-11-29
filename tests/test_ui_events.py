@@ -2612,9 +2612,315 @@ async function runTests() {
     assert.deepStrictEqual(completed, ['99', '42']);
     assert.strictEqual(state.webhooks['42'].url, 'https://a.example/hook');
   }
+
+  // 16. Finding 1: Reconcile UI after Clear succeeds (skipped reload) followed by queued Save failure
+  {
+    const deleteDeferred = deferred();
+    const saveDeferred = deferred();
+    const { get, state, alertEl, msgEl } = await openModal(
+      { url: 'https://old.example/hook', has_secret: false, masked_secret: '' },
+      {
+        customFetch: async (url, opts = {}, defaultFetch) => {
+          const method = (opts.method || 'GET').toUpperCase();
+          if (url === '/events/42/webhook' && method === 'DELETE') {
+            await deleteDeferred.promise;
+          }
+          if (url === '/events/42/webhook' && method === 'POST') {
+            await saveDeferred.promise;
+            return { ok: false, status: 400, json: async () => ({ detail: 'Invalid webhook URL' }) };
+          }
+          return defaultFetch(url, opts);
+        },
+      },
+    );
+
+    const getCallsBefore = state.getCalls;
+    const clearPromise = get('btn-delete-webhook').dispatchEvent('click');
+    await flush();
+
+    // Queue a Save before DELETE resolves so Clear's response becomes stale and skips its reload
+    get('webhook-url-input').value = 'https://bad.example/hook';
+    get('webhook-secret-input').value = 'draft-secret';
+    const savePromise = get('btn-save-webhook').dispatchEvent('click');
+    await flush();
+
+    deleteDeferred.resolve();
+    await clearPromise;
+    await flush();
+    assert.strictEqual(state.webhooks['42'].url, '');
+    assert.strictEqual(state.getCalls, getCallsBefore);
+
+    saveDeferred.resolve();
+    await savePromise;
+    await flush();
+
+    assert.strictEqual(state.getCalls, getCallsBefore + 1);
+    assert.strictEqual(get('webhook-status-badge').textContent, 'Not Configured');
+    assert.strictEqual(get('btn-delete-webhook').classList.contains('webhook-alert-hidden'), true);
+    assertAlert(alertEl, msgEl, true, 'alert-danger', '✕ Invalid webhook URL');
+    assert.strictEqual(get('webhook-url-input').value, 'https://bad.example/hook');
+    assert.strictEqual(get('webhook-secret-input').value, 'draft-secret');
+  }
+
+  // 17. Finding 1: Failed Save with no earlier committed write does not unnecessarily refresh
+  {
+    const { get, state, alertEl, msgEl } = await openModal(
+      { url: 'https://existing.example/hook', has_secret: false, masked_secret: '' },
+      { saveOk: false },
+    );
+
+    const getCallsBefore = state.getCalls;
+    get('webhook-url-input').value = 'https://invalid.example/hook';
+    await get('btn-save-webhook').dispatchEvent('click');
+    await flush();
+
+    assert.strictEqual(state.getCalls, getCallsBefore);
+    assertAlert(alertEl, msgEl, true, 'alert-danger', '✕ Invalid webhook URL');
+    assert.strictEqual(get('webhook-status-badge').textContent, 'Active');
+  }
+
+  // 18. Finding 2a: Reopen same event while Clear is pending refreshes reopened modal without replaying old alert
+  {
+    const deleteDeferred = deferred();
+    const { get, openBtns, closeBtn, state, alertEl, msgEl } = await openModal(
+      { url: 'https://old.example/hook', has_secret: false, masked_secret: '' },
+      {
+        customFetch: async (url, opts = {}, defaultFetch) => {
+          const method = (opts.method || 'GET').toUpperCase();
+          if (url === '/events/42/webhook' && method === 'DELETE') {
+            await deleteDeferred.promise;
+          }
+          return defaultFetch(url, opts);
+        },
+      },
+    );
+
+    const clearPromise = get('btn-delete-webhook').dispatchEvent('click');
+    await flush();
+
+    await closeBtn.dispatchEvent('click');
+    await openBtns['42'].dispatchEvent('click');
+    await flush();
+    // Opening GET read old configuration before DELETE committed
+    assert.strictEqual(get('webhook-url-input').value, 'https://old.example/hook');
+    assert.strictEqual(get('webhook-status-badge').textContent, 'Active');
+
+    deleteDeferred.resolve();
+    await clearPromise;
+    await flush();
+
+    assert.strictEqual(state.webhooks['42'].url, '');
+    assert.strictEqual(get('webhook-url-input').value, '');
+    assert.strictEqual(get('webhook-status-badge').textContent, 'Not Configured');
+    assertAlert(alertEl, msgEl, false, null, '');
+  }
+
+  // 19. Finding 2b: Reopen same event while Save is pending refreshes reopened modal without replaying old alert
+  {
+    const saveDeferred = deferred();
+    const { get, openBtns, closeBtn, state, alertEl, msgEl } = await openModal(
+      { url: '', has_secret: false, masked_secret: '' },
+      {
+        customFetch: async (url, opts = {}, defaultFetch) => {
+          const method = (opts.method || 'GET').toUpperCase();
+          if (url === '/events/42/webhook' && method === 'POST') {
+            await saveDeferred.promise;
+          }
+          return defaultFetch(url, opts);
+        },
+      },
+    );
+
+    get('webhook-url-input').value = 'https://pending.example/hook';
+    const savePromise = get('btn-save-webhook').dispatchEvent('click');
+    await flush();
+
+    await closeBtn.dispatchEvent('click');
+    await openBtns['42'].dispatchEvent('click');
+    await flush();
+    assert.strictEqual(get('webhook-url-input').value, '');
+    assert.strictEqual(get('webhook-status-badge').textContent, 'Not Configured');
+
+    saveDeferred.resolve();
+    await savePromise;
+    await flush();
+
+    assert.strictEqual(state.webhooks['42'].url, 'https://pending.example/hook');
+    assert.strictEqual(get('webhook-url-input').value, 'https://pending.example/hook');
+    assert.strictEqual(get('webhook-status-badge').textContent, 'Active');
+    assertAlert(alertEl, msgEl, false, null, '');
+  }
+
+  // 20. Finding 2c: Switching to a different event while a mutation is pending never refreshes the other event
+  {
+    const deleteDeferred = deferred();
+    const { get, openBtns, closeBtn, state, alertEl, msgEl } = await openModal(undefined, {
+      events: {
+        '42': { name: 'Event A', webhook: { url: 'https://a.example/hook', has_secret: false, masked_secret: '' } },
+        '99': { name: 'Event B', webhook: { url: 'https://b.example/hook', has_secret: false, masked_secret: '' } },
+      },
+      customFetch: async (url, opts = {}, defaultFetch) => {
+        const method = (opts.method || 'GET').toUpperCase();
+        if (url === '/events/42/webhook' && method === 'DELETE') {
+          await deleteDeferred.promise;
+        }
+        return defaultFetch(url, opts);
+      },
+    });
+
+    const clearPromise = get('btn-delete-webhook').dispatchEvent('click');
+    await flush();
+
+    await closeBtn.dispatchEvent('click');
+    await openBtns['99'].dispatchEvent('click');
+    await flush();
+    const getCallsAfterOpenB = state.getCalls;
+
+    deleteDeferred.resolve();
+    await clearPromise;
+    await flush();
+
+    assert.strictEqual(state.getCalls, getCallsAfterOpenB);
+    assert.strictEqual(get('webhook-url-input').value, 'https://b.example/hook');
+    assert.strictEqual(get('webhook-status-badge').textContent, 'Active');
+    assertAlert(alertEl, msgEl, false, null, '');
+  }
+
+  // 21. Finding 3a: Preserve submitted Save draft after Clear reload clears inputs and queued Save fails (HTTP error + thrown error)
+  for (const mode of ['http-error', 'network-error']) {
+    let deleteCommitted = false;
+    const clearGetDeferred = deferred();
+    const saveDeferred = deferred();
+    const { get, alertEl, msgEl } = await openModal(
+      { url: 'https://old.example/hook', has_secret: false, masked_secret: '' },
+      {
+        customFetch: async (url, opts = {}, defaultFetch) => {
+          const method = (opts.method || 'GET').toUpperCase();
+          if (url === '/events/42/webhook' && method === 'DELETE') {
+            const res = await defaultFetch(url, opts);
+            deleteCommitted = true;
+            return res;
+          }
+          if (url === '/events/42/webhook' && method === 'GET' && deleteCommitted) {
+            await clearGetDeferred.promise;
+            return defaultFetch(url, opts);
+          }
+          if (url === '/events/42/webhook' && method === 'POST') {
+            await saveDeferred.promise;
+            if (mode === 'http-error') {
+              return { ok: false, status: 422, json: async () => ({ detail: 'Rejected URL' }) };
+            }
+            throw new Error('Network down');
+          }
+          return defaultFetch(url, opts);
+        },
+      },
+    );
+
+    const clearPromise = get('btn-delete-webhook').dispatchEvent('click');
+    await flush();
+    // DELETE committed; Clear's loadWebhook GET is now in flight. Submit Save while it reloads.
+    get('webhook-url-input').value = 'https://draft.example/hook';
+    get('webhook-secret-input').value = 'draft-secret-123';
+    const savePromise = get('btn-save-webhook').dispatchEvent('click');
+    await flush();
+
+    // Clear's reload finishes and clears the inputs
+    clearGetDeferred.resolve();
+    await clearPromise;
+    await flush();
+    assert.strictEqual(get('webhook-url-input').value, '');
+    assert.strictEqual(get('webhook-secret-input').value, '');
+
+    // Now queued Save fails; submitted draft must be restored
+    saveDeferred.resolve();
+    await savePromise;
+    await flush();
+
+    const expectedMsg = mode === 'http-error' ? '✕ Rejected URL' : '✕ Error saving webhook: Network down';
+    assertAlert(alertEl, msgEl, true, 'alert-danger', expectedMsg);
+    assert.strictEqual(get('webhook-url-input').value, 'https://draft.example/hook');
+    assert.strictEqual(get('webhook-secret-input').value, 'draft-secret-123');
+    assert.strictEqual(get('webhook-status-badge').textContent, 'Not Configured');
+  }
+
+  // 22. Finding 3b: Failed Save does not overwrite values the organizer manually enters after Save was submitted
+  {
+    const saveDeferred = deferred();
+    const { get, alertEl, msgEl } = await openModal(
+      { url: '', has_secret: false, masked_secret: '' },
+      {
+        customFetch: async (url, opts = {}, defaultFetch) => {
+          const method = (opts.method || 'GET').toUpperCase();
+          if (url === '/events/42/webhook' && method === 'POST') {
+            await saveDeferred.promise;
+            return { ok: false, status: 400, json: async () => ({ detail: 'Invalid webhook URL' }) };
+          }
+          return defaultFetch(url, opts);
+        },
+      },
+    );
+
+    get('webhook-url-input').value = 'https://submitted.example/hook';
+    get('webhook-secret-input').value = 'submitted-secret';
+    const savePromise = get('btn-save-webhook').dispatchEvent('click');
+    await flush();
+
+    // Organizer manually edits both inputs before Save fails
+    get('webhook-url-input').value = 'https://newer-manual.example/hook';
+    await get('webhook-url-input').dispatchEvent('input');
+    get('webhook-secret-input').value = 'newer-manual-secret';
+    await get('webhook-secret-input').dispatchEvent('input');
+
+    saveDeferred.resolve();
+    await savePromise;
+    await flush();
+
+    assertAlert(alertEl, msgEl, true, 'alert-danger', '✕ Invalid webhook URL');
+    assert.strictEqual(get('webhook-url-input').value, 'https://newer-manual.example/hook');
+    assert.strictEqual(get('webhook-secret-input').value, 'newer-manual-secret');
+  }
+
+  // 23. Finding 3c: Failed Save does not restore a stale draft into another event's modal
+  {
+    const saveADeferred = deferred();
+    const { get, openBtns, closeBtn, alertEl, msgEl } = await openModal(undefined, {
+      events: {
+        '42': { name: 'Event A', webhook: { url: '', has_secret: false, masked_secret: '' } },
+        '99': { name: 'Event B', webhook: { url: 'https://b.example/hook', has_secret: false, masked_secret: '' } },
+      },
+      customFetch: async (url, opts = {}, defaultFetch) => {
+        const method = (opts.method || 'GET').toUpperCase();
+        if (url === '/events/42/webhook' && method === 'POST') {
+          await saveADeferred.promise;
+          return { ok: false, status: 400, json: async () => ({ detail: 'Invalid webhook URL' }) };
+        }
+        return defaultFetch(url, opts);
+      },
+    });
+
+    get('webhook-url-input').value = 'https://a-draft.example/hook';
+    get('webhook-secret-input').value = 'a-draft-secret';
+    const saveAPromise = get('btn-save-webhook').dispatchEvent('click');
+    await flush();
+
+    await closeBtn.dispatchEvent('click');
+    await openBtns['99'].dispatchEvent('click');
+    await flush();
+
+    saveADeferred.resolve();
+    await saveAPromise;
+    await flush();
+
+    assert.strictEqual(get('webhook-url-input').value, 'https://b.example/hook');
+    assert.strictEqual(get('webhook-secret-input').value, '');
+    assertAlert(alertEl, msgEl, false, null, '');
+  }
 }
 
-runTests().catch((err) => { console.error(err); process.exit(1); });
+runTests().then(() => {
+  console.log('__WEBHOOK_TESTS_COMPLETED__');
+}).catch((err) => { console.error(err); process.exit(1); });
 """
     result = subprocess.run(
         [node_bin, '-e', node_script, events_js.text],
@@ -2623,3 +2929,6 @@ runTests().catch((err) => { console.error(err); process.exit(1); });
         check=False,
     )
     assert result.returncode == 0, f'Node test failed: {result.stderr}\n{result.stdout}'
+    assert '__WEBHOOK_TESTS_COMPLETED__' in result.stdout, (
+        f'Node test did not complete all scenarios:\n{result.stdout}\n{result.stderr}'
+    )
