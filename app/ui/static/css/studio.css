@@ -21,7 +21,6 @@ a.breadcrumb-event:hover {
   overflow: hidden;
   text-overflow: ellipsis;
   min-width: 0;
-  max-width: 160px;
   flex-shrink: 1;
 }
 
@@ -55,6 +54,10 @@ a.breadcrumb-event:hover {
 }
 
 @media (max-width: 1024px) {
+  .breadcrumb-event,
+  .breadcrumb-room {
+    max-width: 160px;
+  }
   .topbar-time-meta {
     display: none;
   }
