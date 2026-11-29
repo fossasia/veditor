@@ -512,6 +512,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const currentGen = ++webhookLoadGeneration;
     const writeSeqAtStart = getCommittedWebhookWriteSeq(eventId);
+    const urlGenAtStart = webhookUrlInputGeneration;
+    const secretGenAtStart = webhookSecretInputGeneration;
 
     try {
       const resp = await fetch(`/events/${eventId}/webhook`);
@@ -522,39 +524,53 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       const data = await resp.json();
       if (currentActiveEventId !== eventId || currentGen !== webhookLoadGeneration) return;
+      const urlUnchanged = webhookUrlInputGeneration === urlGenAtStart;
+      const secretUnchanged = webhookSecretInputGeneration === secretGenAtStart;
       if (data.url) {
-        webhookUrlInput.value = data.url;
-        lastLoadedWebhookUrl = data.url;
-        if (data.has_secret) {
-          webhookSecretInput.value = '';
-          webhookSecretInput.placeholder = data.masked_secret
-            ? `Configured (${data.masked_secret})`
-            : '••••••••••••••••';
-          if (webhookSecretHint) {
-            webhookSecretHint.textContent = `Secret is configured (${
-              data.masked_secret || 'masked'
-            }). Enter a new secret to rotate it.`;
-          }
-        } else {
-          webhookSecretInput.value = '';
-          webhookSecretInput.placeholder = 'Enter shared secret or generate one';
-          if (webhookSecretHint) {
-            webhookSecretHint.textContent = 'No secret configured. Generate or enter one to sign payloads.';
-          }
+        if (urlUnchanged) {
+          webhookUrlInput.value = data.url;
+          lastLoadedWebhookUrl = data.url;
         }
-        lastLoadedWebhookSecret = '';
-        webhookLoadApplySeq++;
+        if (secretUnchanged) {
+          if (data.has_secret) {
+            webhookSecretInput.value = '';
+            webhookSecretInput.placeholder = data.masked_secret
+              ? `Configured (${data.masked_secret})`
+              : '••••••••••••••••';
+            if (webhookSecretHint) {
+              webhookSecretHint.textContent = `Secret is configured (${
+                data.masked_secret || 'masked'
+              }). Enter a new secret to rotate it.`;
+            }
+          } else {
+            webhookSecretInput.value = '';
+            webhookSecretInput.placeholder = 'Enter shared secret or generate one';
+            if (webhookSecretHint) {
+              webhookSecretHint.textContent = 'No secret configured. Generate or enter one to sign payloads.';
+            }
+          }
+          lastLoadedWebhookSecret = '';
+        }
+        if (urlUnchanged || secretUnchanged) {
+          webhookLoadApplySeq++;
+        }
         setWebhookBadge('Active', 'success');
         if (btnDeleteWebhook) btnDeleteWebhook.classList.remove('webhook-alert-hidden');
       } else {
-        webhookUrlInput.value = '';
-        lastLoadedWebhookUrl = '';
-        webhookSecretInput.value = '';
-        lastLoadedWebhookSecret = '';
-        webhookLoadApplySeq++;
-        webhookSecretInput.placeholder = 'Enter shared secret or generate one';
-        if (webhookSecretHint) {
-          webhookSecretHint.textContent = 'Used by your server to verify payload authenticity. Keep this private.';
+        if (urlUnchanged) {
+          webhookUrlInput.value = '';
+          lastLoadedWebhookUrl = '';
+        }
+        if (secretUnchanged) {
+          webhookSecretInput.value = '';
+          lastLoadedWebhookSecret = '';
+          webhookSecretInput.placeholder = 'Enter shared secret or generate one';
+          if (webhookSecretHint) {
+            webhookSecretHint.textContent = 'Used by your server to verify payload authenticity. Keep this private.';
+          }
+        }
+        if (urlUnchanged || secretUnchanged) {
+          webhookLoadApplySeq++;
         }
         setWebhookBadge('Not Configured', 'neutral');
         if (btnDeleteWebhook) btnDeleteWebhook.classList.add('webhook-alert-hidden');
@@ -851,15 +867,18 @@ document.addEventListener('DOMContentLoaded', () => {
       lastLoadedWebhookSecret,
     );
 
+    const urlGenBeforeReconcile = webhookUrlInputGeneration;
+    const secretGenBeforeReconcile = webhookSecretInputGeneration;
+
     if (hasUnreconciledWebhookWrite(eventId)) {
       await loadWebhook(eventId, { preserveAlert: true });
       if (!isActiveWebhookMutation(eventId, mutationGen)) return;
     }
 
-    if (webhookUrlInput && urlToPreserve !== null) {
+    if (webhookUrlInput && urlToPreserve !== null && webhookUrlInputGeneration === urlGenBeforeReconcile) {
       webhookUrlInput.value = urlToPreserve;
     }
-    if (webhookSecretInput && secretToPreserve !== null) {
+    if (webhookSecretInput && secretToPreserve !== null && webhookSecretInputGeneration === secretGenBeforeReconcile) {
       webhookSecretInput.value = secretToPreserve;
     }
   }

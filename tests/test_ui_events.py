@@ -2916,6 +2916,109 @@ async function runTests() {
     assert.strictEqual(get('webhook-secret-input').value, '');
     assertAlert(alertEl, msgEl, false, null, '');
   }
+
+  // 24. Protect user edits made while loadWebhook GET is pending (independent URL and secret checks)
+  {
+    let deleteCommitted = false;
+    const clearGetDeferred = deferred();
+    const { get } = await openModal(
+      { url: 'https://old.example/hook', has_secret: true, masked_secret: 'abcd****' },
+      {
+        customFetch: async (url, opts = {}, defaultFetch) => {
+          const method = (opts.method || 'GET').toUpperCase();
+          if (url === '/events/42/webhook' && method === 'DELETE') {
+            const res = await defaultFetch(url, opts);
+            deleteCommitted = true;
+            return res;
+          }
+          if (url === '/events/42/webhook' && method === 'GET' && deleteCommitted) {
+            await clearGetDeferred.promise;
+            return defaultFetch(url, opts);
+          }
+          return defaultFetch(url, opts);
+        },
+      },
+    );
+
+    const clearPromise = get('btn-delete-webhook').dispatchEvent('click');
+    await flush();
+
+    // User types a new URL while Clear's reload GET is in flight; secret is untouched
+    get('webhook-url-input').value = 'https://typed-during-get.example/hook';
+    await get('webhook-url-input').dispatchEvent('input');
+
+    clearGetDeferred.resolve();
+    await clearPromise;
+    await flush();
+
+    assert.strictEqual(get('webhook-status-badge').textContent, 'Not Configured');
+    assert.strictEqual(get('btn-delete-webhook').classList.contains('webhook-alert-hidden'), true);
+    assert.strictEqual(get('webhook-url-input').value, 'https://typed-during-get.example/hook');
+    assert.strictEqual(get('webhook-secret-input').value, '');
+  }
+
+  // 25. Protect newer user edits made while reconcileAfterFailedSave GET is pending
+  {
+    const deleteDeferred = deferred();
+    const saveDeferred = deferred();
+    const reconcileGetDeferred = deferred();
+    let reconcileGetStarted = false;
+    let deleteResolved = false;
+
+    const { get, alertEl, msgEl } = await openModal(
+      { url: 'https://old.example/hook', has_secret: false, masked_secret: '' },
+      {
+        customFetch: async (url, opts = {}, defaultFetch) => {
+          const method = (opts.method || 'GET').toUpperCase();
+          if (url === '/events/42/webhook' && method === 'DELETE') {
+            await deleteDeferred.promise;
+            return defaultFetch(url, opts);
+          }
+          if (url === '/events/42/webhook' && method === 'POST') {
+            await saveDeferred.promise;
+            return { ok: false, status: 400, json: async () => ({ detail: 'Invalid webhook URL' }) };
+          }
+          if (url === '/events/42/webhook' && method === 'GET' && deleteResolved) {
+            reconcileGetStarted = true;
+            await reconcileGetDeferred.promise;
+            return defaultFetch(url, opts);
+          }
+          return defaultFetch(url, opts);
+        },
+      },
+    );
+
+    const clearPromise = get('btn-delete-webhook').dispatchEvent('click');
+    await flush();
+
+    // Queue Save so Clear skips its reload
+    get('webhook-url-input').value = 'https://failed-draft.example/hook';
+    get('webhook-secret-input').value = 'failed-draft-secret';
+    const savePromise = get('btn-save-webhook').dispatchEvent('click');
+    await flush();
+
+    deleteResolved = true;
+    deleteDeferred.resolve();
+    await clearPromise;
+    await flush();
+
+    saveDeferred.resolve();
+    await flush();
+    assert.strictEqual(reconcileGetStarted, true);
+
+    // User edits ONLY URL while reconciliation GET is pending; secret remains untouched
+    get('webhook-url-input').value = 'https://newer-during-reconcile.example/hook';
+    await get('webhook-url-input').dispatchEvent('input');
+
+    reconcileGetDeferred.resolve();
+    await savePromise;
+    await flush();
+
+    assert.strictEqual(get('webhook-status-badge').textContent, 'Not Configured');
+    assertAlert(alertEl, msgEl, true, 'alert-danger', '✕ Invalid webhook URL');
+    assert.strictEqual(get('webhook-url-input').value, 'https://newer-during-reconcile.example/hook');
+    assert.strictEqual(get('webhook-secret-input').value, 'failed-draft-secret');
+  }
 }
 
 runTests().then(() => {
