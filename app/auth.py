@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 from . import models
 from .consts import AuthRole, SSOScopeType
 from .db import SessionLocal, get_db
+from .log import set_log_context
 from .security import (
     decode_access_token,
     decode_session_token,
@@ -107,12 +108,45 @@ def lock_active_admins(session: Session) -> list[int]:
     return [int(row) for row in rows]
 
 
+def _log_auth_failed(auth_source: str, reason: str) -> None:
+    logger.warning(
+        'Authentication failed',
+        extra={
+            'event': 'auth_failed',
+            'auth_source': auth_source,
+            'reason': reason,
+            'status_code': HTTPStatus.UNAUTHORIZED.value,
+        },
+    )
+
+
+def _log_auth_succeeded(
+    auth_source: str,
+    *,
+    user_id: int | None = None,
+    client_id: int | None = None,
+    role: AuthRole | str | None = None,
+) -> None:
+    set_log_context(user_id=user_id, client_id=client_id)
+    logger.debug(
+        'Authentication succeeded',
+        extra={
+            'event': 'auth_succeeded',
+            'auth_source': auth_source,
+            'user_id': user_id,
+            'client_id': client_id,
+            'role': role.value if isinstance(role, AuthRole) else role,
+        },
+    )
+
+
 def get_client(
     api_key: Annotated[str | None, Security(api_key_header)],
     db: Annotated[Session, Depends(get_db)],
 ) -> models.Client:
     """Dependency that extracts the X-API-Key and resolves it to a Client."""
     if not api_key:
+        _log_auth_failed('api_key', 'missing_api_key')
         raise HTTPException(
             status_code=HTTPStatus.UNAUTHORIZED,
             detail='Missing API Key',
@@ -124,6 +158,7 @@ def get_client(
     )
 
     if not client:
+        _log_auth_failed('api_key', 'invalid_api_key')
         raise HTTPException(
             status_code=HTTPStatus.UNAUTHORIZED,
             detail='Invalid API Key',
@@ -159,6 +194,15 @@ def get_client(
         except SQLAlchemyError as exc:
             logger.debug('Failed to update client last_used_at: %s', exc)
 
+    set_log_context(client_id=client.id)
+    logger.debug(
+        'Client authenticated',
+        extra={
+            'event': 'auth_succeeded',
+            'auth_source': 'api_key',
+            'client_id': client.id,
+        },
+    )
     return client
 
 
@@ -170,6 +214,17 @@ def verify_event_access(event_id: int, client: models.Client) -> None:
     if client.is_platform:
         return
     if event_id not in client.event_ids:
+        logger.warning(
+            'Authorization denied for event',
+            extra={
+                'event': 'auth_denied',
+                'auth_source': 'api_key',
+                'client_id': client.id,
+                'event_id': event_id,
+                'reason': 'event_scope_mismatch',
+                'status_code': HTTPStatus.FORBIDDEN.value,
+            },
+        )
         raise HTTPException(
             status_code=HTTPStatus.FORBIDDEN,
             detail='Client is not authorized to access this event',
@@ -178,6 +233,15 @@ def verify_event_access(event_id: int, client: models.Client) -> None:
 
 def _authenticate_api_key(raw_key: str | None, db: Session) -> CurrentUser:
     if not isinstance(raw_key, str) or not raw_key:
+        logger.warning(
+            'Authentication failed',
+            extra={
+                'event': 'auth_failed',
+                'auth_source': 'api_key',
+                'reason': 'invalid_api_key',
+                'status_code': HTTPStatus.UNAUTHORIZED.value,
+            },
+        )
         raise HTTPException(
             status_code=HTTPStatus.UNAUTHORIZED,
             detail='Invalid API Key',
@@ -188,11 +252,30 @@ def _authenticate_api_key(raw_key: str | None, db: Session) -> CurrentUser:
         select(models.Client).where(models.Client.hashed_key == hashed_key)
     )
     if not client:
+        logger.warning(
+            'Authentication failed',
+            extra={
+                'event': 'auth_failed',
+                'auth_source': 'api_key',
+                'reason': 'invalid_api_key',
+                'status_code': HTTPStatus.UNAUTHORIZED.value,
+            },
+        )
         raise HTTPException(
             status_code=HTTPStatus.UNAUTHORIZED,
             detail='Invalid API Key',
             headers={'WWW-Authenticate': 'Bearer'},
         )
+    set_log_context(client_id=client.id)
+    logger.debug(
+        'Authentication succeeded',
+        extra={
+            'event': 'auth_succeeded',
+            'auth_source': 'api_key',
+            'client_id': client.id,
+            'role': AuthRole.ADMIN.value,
+        },
+    )
     return CurrentUser(
         user_id=None,
         client_id=client.id,
@@ -266,11 +349,13 @@ def get_current_user(
     if raw_sso is not None:
         sso_payload = decode_sso_token(raw_sso)
         if not sso_payload:
+            _log_auth_failed('sso', 'invalid_or_expired_sso_token')
             raise HTTPException(
                 status_code=HTTPStatus.UNAUTHORIZED,
                 detail='Invalid or expired SSO token',
                 headers={'WWW-Authenticate': 'Bearer'},
             )
+        _log_auth_succeeded('sso', role=sso_payload.role)
         return CurrentUser(
             user_id=None,
             client_id=None,
@@ -297,6 +382,7 @@ def get_current_user(
             # First attempt decoding as an SSO session token
             sso_payload = decode_sso_token(raw_cookie)
             if sso_payload:
+                _log_auth_succeeded('sso', role=sso_payload.role)
                 return CurrentUser(
                     user_id=None,
                     client_id=None,
@@ -323,11 +409,13 @@ def get_current_user(
                         payload, user.hashed_password, user=user
                     )
                 ):
+                    _log_auth_failed('cookie', 'inactive_or_revoked_session')
                     raise HTTPException(
                         status_code=HTTPStatus.UNAUTHORIZED,
                         detail='User account not found or inactive',
                         headers={'WWW-Authenticate': 'Bearer'},
                     )
+                _log_auth_succeeded('cookie', user_id=user.id, role=user.role)
                 return CurrentUser(
                     user_id=user.id,
                     email=user.email,
@@ -335,6 +423,7 @@ def get_current_user(
                     source='cookie',
                     event_ids=[],
                 )
+            _log_auth_failed('cookie', 'invalid_or_expired_session')
             raise HTTPException(
                 status_code=HTTPStatus.UNAUTHORIZED,
                 detail='Invalid or expired session token',
@@ -352,6 +441,7 @@ def get_current_user(
             )
         )
         if client:
+            _log_auth_succeeded('api_key', client_id=client.id, role=AuthRole.ADMIN)
             return CurrentUser(
                 user_id=None,
                 client_id=client.id,
@@ -377,12 +467,14 @@ def get_current_user(
                 if len(parts) == 2 and parts[0].lower() == 'bearer':
                     token = parts[1]
                 else:
+                    _log_auth_failed('jwt', 'invalid_authorization_header')
                     raise HTTPException(
                         status_code=HTTPStatus.UNAUTHORIZED,
                         detail='Invalid authorization header format',
                         headers={'WWW-Authenticate': 'Bearer'},
                     )
         if not token:
+            _log_auth_failed('jwt', 'empty_bearer_token')
             raise HTTPException(
                 status_code=HTTPStatus.UNAUTHORIZED,
                 detail='Invalid or expired access token',
@@ -400,11 +492,13 @@ def get_current_user(
                     payload, user.hashed_password, user=user
                 )
             ):
+                _log_auth_failed('jwt', 'inactive_or_revoked_token')
                 raise HTTPException(
                     status_code=HTTPStatus.UNAUTHORIZED,
                     detail='User account not found or inactive',
                     headers={'WWW-Authenticate': 'Bearer'},
                 )
+            _log_auth_succeeded('jwt', user_id=user.id, role=user.role)
             return CurrentUser(
                 user_id=user.id,
                 email=user.email,
@@ -415,6 +509,7 @@ def get_current_user(
 
         sso_payload = decode_sso_token(token)
         if sso_payload:
+            _log_auth_succeeded('sso', role=sso_payload.role)
             return CurrentUser(
                 user_id=None,
                 client_id=None,
@@ -429,6 +524,7 @@ def get_current_user(
                 scope_id=sso_payload.scope_id,
             )
 
+        _log_auth_failed('jwt', 'invalid_or_expired_token')
         raise HTTPException(
             status_code=HTTPStatus.UNAUTHORIZED,
             detail='Invalid or expired access token',
@@ -436,6 +532,7 @@ def get_current_user(
         )
 
     # 5. No credentials present
+    _log_auth_failed('none', 'missing_credentials')
     raise HTTPException(
         status_code=HTTPStatus.UNAUTHORIZED,
         detail='Not authenticated',

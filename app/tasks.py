@@ -6,12 +6,13 @@ Worker processes eagerly import this module at boot to avoid per-job import over
 
 from __future__ import annotations
 
+import functools
 import hashlib
 import hmac
 import http.client
+import inspect
 import json
 import logging
-import re
 import shutil
 import tempfile
 import time
@@ -20,14 +21,16 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from decimal import ROUND_CEILING, Decimal
 from email.message import Message
 from pathlib import Path
-from typing import IO, Any, TypedDict
+from typing import IO, Any, ParamSpec, TypedDict, TypeVar
 from urllib.request import Request
 
 import av
+from rq import get_current_job
 from sqlalchemy import select, update
 from sqlalchemy.exc import SQLAlchemyError
 
@@ -41,6 +44,7 @@ from .ingest import (
     get_upload_staging_dir,
     validate_media_file,
 )
+from .log import log_context, redact_text, redact_url, set_log_context
 from .models import Event, Job, Talk, User
 from .pipeline.concat import concat, concat_segments
 from .pipeline.cut import CutStrategy, cut
@@ -94,6 +98,80 @@ TRANSCODE_PRESETS = {
 
 logger = logging.getLogger(__name__)
 
+_P = ParamSpec('_P')
+_R = TypeVar('_R')
+
+
+def _logged_job(job_kind: str) -> Callable[[Callable[_P, _R]], Callable[_P, _R]]:
+    """Bind RQ correlation metadata and emit structured job lifecycle logs."""
+
+    def decorator(func: Callable[_P, _R]) -> Callable[_P, _R]:
+        sig = inspect.signature(func)
+
+        @functools.wraps(func)
+        def wrapper(*args: _P.args, **kwargs: _P.kwargs) -> _R:
+            bound = sig.bind_partial(*args, **kwargs)
+            bound.apply_defaults()
+            arguments = bound.arguments
+
+            rq_job = get_current_job()
+            meta = rq_job.meta if rq_job and isinstance(rq_job.meta, dict) else {}
+            req_id = (
+                meta.get('request_id')
+                if isinstance(meta.get('request_id'), str)
+                else None
+            )
+            rq_job_id = rq_job.id if rq_job else None
+            talk_id = arguments.get('talk_id')
+            event_id = arguments.get('event_id')
+            user_id = arguments.get('user_id')
+
+            payload = arguments.get('payload')
+            if isinstance(payload, dict):
+                if talk_id is None:
+                    talk_id = payload.get('talk_id')
+                if event_id is None:
+                    event_id = payload.get('event_id')
+
+            start = time.monotonic()
+            with log_context(
+                request_id=req_id,
+                rq_job_id=rq_job_id,
+                job_kind=job_kind,
+                talk_id=talk_id if isinstance(talk_id, int) else None,
+                event_id=event_id if isinstance(event_id, int) else None,
+                user_id=user_id if isinstance(user_id, int) else None,
+            ):
+                logger.info('Job started', extra={'event': 'job_started'})
+                try:
+                    result = func(*args, **kwargs)
+                except Exception as exc:
+                    duration_ms = round((time.monotonic() - start) * 1000.0, 2)
+                    logger.error(
+                        'Job failed',
+                        extra={
+                            'event': 'job_failed',
+                            'outcome': 'failed',
+                            'duration_ms': duration_ms,
+                            'error_type': type(exc).__name__,
+                        },
+                    )
+                    raise
+                duration_ms = round((time.monotonic() - start) * 1000.0, 2)
+                logger.info(
+                    'Job finished',
+                    extra={
+                        'event': 'job_finished',
+                        'outcome': 'ok',
+                        'duration_ms': duration_ms,
+                    },
+                )
+                return result
+
+        return wrapper
+
+    return decorator
+
 
 class StageConfig(TypedDict):
     """Queue and timeout settings applied when a pipeline stage is enqueued."""
@@ -130,12 +208,21 @@ def _cache_waveform(storage: StorageBackend, media_key: str, media_path: Path) -
 def _handle_failure(
     talk_id: int, job_id: int | None, exc: Exception, storage: StorageBackend
 ) -> None:
-    log_text = traceback.format_exc()
+    set_log_context(job_id=job_id)
+    log_text = redact_text(traceback.format_exc())
     log_key = f'{talk_id}/logs/job_{job_id if job_id is not None else "unknown"}.log'
     try:
         storage.put(log_key, log_text.encode('utf-8'))
     except (OSError, ValueError, TypeError) as log_err:
-        logger.warning('Failed to persist job log to storage: %s', log_err)
+        logger.warning(
+            'Failed to persist job log to storage',
+            extra={
+                'event': 'job_log_persist_failed',
+                'talk_id': talk_id,
+                'job_id': job_id,
+                'error_type': type(log_err).__name__,
+            },
+        )
 
     with new_session() as db:
         if job_id is not None:
@@ -166,6 +253,7 @@ def _get_scratch_dir(storage: StorageBackend) -> Path | None:
     return None
 
 
+@_logged_job('ingest')
 def job_ingest(
     talk_id: int,
     staged_path: str,
@@ -212,6 +300,7 @@ def job_ingest(
             db.commit()
             db.refresh(new_job)
             job_id = new_job.id
+            set_log_context(job_id=job_id)
             claimed = True
 
         if not staged.is_file():
@@ -263,6 +352,7 @@ def job_ingest(
         staged.unlink(missing_ok=True)
 
 
+@_logged_job('ingest_room_url')
 def job_ingest_room_url(
     event_id: int,
     room: str,
@@ -467,7 +557,13 @@ def job_ingest_room_url(
 
     except Exception:
         logger.exception(
-            "Failed job_ingest_room_url for %s in room '%s'", video_url, room
+            'Failed job_ingest_room_url',
+            extra={
+                'event': 'room_url_ingest_failed',
+                'event_id': event_id,
+                'room': room,
+                'source_url': redact_url(video_url),
+            },
         )
         with new_session() as db:
             for tid, jid in job_ids.items():
@@ -488,6 +584,7 @@ def job_ingest_room_url(
             staged_path.unlink(missing_ok=True)
 
 
+@_logged_job('detect')
 def job_detect(
     talk_id: int,
     raw_key: str,
@@ -518,6 +615,7 @@ def job_detect(
             db.commit()
             db.refresh(new_job)
             job_id = new_job.id
+            set_log_context(job_id=job_id)
             scheduled_start = talk.start
             scheduled_end = talk.end
             if tolerance_seconds is None:
@@ -673,6 +771,7 @@ def job_detect(
         raise
 
 
+@_logged_job('cut')
 def job_cut(talk_id: int, raw_key: str, cut_key: str | None = None) -> None:
     cut_key = cut_key or f'{talk_id}/cut/cut.mp4'
     job_id = None
@@ -723,6 +822,7 @@ def job_cut(talk_id: int, raw_key: str, cut_key: str | None = None) -> None:
             db.commit()
             db.refresh(new_job)
             job_id = new_job.id
+            set_log_context(job_id=job_id)
 
         raw_path = storage.get(raw_key)
 
@@ -963,6 +1063,7 @@ def _probe_media_params(
     return params
 
 
+@_logged_job('intro')
 def job_intro(
     talk_id: int,
     cut_key: str | None = None,
@@ -991,6 +1092,7 @@ def job_intro(
             db.commit()
             db.refresh(new_job)
             job_id = new_job.id
+            set_log_context(job_id=job_id)
             title = talk.title
             event_name = talk.event.name if talk.event else ''
             if talk.room and talk.start:
@@ -1048,6 +1150,7 @@ def job_intro(
         raise
 
 
+@_logged_job('outro')
 def job_outro(
     talk_id: int,
     cut_key: str | None = None,
@@ -1076,6 +1179,7 @@ def job_outro(
             db.commit()
             db.refresh(new_job)
             job_id = new_job.id
+            set_log_context(job_id=job_id)
             event_name = talk.event.name if talk.event else ''
 
         probe_params = _probe_media_params(storage, cut_key)
@@ -1122,6 +1226,7 @@ def job_outro(
         raise
 
 
+@_logged_job('concat')
 def job_concat(
     talk_id: int,
     cut_key: str,
@@ -1148,6 +1253,7 @@ def job_concat(
             db.commit()
             db.refresh(new_job)
             job_id = new_job.id
+            set_log_context(job_id=job_id)
 
         cut_path = storage.get(cut_key)
         intro_path = storage.get(intro_key) if intro_key else None
@@ -1204,6 +1310,7 @@ def job_concat(
         raise
 
 
+@_logged_job('preview')
 def job_preview(talk_id: int, cut_key: str, preview_key: str | None = None) -> None:
     preview_key = preview_key or f'{talk_id}/preview/preview.mp4'
     job_id = None
@@ -1224,6 +1331,7 @@ def job_preview(talk_id: int, cut_key: str, preview_key: str | None = None) -> N
             db.commit()
             db.refresh(new_job)
             job_id = new_job.id
+            set_log_context(job_id=job_id)
             preset_name = str(
                 get_setting('default_preview_preset', 'small_video', db=db)
             )
@@ -1294,6 +1402,7 @@ def job_preview(talk_id: int, cut_key: str, preview_key: str | None = None) -> N
         raise
 
 
+@_logged_job('waveform')
 def job_waveform(talk_id: int, media_key: str) -> None:
     """Generate and cache waveform peaks without blocking a studio request."""
     storage = get_storage_backend()
@@ -1320,6 +1429,7 @@ def job_waveform(talk_id: int, media_key: str) -> None:
         )
 
 
+@_logged_job('loudness')
 def job_loudness(talk_id: int, cut_key: str, loud_key: str | None = None) -> None:
     if loud_key is None:
         loud_key = (
@@ -1352,6 +1462,7 @@ def job_loudness(talk_id: int, cut_key: str, loud_key: str | None = None) -> Non
             db.commit()
             db.refresh(new_job)
             job_id = new_job.id
+            set_log_context(job_id=job_id)
             target_lufs = float(get_setting('loudness_target_lufs', -16.0, db=db))
 
         # Omit parameter when default to preserve pipeline default and mock compatibility
@@ -1408,6 +1519,7 @@ def job_loudness(talk_id: int, cut_key: str, loud_key: str | None = None) -> Non
         raise
 
 
+@_logged_job('transcode')
 def job_transcode(
     talk_id: int,
     loud_key: str,
@@ -1436,6 +1548,7 @@ def job_transcode(
             db.commit()
             db.refresh(new_job)
             job_id = new_job.id
+            set_log_context(job_id=job_id)
             include_intro = talk.include_intro
             include_outro = talk.include_outro
             preset_name = str(
@@ -1539,6 +1652,7 @@ def job_transcode(
         raise
 
 
+@_logged_job('publish')
 def job_publish(talk_id: int, final_key: str) -> None:
     job_id = None
     storage = get_storage_backend()
@@ -1558,6 +1672,7 @@ def job_publish(talk_id: int, final_key: str) -> None:
             db.commit()
             db.refresh(new_job)
             job_id = new_job.id
+            set_log_context(job_id=job_id)
 
         final_path = storage.get(final_key)
         publish(final_path, talk_id=talk_id, backend=storage)
@@ -1652,34 +1767,7 @@ class _DisallowRedirectHandler(urllib.request.HTTPRedirectHandler):
 _webhook_opener = urllib.request.build_opener(_DisallowRedirectHandler)
 
 
-# A host name (letters, digits, "-", "_", ".") or an IPv6 literal with an
-# optional zone ID.
-_LOG_SAFE_HOST = re.compile(r'[\w.-]+|[0-9a-fA-F:.]+(%[\w.-]+)?')
-
-
-def _redact_url(url: object) -> str:
-    """Return the scheme and host of *url* for logging.
-
-    Credentials, path, query string and fragment are dropped: services such as
-    Slack and Discord put the webhook token in the path.
-    """
-    if not isinstance(url, str):
-        return '<invalid url>'
-    try:
-        parts = urllib.parse.urlsplit(url)
-        host = parts.hostname or ''
-        if not _LOG_SAFE_HOST.fullmatch(host):
-            # urlsplit does not validate the host, which can then hold a
-            # backslash, whitespace or percent-encoded data.
-            return '<invalid url>'
-        if ':' in host:
-            # hostname drops the brackets around IPv6 literals.
-            host = f'[{host}]'
-        if parts.port is not None:
-            host = f'{host}:{parts.port}'
-    except ValueError:
-        return '<invalid url>'
-    return urllib.parse.urlunsplit((parts.scheme, host, '', '', ''))
+_redact_url = redact_url
 
 
 def _describe_webhook_error(exc: Exception) -> str:
@@ -1696,6 +1784,7 @@ def _describe_webhook_error(exc: Exception) -> str:
     return name
 
 
+@_logged_job('deliver_webhook')
 def job_deliver_webhook(
     webhook_url: str,
     webhook_secret: str,
@@ -1707,9 +1796,11 @@ def job_deliver_webhook(
     and sends it via HTTP POST. If delivery fails on the first attempt, retries once
     after a 1-second pause. If the second attempt also fails, abandons quietly.
     """
+    webhook_event = payload.get('event') if isinstance(payload, dict) else None
     if not webhook_url or not webhook_secret:
         logger.warning(
-            'Webhook delivery aborted: missing webhook_url or webhook_secret'
+            'Webhook delivery aborted: missing webhook_url or webhook_secret',
+            extra={'event': 'webhook_aborted', 'webhook_event': webhook_event},
         )
         return False
 
@@ -1721,10 +1812,14 @@ def job_deliver_webhook(
             webhook_secret.encode('utf-8'), payload_bytes, hashlib.sha256
         ).hexdigest()
     except (TypeError, ValueError) as exc:
-        logger.error('Failed to prepare webhook payload/signature: %s', exc)
+        logger.error(
+            'Failed to prepare webhook payload/signature: %s',
+            type(exc).__name__,
+            extra={'event': 'webhook_prepare_failed', 'webhook_event': webhook_event},
+        )
         return False
 
-    redacted_url = _redact_url(webhook_url)
+    redacted_url = redact_url(webhook_url)
     headers = {
         'Content-Type': 'application/json',
         'X-VEditor-Signature': f'sha256={signature}',
@@ -1732,6 +1827,7 @@ def job_deliver_webhook(
     }
 
     for attempt in (1, 2):
+        attempt_start = time.monotonic()
         try:
             req = Request(
                 webhook_url,
@@ -1741,12 +1837,21 @@ def job_deliver_webhook(
             )
             with _webhook_opener.open(req, timeout=10) as resp:
                 resp_status = resp.status
+                duration_ms = round((time.monotonic() - attempt_start) * 1000.0, 2)
 
                 if resp_status is not None and 200 <= resp_status < 300:
                     logger.info(
                         'Webhook delivered successfully to %s on attempt %d',
                         redacted_url,
                         attempt,
+                        extra={
+                            'event': 'webhook_delivered',
+                            'webhook_event': webhook_event,
+                            'target': redacted_url,
+                            'attempt': attempt,
+                            'status_code': resp_status,
+                            'duration_ms': duration_ms,
+                        },
                     )
                     return True
                 logger.warning(
@@ -1754,6 +1859,13 @@ def job_deliver_webhook(
                     redacted_url,
                     resp_status,
                     attempt,
+                    extra={
+                        'event': 'webhook_attempt_failed',
+                        'target': redacted_url,
+                        'attempt': attempt,
+                        'status_code': resp_status,
+                        'duration_ms': duration_ms,
+                    },
                 )
         except (urllib.error.URLError, http.client.HTTPException, ValueError) as exc:
             logger.warning(
@@ -1761,6 +1873,15 @@ def job_deliver_webhook(
                 redacted_url,
                 attempt,
                 _describe_webhook_error(exc),
+                extra={
+                    'event': 'webhook_attempt_failed',
+                    'target': redacted_url,
+                    'attempt': attempt,
+                    'duration_ms': round(
+                        (time.monotonic() - attempt_start) * 1000.0, 2
+                    ),
+                    'error_type': type(exc).__name__,
+                },
             )
 
         if attempt == 1:
@@ -1769,10 +1890,12 @@ def job_deliver_webhook(
     logger.info(
         'Webhook delivery to %s failed after 2 attempts. Abandoning quietly.',
         redacted_url,
+        extra={'event': 'webhook_abandoned', 'target': redacted_url, 'attempts': 2},
     )
     return False
 
 
+@_logged_job('send_verification_email')
 def job_send_verification_email(
     user_id: int, email: str, token: str, next: str = ''
 ) -> bool:
@@ -1788,6 +1911,7 @@ def job_send_verification_email(
             logger.info(
                 'Skipping verification email: user %s not found or already verified',
                 user_id,
+                extra={'event': 'email_skipped', 'email_kind': 'verification'},
             )
             return True
 
@@ -1808,10 +1932,11 @@ def job_send_verification_email(
         expire_hours=settings.email_verification_expire_hours,
     )
     if not success:
-        raise RuntimeError(f'Failed to deliver verification email to {email}')
+        raise RuntimeError(f'Failed to deliver verification email for user {user_id}')
     return True
 
 
+@_logged_job('send_speaker_handoff_email')
 def job_send_speaker_handoff_email(talk_id: int) -> bool:
     """Send the review link for a handed-off talk."""
 
@@ -1819,7 +1944,9 @@ def job_send_speaker_handoff_email(talk_id: int) -> bool:
         talk = db.get(Talk, talk_id)
         if not talk or not talk.speaker_email:
             logger.info(
-                'Skipping handoff email: talk %s has no assigned speaker', talk_id
+                'Skipping handoff email: talk %s has no assigned speaker',
+                talk_id,
+                extra={'event': 'email_skipped', 'email_kind': 'speaker_handoff'},
             )
             return True
         event = db.scalar(select(Event).where(Event.id == talk.event_id))
@@ -1827,7 +1954,9 @@ def job_send_speaker_handoff_email(talk_id: int) -> bool:
 
         if event_synced:
             logger.info(
-                'Skipping handoff email: talk %s is synced from Eventyay/SSO', talk_id
+                'Skipping handoff email: talk %s is synced from Eventyay/SSO',
+                talk_id,
+                extra={'event': 'email_skipped', 'email_kind': 'speaker_handoff'},
             )
             return True
         event_name = event.name if event else 'VEditor'
@@ -1848,10 +1977,11 @@ def job_send_speaker_handoff_email(talk_id: int) -> bool:
         studio_url=f'{base}/studio/talks/{talk_id}',
     )
     if not success:
-        raise RuntimeError(f'Failed to deliver handoff email to {recipient}')
+        raise RuntimeError(f'Failed to deliver handoff email for talk {talk_id}')
     return True
 
 
+@_logged_job('send_password_reset_email')
 def job_send_password_reset_email(email: str) -> bool:
     """Send a password reset email via RQ background worker.
 
@@ -1864,12 +1994,14 @@ def job_send_password_reset_email(email: str) -> bool:
         user = db.scalar(select(User).where(User.email == clean_email))
         if not user or not user.is_active:
             logger.info(
-                'Skipping password reset email: user %s not found or inactive',
-                clean_email,
+                'Skipping password reset email: user not found or inactive',
+                extra={'event': 'email_skipped', 'email_kind': 'password_reset'},
             )
             return True
         user_id = user.id
         password_hash = user.hashed_password
+
+    set_log_context(user_id=user_id)
 
     if settings.smtp_host and not settings.base_url:
         raise RuntimeError(
@@ -1899,5 +2031,5 @@ def job_send_password_reset_email(email: str) -> bool:
         expire_hours=expire_hours,
     )
     if not success:
-        raise RuntimeError(f'Failed to deliver password reset email to {clean_email}')
+        raise RuntimeError(f'Failed to deliver password reset email for user {user_id}')
     return True

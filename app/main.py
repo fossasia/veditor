@@ -1,4 +1,6 @@
-from collections.abc import MutableMapping
+import logging
+import time
+from collections.abc import Awaitable, Callable, MutableMapping
 from pathlib import Path
 from typing import Annotated
 
@@ -10,13 +12,80 @@ from sqlalchemy.orm import Session
 from starlette.datastructures import MutableHeaders
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from .config import settings
 from .db import get_db
+from .log import configure_logging, log_context, new_request_id, sanitize_request_id
 from .queue import redis_conn
 from .routes import admin, auth, client, events, jobs, ops, reviews, studio, talks
 from .ui.templating import templates
 
 
+configure_logging(settings.log_level)
+logger = logging.getLogger(__name__)
+
 app = FastAPI(title='VEditor API')
+
+
+@app.middleware('http')
+async def request_logging_middleware(
+    request: Request,
+    call_next: Callable[[Request], Awaitable[Response]],
+) -> Response:
+    request_id = (
+        sanitize_request_id(request.headers.get('X-Request-ID')) or new_request_id()
+    )
+    path = request.url.path
+    is_noisy = path.startswith('/static/') or path == '/health'
+    start_level = logging.DEBUG if is_noisy else logging.INFO
+    start = time.perf_counter()
+
+    with log_context(request_id=request_id):
+        logger.log(
+            start_level,
+            'Request started',
+            extra={
+                'event': 'request_started',
+                'request_id': request_id,
+                'method': request.method,
+                'path': path,
+            },
+        )
+        try:
+            response = await call_next(request)
+        except Exception as exc:
+            logger.error(
+                'Request failed',
+                extra={
+                    'event': 'request_failed',
+                    'request_id': request_id,
+                    'method': request.method,
+                    'route': path,
+                    'duration_ms': round((time.perf_counter() - start) * 1000.0, 2),
+                    'error_type': type(exc).__name__,
+                },
+            )
+            raise
+
+        route = request.scope.get('route')
+        end_level = (
+            logging.WARNING
+            if response.status_code >= 500
+            else (logging.DEBUG if is_noisy else logging.INFO)
+        )
+        logger.log(
+            end_level,
+            'Request finished',
+            extra={
+                'event': 'request_finished',
+                'request_id': request_id,
+                'method': request.method,
+                'route': getattr(route, 'path', path),
+                'status_code': response.status_code,
+                'duration_ms': round((time.perf_counter() - start) * 1000.0, 2),
+            },
+        )
+        response.headers['X-Request-ID'] = request_id
+        return response
 
 
 def _get_effective_q(
