@@ -286,9 +286,9 @@ def test_stage_only_and_bulk_approval_attaches_only_selected_talks(
     t3 = models.Talk(
         event_id=event.id,
         room='Room 101',
-        title='Afternoon Session 3',
-        start=datetime(2026, 10, 30, 14, 0, tzinfo=UTC),
-        end=datetime(2026, 10, 30, 15, 0, tzinfo=UTC),
+        title='Overlapping Unselected Session 3',
+        start=datetime(2026, 10, 30, 11, 0, tzinfo=UTC),
+        end=datetime(2026, 10, 30, 12, 0, tzinfo=UTC),
         speaker_email='s3@example.com',
         status=TalkStatus.WAITING_FILES,
     )
@@ -368,8 +368,11 @@ def test_stage_only_and_bulk_approval_attaches_only_selected_talks(
         assert t1.custom_intro_path == f'{t1.id}/intro/intro.mp4'
         assert t1.include_intro is True
         assert t2.status == TalkStatus.PENDING_BOUNDS
+        assert t2.custom_intro_path == f'{t2.id}/intro/intro.mp4'
         assert temp_storage.exists(f'{t1.id}/raw/raw.mp4')
         assert temp_storage.exists(f'{t2.id}/raw/raw.mp4')
+        assert temp_storage.exists(f'{t1.id}/intro/intro.mp4')
+        assert temp_storage.exists(f'{t2.id}/intro/intro.mp4')
 
         # t3 was NOT selected and remains waiting_for_files (ready for afternoon recording)
         assert t3.status == TalkStatus.WAITING_FILES

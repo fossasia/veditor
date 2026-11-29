@@ -28,6 +28,7 @@ window.initBumperControls = function (uploadUrl, options) {
     const dropzone = document.getElementById(type + '-dropzone');
     const fileName = document.getElementById(type + '-file-name');
     let currentUploadGen = 0;
+    let activeController = null;
 
     radios.forEach(function (r) {
       r.addEventListener('change', function () {
@@ -42,6 +43,11 @@ window.initBumperControls = function (uploadUrl, options) {
 
     async function handleSelectedFile(selected) {
       if (!selected) return;
+      if (activeController) {
+        activeController.abort();
+      }
+      const controller = new AbortController();
+      activeController = controller;
       const uploadGen = ++currentUploadGen;
       activeUploads += 1;
       notifyUploadState();
@@ -57,6 +63,7 @@ window.initBumperControls = function (uploadUrl, options) {
         const res = await (window.authFetch || fetch)(uploadUrl, {
           method: 'POST',
           body: fd,
+          signal: controller.signal,
         });
         if (uploadGen !== currentUploadGen) return;
         if (!res.ok) {
@@ -73,10 +80,14 @@ window.initBumperControls = function (uploadUrl, options) {
           }
         }
       } catch (err) {
+        if (err && err.name === 'AbortError') return;
         if (uploadGen === currentUploadGen && fileName) {
           fileName.textContent = 'Upload failed: ' + err.message;
         }
       } finally {
+        if (activeController === controller) {
+          activeController = null;
+        }
         activeUploads = Math.max(0, activeUploads - 1);
         notifyUploadState();
       }

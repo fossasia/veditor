@@ -14,8 +14,31 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   var recordingId = form.dataset.recordingId;
+  var recordingStatus = form.dataset.recordingStatus || '';
   var videoPlayer = document.getElementById('rec-video-player');
+  var btnRefresh = document.getElementById('btn-refresh-recording');
   var isUploadingBumper = false;
+
+  if (btnRefresh) {
+    btnRefresh.addEventListener('click', function () {
+      window.location.reload();
+    });
+  }
+
+  if (recordingStatus === 'pending_analysis') {
+    var pollTimer = window.setInterval(async function () {
+      try {
+        var fetchFn = window.authFetch || fetch;
+        var res = await fetchFn('/studio/recordings/' + recordingId + '/status');
+        if (!res.ok) return;
+        var st = await res.json().catch(function () { return {}; });
+        if (st.status && st.status !== 'pending_analysis') {
+          window.clearInterval(pollTimer);
+          window.location.reload();
+        }
+      } catch (_) {}
+    }, 3000);
+  }
 
   function seekVideoToPointer(seconds) {
     if (!videoPlayer || isNaN(seconds)) return;
@@ -64,7 +87,7 @@ document.addEventListener('DOMContentLoaded', function () {
     window.initBumperControls('/studio/recordings/' + recordingId + '/bumpers/upload', {
       onUploadStateChange: function (uploading) {
         isUploadingBumper = uploading;
-        btnApprove.disabled = uploading;
+        btnApprove.disabled = uploading || recordingStatus !== 'ready';
       },
     });
   }

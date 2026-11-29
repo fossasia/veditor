@@ -1,6 +1,5 @@
 import logging
 import urllib.parse
-import uuid
 from datetime import UTC, date, datetime
 from http import HTTPStatus
 from pathlib import Path
@@ -18,7 +17,7 @@ from fastapi import (
 )
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
 from redis.exceptions import RedisError
-from sqlalchemy import and_, delete, false, func, or_, select
+from sqlalchemy import and_, false, func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from .. import models, schemas
@@ -27,10 +26,10 @@ from ..config import get_setting, settings
 from ..consts import AuthRole, RecordingStatus, SSOScopeType, TalkStatus
 from ..db import get_db
 from ..ingest import (
+    BumperUploadTooLargeError,
     IngestPathRejectedError,
-    get_bumper_staging_dir,
     stage_custom_clip,
-    validate_media_file,
+    stage_uploaded_bumper,
 )
 from ..pipeline.detect import TalkMatch, match_talks_to_recording
 from ..queue import light_queue
@@ -41,8 +40,8 @@ from ..tasks import job_send_speaker_handoff_email, job_waveform
 from ..ui.templating import templates
 from ..webhook import dispatch_talk_webhook
 from .auth import _get_authenticated_user_from_cookie
+from .events import delete_event_records_and_media
 from .talks import (
-    _cancel_talk_jobs,
     _talk_local_date,
     attach_room_recording,
     get_room_days,
@@ -336,6 +335,29 @@ def _get_sso_cookie_max_age(sso_payload: SSOTokenPayload) -> int:
     return max(int(exp_timestamp - datetime.now(UTC).timestamp()), 0)
 
 
+def _sso_cookie_redirect(
+    request: Request,
+    dest_url: str,
+    raw_sso: str,
+    sso_payload: SSOTokenPayload,
+) -> RedirectResponse:
+    """Set the SSO session cookie and redirect to strip the token from the URL."""
+    is_secure = (request.url.scheme == 'https') or (
+        settings.environment.lower() in ('production', 'prod')
+    )
+    resp = RedirectResponse(url=dest_url, status_code=HTTPStatus.SEE_OTHER)
+    resp.set_cookie(
+        key='veditor_session',
+        value=raw_sso,
+        max_age=_get_sso_cookie_max_age(sso_payload),
+        httponly=True,
+        samesite='lax',
+        secure=is_secure,
+        path='/',
+    )
+    return resp
+
+
 @router.get('', response_class=HTMLResponse)
 def dashboard(
     request: Request,
@@ -367,26 +389,11 @@ def dashboard(
                 status_code=HTTPStatus.UNAUTHORIZED,
                 detail='Invalid or expired SSO token',
             )
-        is_secure = (request.url.scheme == 'https') or (
-            settings.environment.lower() in ('production', 'prod')
-        )
         if sso_payload.scope_type == SSOScopeType.TALK:
             dest_url = f'/studio/talks/{sso_payload.scope_id}'
         else:
             dest_url = f'/studio?event_id={sso_payload.scope_id}'
-        cookie_max_age = _get_sso_cookie_max_age(sso_payload)
-
-        resp = RedirectResponse(url=dest_url, status_code=HTTPStatus.SEE_OTHER)
-        resp.set_cookie(
-            key='veditor_session',
-            value=raw_sso,
-            max_age=cookie_max_age,
-            httponly=True,
-            samesite='lax',
-            secure=is_secure,
-            path='/',
-        )
-        return resp
+        return _sso_cookie_redirect(request, dest_url, raw_sso, sso_payload)
 
     return _render_talks_page(
         request,
@@ -887,24 +894,9 @@ def studio(
                     detail='SSO token is not authorized for this talk',
                 )
 
-        is_secure = (request.url.scheme == 'https') or (
-            settings.environment.lower() in ('production', 'prod')
+        return _sso_cookie_redirect(
+            request, f'/studio/talks/{talk_id}', raw_sso, sso_payload
         )
-        cookie_max_age = _get_sso_cookie_max_age(sso_payload)
-
-        resp = RedirectResponse(
-            url=f'/studio/talks/{talk_id}', status_code=HTTPStatus.SEE_OTHER
-        )
-        resp.set_cookie(
-            key='veditor_session',
-            value=raw_sso,
-            max_age=cookie_max_age,
-            httponly=True,
-            samesite='lax',
-            secure=is_secure,
-            path='/',
-        )
-        return resp
 
     user = _get_authenticated_user_from_cookie(request, db)
     cookie_token = request.cookies.get('veditor_session')
@@ -1377,17 +1369,7 @@ def delete_studio_event(
             detail='User is not authorized to delete this event',
         )
 
-    talks = list(event.talks)
-    for talk in talks:
-        _cancel_talk_jobs(talk.id, storage)
-
-    for talk in talks:
-        db.execute(delete(models.Review).where(models.Review.talk_id == talk.id))
-        db.execute(delete(models.Job).where(models.Job.talk_id == talk.id))
-        db.delete(talk)
-
-    db.delete(event)
-    db.commit()
+    delete_event_records_and_media(event, db, storage)
     return RedirectResponse(url='/studio/events', status_code=HTTPStatus.SEE_OTHER)
 
 
@@ -1438,7 +1420,7 @@ def _authorize_studio_recording(
     if user:
         if user.role == AuthRole.ADMIN:
             return recording, user
-        if user.role in (AuthRole.ORGANIZER, AuthRole.USER) and (
+        if user.role == AuthRole.ORGANIZER and (
             (recording.event and recording.event.created_by_user_id == user.id)
             or recording.created_by_user_id == user.id
         ):
@@ -1473,6 +1455,39 @@ class BulkApproveTalksRequest(schemas.IntroOutroRequest):
     handoff: bool = True
 
 
+RECORDING_ELIGIBLE_STATUSES = (
+    TalkStatus.WAITING_FILES,
+    TalkStatus.DETECTING,
+    TalkStatus.BROKEN,
+)
+
+
+def _get_recording_room_talks(
+    db: Session,
+    recording: models.RoomRecording,
+) -> list[models.Talk]:
+    """Return room talks matching this recording's event, room, eligibility, and date."""
+    room_talks = list(
+        db.scalars(
+            select(models.Talk)
+            .where(
+                models.Talk.event_id == recording.event_id,
+                models.Talk.room == recording.room,
+                models.Talk.status.in_(RECORDING_ELIGIBLE_STATUSES),
+            )
+            .order_by(models.Talk.start)
+        )
+    )
+    if recording.target_date:
+        event_tz = recording.event.event_tz if recording.event else UTC
+        room_talks = [
+            talk
+            for talk in room_talks
+            if _talk_local_date(talk, event_tz) == recording.target_date
+        ]
+    return room_talks
+
+
 def get_recording_match_context(
     recording: models.RoomRecording,
     room_talks: list[models.Talk],
@@ -1500,8 +1515,31 @@ def get_recording_studio(
     recording_id: int,
     request: Request,
     db: Annotated[Session, Depends(get_db)],
+    sso_token: str | None = None,
 ) -> Response:
     """Centralised recording studio page — review video, select talks, approve + handoff."""
+    if sso_token is not None or 'sso_token' in request.query_params:
+        raw_sso = (
+            sso_token
+            if sso_token is not None
+            else request.query_params.get('sso_token')
+        )
+        sso_payload = decode_sso_token(raw_sso) if raw_sso else None
+        if not raw_sso or not sso_payload:
+            raise HTTPException(
+                status_code=HTTPStatus.UNAUTHORIZED,
+                detail='Invalid or expired SSO token',
+            )
+        _authorize_studio_recording(
+            recording_id,
+            request,
+            db,
+            resolved_auth=(None, sso_payload),
+        )
+        return _sso_cookie_redirect(
+            request, f'/studio/recordings/{recording_id}', raw_sso, sso_payload
+        )
+
     user = _get_authenticated_user_from_cookie(request, db)
     sso_payload = _resolve_studio_sso(request)
     if not user and not sso_payload:
@@ -1517,29 +1555,7 @@ def get_recording_studio(
         resolved_auth=(user, sso_payload),
     )
 
-    eligible_statuses = (
-        TalkStatus.WAITING_FILES,
-        TalkStatus.DETECTING,
-        TalkStatus.BROKEN,
-    )
-    room_talks = list(
-        db.scalars(
-            select(models.Talk)
-            .where(
-                models.Talk.event_id == recording.event_id,
-                models.Talk.room == recording.room,
-                models.Talk.status.in_(eligible_statuses),
-            )
-            .order_by(models.Talk.start)
-        )
-    )
-    if recording.target_date:
-        event_tz = recording.event.event_tz if recording.event else UTC
-        room_talks = [
-            talk
-            for talk in room_talks
-            if _talk_local_date(talk, event_tz) == recording.target_date
-        ]
+    room_talks = _get_recording_room_talks(db, recording)
 
     _, _, matched = get_recording_match_context(recording, room_talks)
     matched_by_id = {m.talk_id: m for m in matched}
@@ -1554,6 +1570,17 @@ def get_recording_studio(
             'matched_by_id': matched_by_id,
         },
     )
+
+
+@router.get('/recordings/{recording_id}/status')
+def get_recording_status(
+    recording_id: int,
+    request: Request,
+    db: Annotated[Session, Depends(get_db)],
+) -> dict[str, str]:
+    """Return lightweight status for polling pending URL recordings."""
+    recording, _ = _authorize_studio_recording(recording_id, request, db)
+    return {'status': recording.status.value}
 
 
 @router.get('/recordings/{recording_id}/stream')
@@ -1605,43 +1632,23 @@ def upload_recording_bumper_file(
             detail="Bumper kind must be 'intro' or 'outro'",
         )
 
-    staging_dir = get_bumper_staging_dir()
-    ext = Path(file.filename or 'bumper.mp4').suffix or '.mp4'
-    staged_path = (
-        staging_dir / f'rec_bumper_{recording_id}_{kind}_{uuid.uuid4().hex}{ext}'
-    ).resolve()
-
-    max_size = settings.max_bumper_upload_size_bytes
-    size = 0
     try:
-        for previous_path in staging_dir.glob(f'rec_bumper_{recording_id}_{kind}_*'):
-            if previous_path != staged_path and previous_path.is_file():
-                # storage-boundary-exempt: remove superseded recording bumper staging upload
-                previous_path.unlink()
-
-        # storage-boundary-exempt: bumper staging
-        with open(staged_path, 'wb') as f_out:
-            while chunk := file.file.read(1024 * 1024):
-                size += len(chunk)
-                if size > max_size:
-                    raise HTTPException(
-                        status_code=HTTPStatus.CONTENT_TOO_LARGE,
-                        detail=f'Bumper file exceeds maximum allowed size of {max_size} bytes',
-                    )
-                f_out.write(chunk)
-
-        validate_media_file(staged_path)
+        staged_path = stage_uploaded_bumper(
+            file.file,
+            file.filename,
+            f'rec_bumper_{recording_id}_{kind}_',
+            validate_media=True,
+        )
+    except BumperUploadTooLargeError as exc:
+        raise HTTPException(
+            status_code=HTTPStatus.CONTENT_TOO_LARGE,
+            detail=str(exc),
+        ) from exc
     except IngestPathRejectedError as exc:
-        # storage-boundary-exempt: bumper staging cleanup
-        staged_path.unlink(missing_ok=True)
         raise HTTPException(
             status_code=HTTPStatus.BAD_REQUEST,
             detail=str(exc),
         ) from exc
-    except Exception:
-        # storage-boundary-exempt: bumper staging cleanup
-        staged_path.unlink(missing_ok=True)
-        raise
 
     return {'path': f'bumpers/{staged_path.name}'}
 
@@ -1673,21 +1680,7 @@ def bulk_approve_recording(
             detail='At least one talk must be selected',
         )
 
-    eligible_statuses = (
-        TalkStatus.WAITING_FILES,
-        TalkStatus.DETECTING,
-        TalkStatus.PENDING_APPROVAL,
-        TalkStatus.PENDING_INTRO_OUTRO,
-    )
-    room_talks = list(
-        db.scalars(
-            select(models.Talk).where(
-                models.Talk.event_id == recording.event_id,
-                models.Talk.room == recording.room,
-                models.Talk.status.in_(eligible_statuses),
-            )
-        )
-    )
+    room_talks = _get_recording_room_talks(db, recording)
 
     _, duration, matches = get_recording_match_context(recording, room_talks)
     if duration is None:
@@ -1721,6 +1714,7 @@ def bulk_approve_recording(
         talk.raw_duration_seconds = duration
         talk.cut_start = match.cut_start_offset
         talk.cut_end = match.cut_end_offset
+        talk.cut_segments = [{'start': talk.cut_start, 'end': talk.cut_end}]
 
         talk.include_intro = payload.include_intro
         talk.include_outro = payload.include_outro
@@ -1765,6 +1759,9 @@ def bulk_approve_recording(
 
         storage.link_or_copy(f'{talk.id}/raw/raw.mp4', recording_path)
 
+        if talk.status == TalkStatus.BROKEN:
+            talk.status = TalkStatus.DETECTING
+
         for step in (
             TalkStatus.DETECTING,
             TalkStatus.PENDING_APPROVAL,
@@ -1774,7 +1771,7 @@ def bulk_approve_recording(
             if step in TRANSITIONS.get(talk.status, ()):
                 advance(talk, step)
 
-        if payload.handoff and talk.handed_off_at is None:
+        if payload.handoff:
             talk.handed_off_at = now
             if user:
                 talk.handed_off_by_user_id = user.id

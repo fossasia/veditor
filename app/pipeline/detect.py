@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta, tzinfo
 from pathlib import Path
 from typing import Any
 
@@ -209,3 +210,78 @@ def match_talks_to_recording(
             )
         )
     return matches
+
+
+def resolve_recording_start(
+    talks: Sequence[Any],
+    duration_seconds: float,
+    *,
+    explicit_start: datetime | None = None,
+    creation_time: datetime | None = None,
+    target_date: date | None = None,
+    event_tz: tzinfo = UTC,
+) -> datetime | None:
+    """Resolve recording start time in UTC using explicit start, overlapping metadata, or schedule."""
+    if explicit_start is not None:
+        return (
+            explicit_start.replace(tzinfo=UTC)
+            if explicit_start.tzinfo is None
+            else explicit_start.astimezone(UTC)
+        )
+
+    scheduled = [t for t in talks if t.start is not None and t.end is not None]
+    if target_date is not None:
+        dated = [
+            t
+            for t in scheduled
+            if (t.start.replace(tzinfo=UTC) if t.start.tzinfo is None else t.start)
+            .astimezone(event_tz)
+            .date()
+            == target_date
+        ]
+        if dated:
+            scheduled = dated
+
+    if creation_time is not None and duration_seconds > 0:
+        cand_start = (
+            creation_time.replace(tzinfo=UTC)
+            if creation_time.tzinfo is None
+            else creation_time.astimezone(UTC)
+        )
+        cand_end = cand_start + timedelta(seconds=duration_seconds)
+        if any(
+            (t.start.replace(tzinfo=UTC) if t.start.tzinfo is None else t.start)
+            < cand_end
+            and (t.end.replace(tzinfo=UTC) if t.end.tzinfo is None else t.end)
+            > cand_start
+            for t in scheduled
+        ):
+            return cand_start
+
+    if not scheduled:
+        return None
+
+    return min(
+        t.start.replace(tzinfo=UTC)
+        if t.start.tzinfo is None
+        else t.start.astimezone(UTC)
+        for t in scheduled
+    )
+
+
+def compute_talk_cut_bounds(
+    talk_start: datetime,
+    talk_end: datetime,
+    rec_start: datetime,
+    duration: float,
+) -> tuple[float, float]:
+    """Compute relative (cut_start, cut_end) offsets within a room recording."""
+    t_start = (
+        talk_start.replace(tzinfo=UTC) if talk_start.tzinfo is None else talk_start
+    )
+    t_end = talk_end.replace(tzinfo=UTC) if talk_end.tzinfo is None else talk_end
+    offset_start = max(0.0, (t_start - rec_start).total_seconds())
+    offset_end = min(duration, (t_end - rec_start).total_seconds())
+    if offset_end > offset_start:
+        return offset_start, offset_end
+    return 0.0, min((t_end - t_start).total_seconds(), duration)

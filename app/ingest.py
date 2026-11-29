@@ -9,6 +9,7 @@ import uuid
 from decimal import ROUND_CEILING, Decimal
 from html.parser import HTMLParser
 from pathlib import Path
+from typing import BinaryIO
 from urllib.request import Request
 
 import av
@@ -22,6 +23,10 @@ logger = logging.getLogger(__name__)
 
 
 class IngestPathRejectedError(ValueError):
+    pass
+
+
+class BumperUploadTooLargeError(ValueError):
     pass
 
 
@@ -132,6 +137,54 @@ def get_bumper_staging_dir() -> Path:
     return base
 
 
+def stage_uploaded_bumper(
+    file_obj: BinaryIO,
+    filename: str | None,
+    prefix: str,
+    *,
+    validate_media: bool = False,
+) -> Path:
+    """Write and validate an uploaded bumper before removing superseded files."""
+    staging_dir = get_bumper_staging_dir()
+    ext = Path(filename or 'bumper.mp4').suffix or '.mp4'
+    existing_before = [p for p in staging_dir.glob(f'{prefix}*') if p.is_file()]
+    temp_path = (staging_dir / f'.tmp_{prefix}{uuid.uuid4().hex}{ext}').resolve()
+    staged_path = (staging_dir / f'{prefix}{uuid.uuid4().hex}{ext}').resolve()
+
+    max_size = settings.max_bumper_upload_size_bytes
+    total_bytes = 0
+    try:
+        # storage-boundary-exempt: bumper staging upload
+        with open(temp_path, 'wb') as f_out:
+            while chunk := file_obj.read(1024 * 1024):
+                total_bytes += len(chunk)
+                if total_bytes > max_size:
+                    raise BumperUploadTooLargeError(
+                        f'Bumper file exceeds maximum allowed size of {max_size} bytes'
+                    )
+                f_out.write(chunk)
+
+        if validate_media:
+            validate_media_file(temp_path)
+
+        temp_path.replace(staged_path)
+    except Exception:
+        # storage-boundary-exempt: bumper staging cleanup
+        temp_path.unlink(missing_ok=True)
+        # storage-boundary-exempt: bumper staging cleanup
+        staged_path.unlink(missing_ok=True)
+        raise
+
+    # Only delete files that existed before this upload started, so a slower
+    # request cannot delete a newer upload that completed first.
+    for previous_path in existing_before:
+        if previous_path != staged_path:
+            # storage-boundary-exempt: remove superseded bumper staging upload
+            previous_path.unlink(missing_ok=True)
+
+    return staged_path
+
+
 def stage_custom_clip(
     talk_id: int,
     path_str: str,
@@ -189,7 +242,11 @@ def stage_custom_clip(
     validate_media_file(resolved_path)
 
     key = f'{talk_id}/{stage}/{stage}.mp4'
-    backend.put(key=key, source=resolved_path)
+    if recording_id is not None:
+        # Preserve shared staged recording bumper for remaining talks and retries.
+        backend.link_or_copy(key=key, source=resolved_path)
+    else:
+        backend.put(key=key, source=resolved_path)
     return key
 
 

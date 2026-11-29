@@ -20,10 +20,29 @@
     <div class="rec-studio-left">
       <div class="rec-player-card">
         <div class="rec-player-wrapper">
-          <video id="rec-video-player" controls preload="metadata" class="rec-video-player">
-            <source src="/studio/recordings/{{ recording.id }}/stream" type="video/mp4">
-            Your browser does not support HTML5 video streaming.
-          </video>
+          {% if recording.status.value == 'pending_analysis' %}
+            <div class="rec-pending-notice" id="rec-pending-notice" role="status">
+              <p class="rec-pending-title">Staging recording&hellip;</p>
+              <p class="rec-pending-text">
+                The recording is still downloading and being analyzed. This page will refresh automatically as soon as it is ready.
+              </p>
+              <button type="button" class="btn btn-secondary" id="btn-refresh-recording">
+                Refresh Status
+              </button>
+            </div>
+          {% elif recording.status.value == 'broken' %}
+            <div class="rec-pending-notice rec-broken-notice" role="alert">
+              <p class="rec-pending-title">Recording failed</p>
+              <p class="rec-pending-text">
+                This recording could not be ingested or validated. Please try attaching it again.
+              </p>
+            </div>
+          {% else %}
+            <video id="rec-video-player" controls preload="metadata" class="rec-video-player">
+              <source src="/studio/recordings/{{ recording.id }}/stream" type="video/mp4">
+              Your browser does not support HTML5 video streaming.
+            </video>
+          {% endif %}
         </div>
 
         <div class="rec-meta-box">
@@ -66,7 +85,7 @@
           </p>
         </div>
 
-        <form id="form-bulk-approve" class="rec-bulk-form" data-recording-id="{{ recording.id }}">
+        <form id="form-bulk-approve" class="rec-bulk-form" data-recording-id="{{ recording.id }}" data-recording-status="{{ recording.status.value }}">
           <div class="rec-talks-list" id="rec-talks-list">
             {% if not room_talks %}
               <div class="rec-empty-talks">No talks found for room {{ recording.room }}.</div>
@@ -155,7 +174,7 @@
 
           <!-- Actions -->
           <div class="rec-actions-bar">
-            <button type="submit" class="btn btn-primary btn-rec-action" id="btn-bulk-approve">
+            <button type="submit" class="btn btn-primary btn-rec-action" id="btn-bulk-approve" {% if recording.status.value != 'ready' %}disabled{% endif %}>
               Approve &amp; Handoff Selected
             </button>
             <button type="button" class="btn btn-danger btn-rec-action" id="btn-reject-recording">
