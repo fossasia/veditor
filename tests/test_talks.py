@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 
 from app import models
 from app.auth import CurrentUser, get_client, get_current_user, hash_api_key
-from app.consts import AuthRole, JobKind, TalkStatus
+from app.consts import AuthRole, JobKind, SSOScopeType, TalkStatus
 from app.db import get_db
 from app.ingest import IngestPathRejectedError, InsufficientStorageError
 from app.main import app
@@ -1566,13 +1566,13 @@ def test_submit_cut_records_editor_and_blocks_simultaneous_overwrite(
     app.dependency_overrides[get_storage_backend] = lambda: fake_storage
 
     tok_alice = create_sso_token(
-        scope_type='talk',
+        scope_type=SSOScopeType.TALK,
         scope_id=talk.id,
         role=AuthRole.SPEAKER,
         email='alice@panel.org',
     )
     tok_bob = create_sso_token(
-        scope_type='talk',
+        scope_type=SSOScopeType.TALK,
         scope_id=talk.id,
         role=AuthRole.SPEAKER,
         email='bob@panel.org',
@@ -1627,3 +1627,145 @@ def test_submit_cut_records_editor_and_blocks_simultaneous_overwrite(
         )
         assert res3.status_code == 409
         assert res3.json()['conflict']['cut_by_email'] == 'alice@panel.org'
+
+        # Omitting expected_cut_at or sending a stale timestamp from the same speaker also conflicts
+        res_omit = client.post(
+            f'/talks/{talk.id}/cut',
+            json={'cut_start': '00:00:02', 'cut_end': '00:00:06'},
+            headers={'X-SSO-Token': tok_bob},
+        )
+        assert res_omit.status_code == 409
+        assert res_omit.json()['conflict']['cut_by_email'] == 'alice@panel.org'
+
+        res_same_stale = client.post(
+            f'/talks/{talk.id}/cut',
+            json={
+                'cut_start': '00:00:02',
+                'cut_end': '00:00:06',
+                'expected_cut_at': None,
+            },
+            headers={'X-SSO-Token': tok_alice},
+        )
+        assert res_same_stale.status_code == 409
+
+        # Removed speaker loses API access even while token is unexpired
+        reloaded.speaker_emails = ['bob@panel.org']
+        db_session.commit()
+        res_removed = client.post(
+            f'/talks/{talk.id}/cut',
+            json={
+                'cut_start': '00:00:02',
+                'cut_end': '00:00:06',
+                'expected_cut_at': body1['cut_at'],
+            },
+            headers={'X-SSO-Token': tok_alice},
+        )
+        assert res_removed.status_code == 403
+
+
+def test_import_schedule_preserves_zero_speaker_id(db_session: Session) -> None:
+    """Relational schedule lookup preserves numeric speaker id=0."""
+    api_key = f'zero_{hash_api_key("z")[:8]}'
+    db_session.add(models.Client(hashed_key=hash_api_key(api_key), event_ids=[]))
+    db_session.commit()
+
+    res = client.post(
+        '/talks/schedule/import',
+        json={
+            'event_name': 'Zero ID Conf',
+            'speakers': [{'id': 0, 'name': 'Zero Speaker', 'email': 'zero@panel.org'}],
+            'talks': [
+                {
+                    'title': 'Zero ID Talk',
+                    'start': '2026-10-02T10:00:00Z',
+                    'duration': 30,
+                    'speakers': [{'id': 0}],
+                }
+            ],
+        },
+        headers={'X-API-Key': api_key},
+    )
+    assert res.status_code == 200
+    talk = db_session.scalar(
+        select(models.Talk).where(models.Talk.title == 'Zero ID Talk')
+    )
+    assert talk is not None
+    assert talk.speaker_emails == ['zero@panel.org']
+
+
+def test_handoff_enqueue_failure_restores_status_and_cooldown(
+    db_session: Session, fake_storage: FakeStorageBackend
+) -> None:
+    """Enqueue failure on handoff rolls back status/handed_off_at and returns 503."""
+    event = _create_event(db_session)
+    talk = _create_talk(
+        db_session,
+        event.id,
+        title='Handoff Retry Session',
+        status=TalkStatus.PENDING_INTRO_OUTRO,
+    )
+    talk.speaker_emails = ['alice@panel.org']
+    db_session.commit()
+    _create_api_client(db_session, event_ids=[event.id])
+    app.dependency_overrides[get_storage_backend] = lambda: fake_storage
+
+    with patch(
+        'app.routes.talks.light_queue.enqueue', side_effect=RedisError('Redis down')
+    ):
+        resp = client.post(
+            f'/talks/{talk.id}/handoff',
+            json={'include_intro': False, 'include_outro': False},
+            headers={'X-API-Key': API_KEY},
+        )
+    assert resp.status_code == 503
+
+    db_session.expire_all()
+    reloaded = db_session.get(models.Talk, talk.id)
+    assert reloaded is not None
+    assert reloaded.status == TalkStatus.PENDING_INTRO_OUTRO
+    assert reloaded.handed_off_at is None
+
+
+def test_job_detect_clears_edit_attribution_when_clearing_stale_bounds(
+    db_session: Session,
+    fake_storage: FakeStorageBackend,
+    out_of_band_sessions: Generator[None],
+) -> None:
+    """Clearing out-of-range cut bounds in job_detect clears cut_by_email and cut_at."""
+    event = _create_event(db_session)
+    talk = _create_talk(
+        db_session,
+        event.id,
+        title='Replaced Recording Talk',
+        status=TalkStatus.DETECTING,
+    )
+    talk.cut_start = 10.0
+    talk.cut_end = 500.0
+    talk.cut_segments = [{'start': 10.0, 'end': 500.0}]
+    talk.cut_by_email = 'alice@panel.org'
+    talk.cut_at = datetime.now(UTC)
+    db_session.commit()
+
+    raw_key = f'{talk.id}/raw/raw.mp4'
+    fake_storage.put(raw_key, b'short')
+    detect_result = DetectResult(
+        passed=True,
+        actual_duration_seconds=60.0,
+        has_video=True,
+        has_audio=True,
+        reason=None,
+    )
+    with (
+        patch('app.tasks.get_storage_backend', return_value=fake_storage),
+        patch('app.tasks.detect', return_value=detect_result),
+    ):
+        job_detect(talk.id, raw_key)
+
+    db_session.expire_all()
+    reloaded = db_session.get(models.Talk, talk.id)
+    assert reloaded is not None
+    assert reloaded.cut_start is None
+    assert reloaded.cut_end is None
+    assert reloaded.cut_segments is None
+    assert reloaded.cut_by_email is None
+    assert reloaded.cut_at is None

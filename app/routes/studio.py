@@ -120,6 +120,11 @@ def _authorize_studio_talk(
             authorized = (
                 sso_payload.scope_type == SSOScopeType.TALK
                 and sso_payload.scope_id == talk.id
+                and (
+                    sso_payload.role != AuthRole.SPEAKER
+                    or sso_payload.email is None
+                    or talk.has_speaker_email(sso_payload.email)
+                )
             ) or (
                 sso_payload.scope_type == SSOScopeType.EVENT
                 and sso_payload.scope_id == talk.event_id
@@ -834,14 +839,25 @@ def studio(
                 status_code=HTTPStatus.UNAUTHORIZED,
                 detail='Invalid or expired SSO token',
             )
-        if (
-            sso_payload.scope_type == SSOScopeType.TALK
-            and sso_payload.scope_id != talk_id
-        ):
-            raise HTTPException(
-                status_code=HTTPStatus.FORBIDDEN,
-                detail='SSO token is not authorized for this talk',
-            )
+        if sso_payload.scope_type == SSOScopeType.TALK:
+            if sso_payload.scope_id != talk_id:
+                raise HTTPException(
+                    status_code=HTTPStatus.FORBIDDEN,
+                    detail='SSO token is not authorized for this talk',
+                )
+            if sso_payload.role == AuthRole.SPEAKER and sso_payload.email is not None:
+                talk_obj = db.scalar(
+                    select(models.Talk).where(models.Talk.id == talk_id)
+                )
+                if not talk_obj:
+                    raise HTTPException(
+                        status_code=HTTPStatus.NOT_FOUND, detail='Talk not found'
+                    )
+                if not talk_obj.has_speaker_email(sso_payload.email):
+                    raise HTTPException(
+                        status_code=HTTPStatus.FORBIDDEN,
+                        detail='SSO token is not authorized for this talk',
+                    )
         if sso_payload.scope_type == SSOScopeType.EVENT:
             talk_obj = db.scalar(select(models.Talk).where(models.Talk.id == talk_id))
             if not talk_obj:

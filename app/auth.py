@@ -535,15 +535,35 @@ def check_event_access(
     )
 
 
+def _promote_user_to_speaker(
+    user: CurrentUser, db: Session, *, commit: bool = True
+) -> None:
+    """Promote USER credentials to SPEAKER when matched against a talk."""
+    if user.role != AuthRole.USER:
+        return
+    user.role = AuthRole.SPEAKER
+    if user.user_id:
+        db_u = db.scalar(select(models.User).where(models.User.id == user.user_id))
+        if db_u and db_u.role == AuthRole.USER:
+            db_u.role = AuthRole.SPEAKER
+    if commit:
+        db.commit()
+    else:
+        db.flush()
+
+
 def check_talk_access(
     talk: models.Talk | int,
     user: CurrentUser,
     db: Session,
+    *,
+    commit_promotion: bool = True,
 ) -> models.Talk:
     """
     Queries target talk by ID and evaluates authorization:
     - If user.source == 'sso':
-      * scope_type == 'talk': matches only if talk.id == user.scope_id.
+      * scope_type == 'talk': matches only if talk.id == user.scope_id (and
+        if role is speaker with an email claim, verifies current speaker membership).
       * scope_type == 'event': matches only if talk.event_id == user.scope_id.
       * Mismatches return HTTP 403 Forbidden.
     - If user.source == 'api_key':
@@ -564,29 +584,30 @@ def check_talk_access(
         )
 
     if user.source == 'sso':
-        if user.scope_type == 'talk':
+        if user.scope_type == SSOScopeType.TALK:
             if user.scope_id != target_talk.id:
                 raise HTTPException(
                     status_code=HTTPStatus.FORBIDDEN,
                     detail='SSO session is not authorized for this talk',
                 )
+            if (
+                user.role == AuthRole.SPEAKER
+                and user.email
+                and not target_talk.has_speaker_email(user.email)
+            ):
+                raise HTTPException(
+                    status_code=HTTPStatus.FORBIDDEN,
+                    detail='SSO speaker session is not authorized for this talk',
+                )
             return target_talk
-        if user.scope_type == 'event':
+        if user.scope_type == SSOScopeType.EVENT:
             if user.scope_id != target_talk.event_id:
                 raise HTTPException(
                     status_code=HTTPStatus.FORBIDDEN,
                     detail='SSO session is not authorized for this event',
                 )
             if user.email and target_talk.has_speaker_email(user.email):
-                if user.role == AuthRole.USER:
-                    user.role = AuthRole.SPEAKER
-                    if user.user_id:
-                        db_u = db.scalar(
-                            select(models.User).where(models.User.id == user.user_id)
-                        )
-                        if db_u and db_u.role == AuthRole.USER:
-                            db_u.role = AuthRole.SPEAKER
-                    db.commit()
+                _promote_user_to_speaker(user, db, commit=commit_promotion)
             elif user.role == AuthRole.SPEAKER:
                 raise HTTPException(
                     status_code=HTTPStatus.FORBIDDEN,
@@ -610,15 +631,7 @@ def check_talk_access(
         return target_talk
 
     if target_talk.has_speaker_email(user.email):
-        if user.role == AuthRole.USER:
-            user.role = AuthRole.SPEAKER
-            if user.user_id:
-                db_u = db.scalar(
-                    select(models.User).where(models.User.id == user.user_id)
-                )
-                if db_u and db_u.role == AuthRole.USER:
-                    db_u.role = AuthRole.SPEAKER
-            db.commit()
+        _promote_user_to_speaker(user, db, commit=commit_promotion)
         return target_talk
 
     event = db.scalar(

@@ -591,20 +591,21 @@ def raw_preview(
 
 
 def _cut_conflict_response(talk: models.Talk, message: str) -> JSONResponse:
+    body = schemas.CutConflictResponse(
+        detail=message,
+        conflict=schemas.CutConflictDetail(
+            code='already_edited',
+            status=str(talk.status),
+            cut_by_email=talk.cut_by_email,
+            cut_at=talk.cut_at,
+            cut_start=talk.cut_start,
+            cut_end=talk.cut_end,
+            cut_segments=talk.cut_segments,
+        ),
+    )
     return JSONResponse(
         status_code=HTTPStatus.CONFLICT,
-        content={
-            'detail': message,
-            'conflict': {
-                'code': 'already_edited',
-                'status': str(talk.status),
-                'cut_by_email': talk.cut_by_email,
-                'cut_at': talk.cut_at.isoformat() if talk.cut_at else None,
-                'cut_start': talk.cut_start,
-                'cut_end': talk.cut_end,
-                'cut_segments': talk.cut_segments,
-            },
-        },
+        content=body.model_dump(mode='json'),
     )
 
 
@@ -612,6 +613,12 @@ def _cut_conflict_response(talk: models.Talk, message: str) -> JSONResponse:
     '/{talk_id}/cut',
     response_model=schemas.TalkRead,
     status_code=HTTPStatus.ACCEPTED,
+    responses={
+        HTTPStatus.CONFLICT: {
+            'model': schemas.CutConflictResponse,
+            'description': 'Talk status is not editable or cut bounds are stale',
+        }
+    },
 )
 def submit_cut_bounds(
     talk_id: int,
@@ -631,8 +638,9 @@ def submit_cut_bounds(
     )
     if not talk or (user.is_machine and not user.has_event_access(talk.event_id)):
         raise HTTPException(status_code=HTTPStatus.NOT_FOUND, detail='Talk not found')
-    if user.source == 'sso' or user.role == AuthRole.SPEAKER:
-        check_talk_access(talk, user, db)
+    is_speaker = user.source == 'sso' or user.role == AuthRole.SPEAKER
+    if is_speaker:
+        check_talk_access(talk, user, db, commit_promotion=False)
     else:
         if (
             user.role not in (AuthRole.ORGANIZER, AuthRole.ADMIN)
@@ -649,7 +657,7 @@ def submit_cut_bounds(
             talk, f"Cannot submit cut bounds for talk in status '{talk.status}'"
         )
 
-    if 'expected_cut_at' in payload.model_fields_set:
+    if is_speaker or 'expected_cut_at' in payload.model_fields_set:
         expected_at = _normalize_dt(payload.expected_cut_at)
         current_at = _normalize_dt(talk.cut_at)
         changed = (expected_at is None) != (current_at is None) or (
@@ -657,15 +665,18 @@ def submit_cut_bounds(
             and current_at is not None
             and abs((current_at - expected_at).total_seconds()) > 0.001
         )
-        same_editor = (
-            user.email is not None
-            and talk.cut_by_email is not None
-            and user.email.strip().lower() == talk.cut_by_email.lower()
-        )
-        if changed and not same_editor:
-            return _cut_conflict_response(
-                talk, 'This talk was already edited by another speaker'
+        if changed:
+            same_editor = (
+                user.email is not None
+                and talk.cut_by_email is not None
+                and user.email.strip().lower() == talk.cut_by_email.lower()
             )
+            detail = (
+                'This talk was updated since you loaded it; please review the latest edit before submitting'
+                if same_editor
+                else 'This talk was already edited by another speaker'
+            )
+            return _cut_conflict_response(talk, detail)
 
     parsed_segs = payload.parsed_segments()
     cut_start_s, cut_end_s = payload.parsed_seconds()
@@ -943,6 +954,9 @@ def handoff_talk(
         )
 
     is_initial_handoff = talk.status == TalkStatus.PENDING_INTRO_OUTRO
+    prior_status = talk.status
+    prior_handed_off_at = talk.handed_off_at
+    prior_handed_off_by = talk.handed_off_by_user_id
     if is_initial_handoff:
         advance(talk, TalkStatus.PENDING_BOUNDS)
 
@@ -955,7 +969,21 @@ def handoff_talk(
     db.refresh(talk)
 
     if send_email:
-        light_queue.enqueue(job_send_speaker_handoff_email, talk.id)
+        try:
+            light_queue.enqueue(job_send_speaker_handoff_email, talk.id)
+        except (OSError, RedisError, RuntimeError) as exc:
+            logger.error(
+                'Failed to enqueue handoff email for talk %s: %s', talk.id, exc
+            )
+            talk.status = prior_status
+            talk.handed_off_at = prior_handed_off_at
+            talk.handed_off_by_user_id = prior_handed_off_by
+            talk.updated_at = datetime.now(UTC)
+            db.commit()
+            raise HTTPException(
+                status_code=HTTPStatus.SERVICE_UNAVAILABLE,
+                detail='Handoff email queue is temporarily unavailable; please try again.',
+            ) from exc
 
     if is_initial_handoff:
         client_id = user.client_id if (user and user.is_machine) else None
@@ -1469,20 +1497,23 @@ def _extract_talk_speaker_emails(
                 if entry.get('email'):
                     _add(entry['email'])
                     continue
-                code = (
-                    entry.get('code')
-                    or entry.get('id')
-                    or entry.get('guid')
-                    or entry.get('pk')
-                    or entry.get('slug')
+                code = next(
+                    (
+                        val
+                        for key in ('code', 'id', 'guid', 'pk', 'slug')
+                        if (val := entry.get(key)) is not None and val != ''
+                    ),
+                    None,
                 )
-                lookup = speakers_lookup.get(code) or (
-                    speakers_lookup.get(str(code)) if code is not None else None
-                )
+                lookup = speakers_lookup.get(code) if code is not None else None
+                if lookup is None and code is not None:
+                    lookup = speakers_lookup.get(str(code))
                 if lookup and lookup.get('email'):
                     _add(lookup['email'])
             elif isinstance(entry, (str, int)):
-                lookup = speakers_lookup.get(entry) or speakers_lookup.get(str(entry))
+                lookup = speakers_lookup.get(entry)
+                if lookup is None:
+                    lookup = speakers_lookup.get(str(entry))
                 if lookup and lookup.get('email'):
                     _add(lookup['email'])
                 elif isinstance(entry, str) and '@' in entry:
@@ -2755,6 +2786,8 @@ async def attach_room_recording(
                 talk.cut_start = None
                 talk.cut_end = None
                 talk.cut_segments = None
+            talk.cut_by_email = None
+            talk.cut_at = None
 
             talk_ids.append(talk.id)
 

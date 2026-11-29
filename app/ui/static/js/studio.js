@@ -1387,6 +1387,7 @@ window.approveTalk = async function(id) {
       try {
         await promptExistingEdit(id, err.data.conflict, { reloadOnKeep: true });
       } catch (followErr) {
+        startStudioPolling();
         await Modal.alert({
           title: 'Pipeline Action Failed',
           message: `Pipeline action failed: ${followErr.message}`,

@@ -465,6 +465,21 @@ class CutSegment(BaseModel):
 MAX_CUT_SEGMENTS: int = 50
 
 
+class CutConflictDetail(BaseModel):
+    code: Literal['already_edited'] = 'already_edited'
+    status: str
+    cut_by_email: str | None = None
+    cut_at: datetime | None = None
+    cut_start: float | None = None
+    cut_end: float | None = None
+    cut_segments: list[dict[str, float]] | None = None
+
+
+class CutConflictResponse(BaseModel):
+    detail: str
+    conflict: CutConflictDetail
+
+
 class CutBoundsRequest(BaseModel):
     cut_start: str | None = None  # "HH:MM:SS"
     cut_end: str | None = None  # "HH:MM:SS"

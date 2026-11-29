@@ -12,13 +12,13 @@ from unittest.mock import MagicMock, patch
 import pytest
 from fastapi.testclient import TestClient
 from redis.exceptions import RedisError
-from sqlalchemy import delete, select
+from sqlalchemy import Table, delete, select
 from sqlalchemy.orm import Session
 
 from app import models
 from app.auth import CurrentUser, check_talk_access, get_current_user, hash_api_key
 from app.config import settings
-from app.consts import AuthRole, JobKind, JobStatus, TalkStatus
+from app.consts import AuthRole, JobKind, JobStatus, SSOScopeType, TalkStatus
 from app.main import app
 from app.security import create_session_token, create_sso_token, hash_password
 from app.storage import INTERMEDIATE_STAGES, LocalDiskBackend, get_storage_backend
@@ -4178,8 +4178,6 @@ def test_admin_account_with_speaker_role_accesses_speaker_editor(
 
 def test_talk_speaker_email_index() -> None:
     """Ensure speaker_emails column has a GIN index defined on models.Talk."""
-    from sqlalchemy import Table
-
     table = models.Talk.__table__
     assert isinstance(table, Table)
     assert any(idx.name == 'ix_talks_speaker_emails' for idx in table.indexes)
@@ -5814,7 +5812,7 @@ def test_multi_speaker_studio_access_and_conflict_notices(
     db_session.commit()
 
     tok_bob = create_sso_token(
-        scope_type='talk',
+        scope_type=SSOScopeType.TALK,
         scope_id=talk.id,
         role=AuthRole.SPEAKER,
         email='bob@panel.org',
@@ -5837,7 +5835,7 @@ def test_multi_speaker_studio_access_and_conflict_notices(
     assert 'data-cut-by-email="alice@panel.org"' in res_preview_bob.text
 
     tok_alice = create_sso_token(
-        scope_type='talk',
+        scope_type=SSOScopeType.TALK,
         scope_id=talk.id,
         role=AuthRole.SPEAKER,
         email='alice@panel.org',
@@ -5855,4 +5853,16 @@ def test_multi_speaker_studio_access_and_conflict_notices(
     assert res_done.status_code == 200
     assert 'contact an organizer' in res_done.text
     assert 'btn-needs-work' not in res_done.text
+
+    # 4. Removed speaker loses Studio access even with existing talk-scoped token
+    talk.speaker_emails = ['bob@panel.org']
+    db_session.commit()
+    client.cookies.set('veditor_session', tok_alice)
+    assert client.get(f'/studio/talks/{talk.id}').status_code == 404
     client.cookies.clear()
+    assert (
+        client.get(
+            f'/studio/talks/{talk.id}?sso_token={tok_alice}', follow_redirects=False
+        ).status_code
+        == 403
+    )

@@ -47,7 +47,7 @@ def review_talk(
         )
 
     if user.source == 'sso' or user.role == AuthRole.SPEAKER:
-        check_talk_access(talk, user, db)
+        check_talk_access(talk, user, db, commit_promotion=False)
     else:
         if (
             user.role not in (AuthRole.ORGANIZER, AuthRole.ADMIN)

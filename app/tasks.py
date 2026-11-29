@@ -443,6 +443,8 @@ def job_ingest_room_url(
                     talk.cut_start = None
                     talk.cut_end = None
                     talk.cut_segments = None
+                talk.cut_by_email = None
+                talk.cut_at = None
 
                 if talk.id in job_ids:
                     job = db.get(Job, job_ids[talk.id])
@@ -623,6 +625,8 @@ def job_detect(
                 talk.cut_start = None
                 talk.cut_end = None
                 talk.cut_segments = None
+                talk.cut_by_email = None
+                talk.cut_at = None
             # Seed cut bounds from schedule offsets when not already set by user.
             # ponytail: only seeds when both are None; user edits are always preserved.
             if (
