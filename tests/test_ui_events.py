@@ -1911,7 +1911,13 @@ const assert = require('assert');
 const code = process.argv[1];
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
-function setupEnvironment(initialWebhook, { saveOk = true, deleteOk = true } = {}) {
+function deferred() {
+  let resolve, reject;
+  const promise = new Promise((res, rej) => { resolve = res; reject = rej; });
+  return { promise, resolve, reject };
+}
+
+function setupEnvironment(initialWebhook, { saveOk = true, deleteOk = true, events = null, customFetch = null, customConfirm = null } = {}) {
   const elements = {};
   const docListeners = {};
 
@@ -1952,50 +1958,84 @@ function setupEnvironment(initialWebhook, { saveOk = true, deleteOk = true } = {
     return el;
   }
 
-  const openBtn = makeElement('open-btn');
-  openBtn.setAttribute('data-event-id', '42');
-  openBtn.setAttribute('data-event-name', 'Test Conf');
+  const eventMap = events || {
+    '42': { name: 'Test Conf', webhook: { ...initialWebhook } },
+  };
+  const openBtns = {};
+  for (const [id, info] of Object.entries(eventMap)) {
+    const btn = makeElement(`open-btn-${id}`);
+    btn.setAttribute('data-event-id', id);
+    btn.setAttribute('data-event-name', info.name || `Event ${id}`);
+    openBtns[id] = btn;
+  }
+  const openBtn = openBtns['42'] || Object.values(openBtns)[0];
   const closeBtn = makeElement('close-btn');
 
   const document = {
     getElementById: (id) => elements[id] || makeElement(id),
     querySelector: () => null,
     querySelectorAll: (sel) => (
-      sel === '.btn-api-keys' ? [openBtn]
+      sel === '.btn-api-keys' ? Object.values(openBtns)
         : sel === '.btn-close-api-keys-modal' ? [closeBtn] : []
     ),
     addEventListener: (evt, h) => { (docListeners[evt] = docListeners[evt] || []).push(h); },
     createElement: () => makeElement(),
   };
 
-  const state = { webhook: { ...initialWebhook }, getCalls: 0 };
-  const fetch = async (url, opts = {}) => {
+  const state = {
+    webhook: eventMap['42'] ? eventMap['42'].webhook : { ...initialWebhook },
+    webhooks: Object.fromEntries(Object.entries(eventMap).map(([id, info]) => [id, { ...info.webhook }])),
+    getCalls: 0,
+    getCallsByEvent: {},
+    deleteCallsByEvent: {},
+  };
+  const defaultFetch = async (url, opts = {}) => {
     const method = (opts.method || 'GET').toUpperCase();
-    if (url === '/events/42/api-keys') return { ok: true, json: async () => [] };
-    if (url === '/events/42/webhook' && method === 'GET') {
-      state.getCalls += 1;
-      return { ok: true, json: async () => ({ ...state.webhook }) };
-    }
-    if (url === '/events/42/webhook' && method === 'POST') {
-      if (!saveOk) return { ok: false, status: 400, json: async () => ({ detail: 'Invalid webhook URL' }) };
-      const body = JSON.parse(opts.body);
-      state.webhook = { url: body.url, has_secret: Boolean(body.secret), masked_secret: body.secret ? 'abcd****' : '' };
-      return { ok: true, json: async () => ({ status: 'saved' }) };
-    }
-    if (url === '/events/42/webhook' && method === 'DELETE') {
-      if (!deleteOk) return { ok: false, status: 500, json: async () => ({ detail: 'Server error' }) };
-      state.webhook = { url: '', has_secret: false, masked_secret: '' };
-      return { ok: true, json: async () => ({ status: 'deleted' }) };
+    const match = url.match(/^\\/events\\/([^/]+)\\/(api-keys|webhook)$/);
+    if (match) {
+      const [, eventId, resource] = match;
+      if (resource === 'api-keys') return { ok: true, json: async () => [] };
+      if (resource === 'webhook' && method === 'GET') {
+        state.getCalls += 1;
+        state.getCallsByEvent[eventId] = (state.getCallsByEvent[eventId] || 0) + 1;
+        const wh = state.webhooks[eventId] || { url: '', has_secret: false, masked_secret: '' };
+        return { ok: true, json: async () => ({ ...wh }) };
+      }
+      if (resource === 'webhook' && method === 'POST') {
+        if (!saveOk) return { ok: false, status: 400, json: async () => ({ detail: 'Invalid webhook URL' }) };
+        const body = JSON.parse(opts.body);
+        const updated = { url: body.url, has_secret: Boolean(body.secret), masked_secret: body.secret ? 'abcd****' : '' };
+        state.webhooks[eventId] = updated;
+        if (eventId === '42') state.webhook = updated;
+        return { ok: true, json: async () => ({ status: 'saved' }) };
+      }
+      if (resource === 'webhook' && method === 'DELETE') {
+        state.deleteCallsByEvent[eventId] = (state.deleteCallsByEvent[eventId] || 0) + 1;
+        if (!deleteOk) return { ok: false, status: 500, json: async () => ({ detail: 'Server error' }) };
+        const cleared = { url: '', has_secret: false, masked_secret: '' };
+        state.webhooks[eventId] = cleared;
+        if (eventId === '42') state.webhook = cleared;
+        return { ok: true, json: async () => ({ status: 'deleted' }) };
+      }
     }
     return { ok: true, json: async () => ({}) };
   };
 
-  const Modal = { open: () => {}, close: () => {}, confirm: async () => true, alert: async () => {} };
+  const fetch = customFetch
+    ? (url, opts) => customFetch(url, opts, defaultFetch, state)
+    : defaultFetch;
+
+  const Modal = {
+    open: () => {},
+    close: () => {},
+    confirm: customConfirm || (async () => true),
+    alert: async () => {},
+  };
   const window = { document, crypto: { getRandomValues: (a) => a } };
   const navigator = { clipboard: { writeText: async () => {} } };
   new Function('window', 'document', 'Modal', 'fetch', 'navigator', code)(window, document, Modal, fetch, navigator);
 
-  return { docListeners, get: (id) => document.getElementById(id), openBtn, closeBtn, state };
+  return { docListeners, get: (id) => document.getElementById(id), openBtn, openBtns, closeBtn, state };
 }
 
 async function openModal(initialWebhook = { url: '', has_secret: false, masked_secret: '' }, opts = {}) {
@@ -2082,6 +2122,261 @@ async function runTests() {
     await flush();
     assert.strictEqual(state.getCalls, getsBeforeDelete);
     assertAlert(alertEl, msgEl, true, 'alert-danger', '✕ Failed to clear webhook settings.');
+  }
+
+  // 6. Event switching during Save does not leak alert, reload, or secret into Event B
+  {
+    const saveDeferred = deferred();
+    const { get, openBtns, state, alertEl, msgEl } = await openModal(undefined, {
+      events: {
+        '42': { name: 'Event A', webhook: { url: '', has_secret: false, masked_secret: '' } },
+        '99': { name: 'Event B', webhook: { url: 'https://b.example/hook', has_secret: false, masked_secret: '' } },
+      },
+      customFetch: async (url, opts = {}, defaultFetch) => {
+        if (url === '/events/42/webhook' && (opts.method || 'GET').toUpperCase() === 'POST') {
+          await saveDeferred.promise;
+        }
+        return defaultFetch(url, opts);
+      },
+    });
+
+    get('webhook-url-input').value = 'https://a.example/hook';
+    get('webhook-secret-input').value = 'secret-a';
+    const savePromise = get('btn-save-webhook').dispatchEvent('click');
+    await flush();
+
+    // Switch to Event B while Event A's Save is pending
+    await openBtns['99'].dispatchEvent('click');
+    await flush();
+    assert.strictEqual(get('webhook-url-input').value, 'https://b.example/hook');
+    assert.strictEqual(get('webhook-secret-input').value, '');
+    const eventAGetsBefore = state.getCallsByEvent['42'] || 0;
+    const eventBGetsBefore = state.getCallsByEvent['99'] || 0;
+
+    // Resolve Event A's Save
+    saveDeferred.resolve();
+    await savePromise;
+    await flush();
+
+    assertAlert(alertEl, msgEl, false, null, '');
+    assert.strictEqual(get('webhook-url-input').value, 'https://b.example/hook');
+    assert.strictEqual(get('webhook-secret-input').value, '');
+    assert.strictEqual(state.getCallsByEvent['42'] || 0, eventAGetsBefore);
+    assert.strictEqual(state.getCallsByEvent['99'] || 0, eventBGetsBefore);
+  }
+
+  // 7a. Event switching during Clear DELETE request does not leak alert or config into Event B
+  {
+    const deleteDeferred = deferred();
+    const { get, openBtns, state, alertEl, msgEl } = await openModal(undefined, {
+      events: {
+        '42': { name: 'Event A', webhook: { url: 'https://a.example/hook', has_secret: true, masked_secret: 'aaaa****' } },
+        '99': { name: 'Event B', webhook: { url: 'https://b.example/hook', has_secret: false, masked_secret: '' } },
+      },
+      customFetch: async (url, opts = {}, defaultFetch) => {
+        if (url === '/events/42/webhook' && (opts.method || 'GET').toUpperCase() === 'DELETE') {
+          await deleteDeferred.promise;
+        }
+        return defaultFetch(url, opts);
+      },
+    });
+
+    const clearPromise = get('btn-delete-webhook').dispatchEvent('click');
+    await flush();
+
+    // Switch to Event B while Event A's Clear is pending
+    await openBtns['99'].dispatchEvent('click');
+    await flush();
+    const eventAGetsBefore = state.getCallsByEvent['42'] || 0;
+    const eventBGetsBefore = state.getCallsByEvent['99'] || 0;
+
+    deleteDeferred.resolve();
+    await clearPromise;
+    await flush();
+
+    assertAlert(alertEl, msgEl, false, null, '');
+    assert.strictEqual(get('webhook-url-input').value, 'https://b.example/hook');
+    assert.strictEqual(get('webhook-status-badge').textContent, 'Active');
+    assert.strictEqual(state.getCallsByEvent['42'] || 0, eventAGetsBefore);
+    assert.strictEqual(state.getCallsByEvent['99'] || 0, eventBGetsBefore);
+  }
+
+  // 7b. Event switching during Modal.confirm() aborts Clear before DELETE is sent
+  {
+    const confirmDeferred = deferred();
+    const { get, openBtns, state, alertEl, msgEl } = await openModal(undefined, {
+      events: {
+        '42': { name: 'Event A', webhook: { url: 'https://a.example/hook', has_secret: false, masked_secret: '' } },
+        '99': { name: 'Event B', webhook: { url: 'https://b.example/hook', has_secret: false, masked_secret: '' } },
+      },
+      customConfirm: () => confirmDeferred.promise,
+    });
+
+    const clearPromise = get('btn-delete-webhook').dispatchEvent('click');
+    await flush();
+
+    await openBtns['99'].dispatchEvent('click');
+    await flush();
+
+    confirmDeferred.resolve(true);
+    await clearPromise;
+    await flush();
+
+    assert.strictEqual(state.deleteCallsByEvent['42'] || 0, 0);
+    assert.strictEqual(state.deleteCallsByEvent['99'] || 0, 0);
+    assertAlert(alertEl, msgEl, false, null, '');
+    assert.strictEqual(get('webhook-url-input').value, 'https://b.example/hook');
+  }
+
+  // 8. Save followed by Clear: Clear resolves first, late Save is ignored
+  {
+    const saveDeferred = deferred();
+    const deleteDeferred = deferred();
+    const { get, alertEl, msgEl } = await openModal(undefined, {
+      customFetch: async (url, opts = {}, defaultFetch) => {
+        const method = (opts.method || 'GET').toUpperCase();
+        if (url === '/events/42/webhook' && method === 'POST') {
+          await saveDeferred.promise;
+        }
+        if (url === '/events/42/webhook' && method === 'DELETE') {
+          await deleteDeferred.promise;
+        }
+        return defaultFetch(url, opts);
+      },
+    });
+
+    get('webhook-url-input').value = 'https://a.example/hook';
+    get('webhook-secret-input').value = 'secret-a';
+    const savePromise = get('btn-save-webhook').dispatchEvent('click');
+    await flush();
+
+    const clearPromise = get('btn-delete-webhook').dispatchEvent('click');
+    await flush();
+
+    // Clear completes first
+    deleteDeferred.resolve();
+    await clearPromise;
+    await flush();
+    assertAlert(alertEl, msgEl, true, 'alert-info', 'Webhook settings cleared.');
+    assert.strictEqual(get('webhook-url-input').value, '');
+    assert.strictEqual(get('webhook-secret-input').value, '');
+    assert.strictEqual(get('webhook-status-badge').textContent, 'Not Configured');
+
+    // Late Save resolves afterward and must not overwrite Clear's state
+    saveDeferred.resolve();
+    await savePromise;
+    await flush();
+    assertAlert(alertEl, msgEl, true, 'alert-info', 'Webhook settings cleared.');
+    assert.strictEqual(get('webhook-url-input').value, '');
+    assert.strictEqual(get('webhook-secret-input').value, '');
+    assert.strictEqual(get('webhook-status-badge').textContent, 'Not Configured');
+    assert.strictEqual(get('btn-save-webhook').disabled, false);
+    assert.strictEqual(get('btn-delete-webhook').disabled, false);
+    assert.strictEqual(get('btn-save-webhook').textContent, 'Save Webhook');
+    assert.strictEqual(get('btn-delete-webhook').textContent, 'Clear Webhook');
+  }
+
+  // 9. Clear followed by Save: Save resolves first, late Clear is ignored
+  {
+    const deleteDeferred = deferred();
+    const saveDeferred = deferred();
+    const { get, alertEl, msgEl } = await openModal(
+      { url: 'https://old.example/hook', has_secret: true, masked_secret: 'old*1234' },
+      {
+        customFetch: async (url, opts = {}, defaultFetch) => {
+          const method = (opts.method || 'GET').toUpperCase();
+          if (url === '/events/42/webhook' && method === 'DELETE') {
+            await deleteDeferred.promise;
+          }
+          if (url === '/events/42/webhook' && method === 'POST') {
+            await saveDeferred.promise;
+          }
+          return defaultFetch(url, opts);
+        },
+      },
+    );
+
+    const clearPromise = get('btn-delete-webhook').dispatchEvent('click');
+    await flush();
+
+    get('webhook-url-input').value = 'https://new.example/hook';
+    get('webhook-secret-input').value = 'new-secret';
+    const savePromise = get('btn-save-webhook').dispatchEvent('click');
+    await flush();
+
+    // Save completes first
+    saveDeferred.resolve();
+    await savePromise;
+    await flush();
+    assertAlert(alertEl, msgEl, true, 'alert-success', '✓ Webhook configuration saved successfully.');
+    assert.strictEqual(get('webhook-url-input').value, 'https://new.example/hook');
+    assert.strictEqual(get('webhook-secret-input').value, 'new-secret');
+    assert.strictEqual(get('webhook-status-badge').textContent, 'Active');
+
+    // Late Clear resolves afterward and must not overwrite Save's state
+    deleteDeferred.resolve();
+    await clearPromise;
+    await flush();
+    assertAlert(alertEl, msgEl, true, 'alert-success', '✓ Webhook configuration saved successfully.');
+    assert.strictEqual(get('webhook-url-input').value, 'https://new.example/hook');
+    assert.strictEqual(get('webhook-secret-input').value, 'new-secret');
+    assert.strictEqual(get('webhook-status-badge').textContent, 'Active');
+    assert.strictEqual(get('btn-save-webhook').disabled, false);
+    assert.strictEqual(get('btn-delete-webhook').disabled, false);
+    assert.strictEqual(get('btn-save-webhook').textContent, 'Save Webhook');
+    assert.strictEqual(get('btn-delete-webhook').textContent, 'Clear Webhook');
+  }
+
+  // 10. Stale loadWebhook GET error does not overwrite active event's status badge
+  {
+    const getADeferred = deferred();
+    const env = setupEnvironment(undefined, {
+      events: {
+        '42': { name: 'Event A', webhook: { url: '', has_secret: false, masked_secret: '' } },
+        '99': { name: 'Event B', webhook: { url: 'https://b.example/hook', has_secret: false, masked_secret: '' } },
+      },
+      customFetch: async (url, opts = {}, defaultFetch) => {
+        if (url === '/events/42/webhook' && (opts.method || 'GET').toUpperCase() === 'GET') {
+          await getADeferred.promise;
+          throw new Error('Network failure');
+        }
+        return defaultFetch(url, opts);
+      },
+    });
+    for (const h of env.docListeners['DOMContentLoaded'] || []) await h();
+
+    await env.openBtns['42'].dispatchEvent('click');
+    await flush();
+
+    await env.openBtns['99'].dispatchEvent('click');
+    await flush();
+    assert.strictEqual(env.get('webhook-status-badge').textContent, 'Active');
+
+    getADeferred.resolve();
+    await flush();
+    assert.strictEqual(env.get('webhook-status-badge').textContent, 'Active');
+  }
+
+  // 11. Closing and reopening same event during Modal.confirm() aborts Clear before DELETE
+  {
+    const confirmDeferred = deferred();
+    const { get, openBtns, closeBtn, state } = await openModal(
+      { url: 'https://a.example/hook', has_secret: false, masked_secret: '' },
+      { customConfirm: () => confirmDeferred.promise },
+    );
+
+    const clearPromise = get('btn-delete-webhook').dispatchEvent('click');
+    await flush();
+
+    await closeBtn.dispatchEvent('click');
+    await openBtns['42'].dispatchEvent('click');
+    await flush();
+
+    confirmDeferred.resolve(true);
+    await clearPromise;
+    await flush();
+
+    assert.strictEqual(state.deleteCallsByEvent['42'] || 0, 0);
   }
 }
 
