@@ -443,9 +443,26 @@ document.addEventListener('DOMContentLoaded', () => {
 
   let webhookLoadGeneration = 0;
   let webhookMutationGeneration = 0;
+  let nextWebhookButtonToken = 0;
+  let activeSaveButtonOwner = null;
+  let activeDeleteButtonOwner = null;
+  const webhookMutationQueues = new Map();
 
   function isActiveWebhookMutation(eventId, mutationGen) {
     return currentActiveEventId === eventId && mutationGen === webhookMutationGeneration;
+  }
+
+  function enqueueWebhookMutation(eventId, operation) {
+    const key = String(eventId);
+    const previous = webhookMutationQueues.get(key) || Promise.resolve();
+    const next = previous.catch(() => {}).then(operation);
+    const cleanup = next.catch(() => {}).finally(() => {
+      if (webhookMutationQueues.get(key) === cleanup) {
+        webhookMutationQueues.delete(key);
+      }
+    });
+    webhookMutationQueues.set(key, cleanup);
+    return next;
   }
 
   async function loadWebhook(eventId, { preserveAlert = false } = {}) {
@@ -506,6 +523,8 @@ document.addEventListener('DOMContentLoaded', () => {
       const eventName = btn.getAttribute('data-event-name') || `Event #${eventId}`;
       currentActiveEventId = eventId;
       webhookMutationGeneration++;
+      activeSaveButtonOwner = null;
+      activeDeleteButtonOwner = null;
       if (btnSaveWebhook) {
         btnSaveWebhook.disabled = false;
         btnSaveWebhook.textContent = 'Save Webhook';
@@ -547,6 +566,8 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     currentActiveEventId = null;
     webhookMutationGeneration++;
+    activeSaveButtonOwner = null;
+    activeDeleteButtonOwner = null;
   }
 
   function closeApiKeysModal() {
@@ -732,41 +753,48 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
       const mutationGen = ++webhookMutationGeneration;
+      const ownerToken = ++nextWebhookButtonToken;
+      activeSaveButtonOwner = ownerToken;
       btnSaveWebhook.disabled = true;
       btnSaveWebhook.textContent = 'Saving...';
 
       try {
-        const payload = { url };
-        if (secret) payload.secret = secret;
+        await enqueueWebhookMutation(eventId, async () => {
+          const payload = { url };
+          if (secret) payload.secret = secret;
 
-        const resp = await fetch(`/events/${eventId}/webhook`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
-        });
-        if (!isActiveWebhookMutation(eventId, mutationGen)) return;
-
-        const data = await resp.json();
-        if (!isActiveWebhookMutation(eventId, mutationGen)) return;
-
-        if (resp.ok) {
-          showWebhookAlert('✓ Webhook configuration saved successfully.', 'success');
-          await loadWebhook(eventId, { preserveAlert: true });
+          const resp = await fetch(`/events/${eventId}/webhook`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          });
           if (!isActiveWebhookMutation(eventId, mutationGen)) return;
-          if (secret && webhookSecretInput) {
-            webhookSecretInput.value = secret;
+
+          const data = await resp.json();
+          if (!isActiveWebhookMutation(eventId, mutationGen)) return;
+
+          if (resp.ok) {
+            showWebhookAlert('✓ Webhook configuration saved successfully.', 'success');
+            await loadWebhook(eventId, { preserveAlert: true });
+            if (!isActiveWebhookMutation(eventId, mutationGen)) return;
+            if (secret && webhookSecretInput) {
+              webhookSecretInput.value = secret;
+            }
+          } else {
+            const detail = data.detail;
+            const msg = Array.isArray(detail) ? detail.map(d => d.msg).join(', ') : (detail || 'Failed to save webhook');
+            showWebhookAlert(`✕ ${msg}`, 'danger');
           }
-        } else {
-          const detail = data.detail;
-          const msg = Array.isArray(detail) ? detail.map(d => d.msg).join(', ') : (detail || 'Failed to save webhook');
-          showWebhookAlert(`✕ ${msg}`, 'danger');
-        }
+        });
       } catch (err) {
         if (!isActiveWebhookMutation(eventId, mutationGen)) return;
         showWebhookAlert(`✕ Error saving webhook: ${err.message}`, 'danger');
       } finally {
-        btnSaveWebhook.disabled = false;
-        btnSaveWebhook.textContent = 'Save Webhook';
+        if (activeSaveButtonOwner === ownerToken) {
+          activeSaveButtonOwner = null;
+          btnSaveWebhook.disabled = false;
+          btnSaveWebhook.textContent = 'Save Webhook';
+        }
       }
     });
   }
@@ -787,28 +815,35 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
       const mutationGen = ++webhookMutationGeneration;
+      const ownerToken = ++nextWebhookButtonToken;
+      activeDeleteButtonOwner = ownerToken;
       hideWebhookAlert();
       btnDeleteWebhook.disabled = true;
       btnDeleteWebhook.textContent = 'Clearing...';
 
       try {
-        const resp = await fetch(`/events/${eventId}/webhook`, {
-          method: 'DELETE',
-        });
-        if (!isActiveWebhookMutation(eventId, mutationGen)) return;
+        await enqueueWebhookMutation(eventId, async () => {
+          const resp = await fetch(`/events/${eventId}/webhook`, {
+            method: 'DELETE',
+          });
+          if (!isActiveWebhookMutation(eventId, mutationGen)) return;
 
-        if (resp.ok) {
-          showWebhookAlert('Webhook settings cleared.', 'info');
-          await loadWebhook(eventId, { preserveAlert: true });
-        } else {
-          showWebhookAlert('✕ Failed to clear webhook settings.', 'danger');
-        }
+          if (resp.ok) {
+            showWebhookAlert('Webhook settings cleared.', 'info');
+            await loadWebhook(eventId, { preserveAlert: true });
+          } else {
+            showWebhookAlert('✕ Failed to clear webhook settings.', 'danger');
+          }
+        });
       } catch (err) {
         if (!isActiveWebhookMutation(eventId, mutationGen)) return;
         showWebhookAlert(`✕ Error clearing webhook: ${err.message}`, 'danger');
       } finally {
-        btnDeleteWebhook.disabled = false;
-        btnDeleteWebhook.textContent = 'Clear Webhook';
+        if (activeDeleteButtonOwner === ownerToken) {
+          activeDeleteButtonOwner = null;
+          btnDeleteWebhook.disabled = false;
+          btnDeleteWebhook.textContent = 'Clear Webhook';
+        }
       }
     });
   }
