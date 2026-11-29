@@ -172,10 +172,12 @@ def stage_uploaded_bumper(
         promoted = True
     finally:
         if not promoted:
-            # storage-boundary-exempt: bumper staging cleanup
-            temp_path.unlink(missing_ok=True)
-            # storage-boundary-exempt: bumper staging cleanup
-            staged_path.unlink(missing_ok=True)
+            for path in (temp_path, staged_path):
+                try:
+                    # storage-boundary-exempt: bumper staging cleanup
+                    path.unlink(missing_ok=True)
+                except OSError as exc:
+                    logger.warning('Failed cleaning up bumper %s: %s', path, exc)
 
     # Only delete files that existed before this upload started, so a slower
     # request cannot delete a newer upload that completed first.

@@ -1437,7 +1437,7 @@ def _authorize_studio_recording(
                 status_code=HTTPStatus.FORBIDDEN,
                 detail='A human organizer or administrator is required',
             )
-        if recording.event_id in client.event_ids:
+        if client.is_platform or recording.event_id in (client.event_ids or []):
             return recording, None
         raise HTTPException(
             status_code=HTTPStatus.FORBIDDEN,
@@ -1560,6 +1560,7 @@ def get_recording_studio(
     _, _, matched = get_recording_match_context(recording, room_talks)
     matched_by_id = {m.talk_id: m for m in matched}
 
+    can_mutate = user is not None or sso_payload is not None
     return templates.TemplateResponse(
         request,
         'recording_studio.html.jinja',
@@ -1568,6 +1569,7 @@ def get_recording_studio(
             'recording': recording,
             'room_talks': room_talks,
             'matched_by_id': matched_by_id,
+            'can_mutate': can_mutate,
         },
     )
 

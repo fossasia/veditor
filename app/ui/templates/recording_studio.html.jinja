@@ -101,7 +101,7 @@
                   value="{{ talk.id }}"
                   class="rec-talk-checkbox"
                   {% if match %}checked{% endif %}
-                  {% if recording.status.value != 'ready' %}disabled{% endif %}
+                  {% if recording.status.value != 'ready' or not can_mutate %}disabled{% endif %}
                 >
               </div>
               <div class="rec-talk-content-col">
@@ -167,7 +167,7 @@
                 </p>
               </div>
               <label class="bumper-toggle-label" for="chk-handoff" title="Toggle speaker handoff">
-                <input type="checkbox" id="chk-handoff" name="handoff" class="toggle-checkbox" checked {% if recording.status.value != 'ready' %}disabled{% endif %}>
+                <input type="checkbox" id="chk-handoff" name="handoff" class="toggle-checkbox" checked {% if recording.status.value != 'ready' or not can_mutate %}disabled{% endif %}>
                 <span class="toggle-slider"></span>
               </label>
             </div>
@@ -175,10 +175,10 @@
 
           <!-- Actions -->
           <div class="rec-actions-bar">
-            <button type="submit" class="btn btn-primary btn-rec-action" id="btn-bulk-approve" {% if recording.status.value != 'ready' %}disabled{% endif %}>
+            <button type="submit" class="btn btn-primary btn-rec-action" id="btn-bulk-approve" {% if recording.status.value != 'ready' or not can_mutate %}disabled{% endif %}>
               Approve &amp; Handoff Selected
             </button>
-            <button type="button" class="btn btn-danger btn-rec-action" id="btn-reject-recording">
+            <button type="button" class="btn btn-danger btn-rec-action" id="btn-reject-recording" {% if recording.status.value in ('pending_analysis', 'attached', 'rejected') or not can_mutate %}disabled{% endif %}>
               Reject Recording
             </button>
             <a href="/studio" class="btn btn-ghost btn-rec-action" id="btn-cancel-recording">

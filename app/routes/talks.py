@@ -101,6 +101,27 @@ router = APIRouter(
 )
 
 
+def _cancel_detecting_talks(
+    talks: list[models.Talk],
+    db: Session,
+) -> set[int]:
+    """Cancel active jobs for DETECTING talks; mark cancelled ones BROKEN if a later cancel fails."""
+    cancelled_tids: set[int] = set()
+    try:
+        for t in talks:
+            if t.status == TalkStatus.DETECTING:
+                _cancel_talk_jobs(t.id)
+                cancelled_tids.add(t.id)
+    except Exception:
+        for t in talks:
+            if t.id in cancelled_tids:
+                t.status = TalkStatus.BROKEN
+        if cancelled_tids:
+            db.commit()
+        raise
+    return cancelled_tids
+
+
 def _lock_event_for_room_operation(db: Session, event_id: int) -> None:
     """Serialize room lifecycle changes and talk assignments per event."""
     db.scalar(select(models.Event).where(models.Event.id == event_id).with_for_update())
@@ -2430,10 +2451,7 @@ async def attach_room_recording(
         cancelled_tids: set[int] = set()
         if not stage_only:
             talk_ids = [t.id for t in eligible_talks]
-            for t in eligible_talks:
-                if t.status == TalkStatus.DETECTING:
-                    _cancel_talk_jobs(t.id)
-                    cancelled_tids.add(t.id)
+            cancelled_tids = _cancel_detecting_talks(eligible_talks, db)
             prev_statuses = {t.id: t.status for t in eligible_talks}
             for talk in eligible_talks:
                 talk.status = TalkStatus.DETECTING
@@ -2705,9 +2723,7 @@ async def attach_room_recording(
             recording_id=room_rec.id,
         )
 
-    talks_to_cancel = [t.id for t in matched_talks if t.status == TalkStatus.DETECTING]
-    for tid in talks_to_cancel:
-        _cancel_talk_jobs(tid)
+    _cancel_detecting_talks(matched_talks, db)
 
     try:
         for talk in matched_talks:
