@@ -924,10 +924,13 @@ def handoff_talk(
 
     if talk.status == TalkStatus.PENDING_INTRO_OUTRO:
         _apply_intro_outro_config(talk, payload, storage)
+    assigned_speaker_emails: list[str] | None = None
     if payload.speaker_emails is not None:
         talk.speaker_emails = normalize_speaker_emails(payload.speaker_emails)
+        assigned_speaker_emails = list(talk.speaker_emails)
     elif payload.speaker_email is not None:
         talk.speaker_emails = normalize_speaker_emails(payload.speaker_email)
+        assigned_speaker_emails = list(talk.speaker_emails)
 
     event = (
         talk.event
@@ -998,7 +1001,11 @@ def handoff_talk(
                 locked.status = prior_status
                 locked.handed_off_at = prior_handed_off_at
                 locked.handed_off_by_user_id = prior_handed_off_by
-                locked.speaker_emails = prior_speaker_emails
+                if (
+                    assigned_speaker_emails is not None
+                    and locked.speaker_emails == assigned_speaker_emails
+                ):
+                    locked.speaker_emails = prior_speaker_emails
                 (
                     locked.include_intro,
                     locked.include_outro,
