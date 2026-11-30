@@ -101,8 +101,8 @@ def set_log_context(**fields: Any) -> None:
             current[k] = v
 
 
-def redact_url(url: object) -> str:
-    """Return scheme://host[:port] only, dropping credentials, path, and query."""
+def redact_url(url: object, *, keep_path: bool = False) -> str:
+    """Return scheme://host[:port] (plus path if keep_path), dropping credentials and query."""
     if not isinstance(url, str):
         return '<invalid url>'
     try:
@@ -116,7 +116,9 @@ def redact_url(url: object) -> str:
             host = f'{host}:{parts.port}'
     except ValueError:
         return '<invalid url>'
-    return urllib.parse.urlunsplit((parts.scheme, host, '', '', ''))
+    return urllib.parse.urlunsplit(
+        (parts.scheme, host, parts.path if keep_path else '', '', '')
+    )
 
 
 def redact_text(value: str) -> str:
@@ -126,7 +128,7 @@ def redact_text(value: str) -> str:
     scrubbed = _BEARER_RE.sub('Bearer [REDACTED]', value)
     scrubbed = _JWT_RE.sub('[REDACTED_JWT]', scrubbed)
     scrubbed = _SECRET_KV_RE.sub(r'\1\2[REDACTED]', scrubbed)
-    scrubbed = _URL_RE.sub(lambda m: redact_url(m.group(0)), scrubbed)
+    scrubbed = _URL_RE.sub(lambda m: redact_url(m.group(0), keep_path=True), scrubbed)
     return _EMAIL_RE.sub('[REDACTED_EMAIL]', scrubbed)
 
 
