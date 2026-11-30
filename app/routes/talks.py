@@ -44,6 +44,7 @@ from ..auth import (
 from ..config import get_setting, settings
 from ..consts import (
     AuthRole,
+    AuthSource,
     CutConflictCode,
     JobKind,
     JobStatus,
@@ -257,7 +258,7 @@ def get_room_days(
         )
         if user.is_platform or user.is_human_admin:
             pass
-        elif user.source in ('api_key', 'sso'):
+        elif user.source in (AuthSource.API_KEY, AuthSource.SSO):
             query = query.where(models.Event.id.in_(user.event_ids))
         elif user.role != AuthRole.ADMIN:
             query = query.where(models.Event.created_by_user_id == user.user_id)
@@ -639,7 +640,7 @@ def submit_cut_bounds(
     )
     if not talk or (user.is_machine and not user.has_event_access(talk.event_id)):
         raise HTTPException(status_code=HTTPStatus.NOT_FOUND, detail='Talk not found')
-    is_speaker = user.source == 'sso' or user.role == AuthRole.SPEAKER
+    is_speaker = user.source == AuthSource.SSO or user.role == AuthRole.SPEAKER
     if is_speaker:
         check_talk_access(talk, user, db, commit_promotion=False)
     else:
@@ -727,10 +728,11 @@ def submit_cut_bounds(
         cut_fn = job_cut_multi
 
     talk.cut_by_email = user.email.strip().lower() if user.email else None
-    talk.cut_at = datetime.now(UTC)
+    stamped_cut_at = datetime.now(UTC)
+    talk.cut_at = stamped_cut_at
 
     advance(talk, TalkStatus.CUTTING)
-    review = None
+    review_id: int | None = None
     if payload.note:
         user_id = user.user_id if (not user.is_machine and not user.is_sso) else None
         review = models.Review(
@@ -740,6 +742,8 @@ def submit_cut_bounds(
             user_id=user_id,
         )
         db.add(review)
+        db.flush()
+        review_id = review.id
     db.commit()
     db.refresh(talk)
 
@@ -752,16 +756,25 @@ def submit_cut_bounds(
         )
     except (OSError, RedisError, RuntimeError) as exc:
         logger.error('Failed to enqueue cut job for talk %s: %s', talk.id, exc)
-        talk.status = prior_status
-        talk.cut_start = prior_cut_start
-        talk.cut_end = prior_cut_end
-        talk.cut_segments = prior_cut_segments
-        talk.cut_by_email = prior_cut_by_email
-        talk.cut_at = prior_cut_at
-        talk.updated_at = datetime.now(UTC)
-        if review is not None:
-            db.delete(review)
-        db.commit()
+        db.rollback()
+        locked = db.scalar(
+            select(models.Talk).where(models.Talk.id == talk.id).with_for_update()
+        )
+        if (
+            locked is not None
+            and locked.status == TalkStatus.CUTTING
+            and _normalize_dt(locked.cut_at) == _normalize_dt(stamped_cut_at)
+        ):
+            locked.status = prior_status
+            locked.cut_start = prior_cut_start
+            locked.cut_end = prior_cut_end
+            locked.cut_segments = prior_cut_segments
+            locked.cut_by_email = prior_cut_by_email
+            locked.cut_at = prior_cut_at
+            locked.updated_at = datetime.now(UTC)
+            if review_id is not None:
+                db.execute(delete(models.Review).where(models.Review.id == review_id))
+            db.commit()
         raise HTTPException(
             status_code=HTTPStatus.SERVICE_UNAVAILABLE,
             detail='Cut processing queue is temporarily unavailable; cut bounds were not queued. Please try again.',
@@ -1505,6 +1518,15 @@ def _extract_string_value(val: Any) -> str | None:
     return s if s else None
 
 
+_SPEAKER_IMPORT_KEYS = (
+    'speaker_emails',
+    'speaker_email',
+    'persons',
+    'speakers',
+    'speaker',
+)
+
+
 def _extract_talk_speaker_emails(
     t_info: dict[str, Any],
     speakers_lookup: dict[Any, dict[str, str]],
@@ -2005,6 +2027,7 @@ async def import_schedule(
                 'start': start_dt,
                 'end': end_dt,
                 'speaker_emails': speaker_emails,
+                'has_speaker_field': any(key in t_info for key in _SPEAKER_IMPORT_KEYS),
                 'external_id': talk_external_id,
             }
         )
@@ -2263,7 +2286,7 @@ async def import_schedule(
             existing.room = resolve_import_room(v_talk['room'])
             existing.start = v_talk['start']
             existing.end = v_talk['end']
-            if v_talk.get('speaker_emails'):
+            if v_talk.get('has_speaker_field'):
                 existing.speaker_emails = v_talk['speaker_emails']
             if ext_id and not existing.external_id:
                 existing.external_id = ext_id
@@ -2439,7 +2462,7 @@ async def attach_room_recording(
         )
         if user.is_platform or user.is_human_admin:
             pass
-        elif user.source in ('api_key', 'sso'):
+        elif user.source in (AuthSource.API_KEY, AuthSource.SSO):
             stmt = stmt.where(models.Event.id.in_(user.event_ids))
         elif user.role != AuthRole.ADMIN:
             stmt = stmt.where(models.Event.created_by_user_id == user.user_id)

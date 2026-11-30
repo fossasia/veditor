@@ -39,6 +39,15 @@ class AuthRole(StrEnum):
         return 0
 
 
+class AuthSource(StrEnum):
+    """Canonical authentication source taxonomy for :class:`CurrentUser`."""
+
+    API_KEY = 'api_key'
+    COOKIE = 'cookie'
+    JWT = 'jwt'
+    SSO = 'sso'
+
+
 class SSOScopeType(StrEnum):
     """
     Scope shapes an SSO token can be minted for.

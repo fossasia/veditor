@@ -21,7 +21,7 @@ from sqlalchemy.orm import Session, selectinload
 from .. import models, schemas
 from ..auth import CurrentUser, hash_api_key
 from ..config import get_setting, settings
-from ..consts import AuthRole, SSOScopeType, TalkStatus
+from ..consts import AuthRole, AuthSource, SSOScopeType, TalkStatus
 from ..db import get_db
 from ..queue import light_queue
 from ..security import SSOTokenPayload, decode_sso_token
@@ -143,7 +143,7 @@ def _authorize_studio_talk(
                     email=sso_payload.email,
                     display_name=sso_payload.display_name,
                     role=sso_payload.role,
-                    source='sso',
+                    source=AuthSource.SSO,
                     event_ids=[sso_payload.scope_id]
                     if sso_payload.scope_type == SSOScopeType.EVENT
                     else [],
@@ -525,7 +525,12 @@ def _render_talks_page(
     if user and user.role == AuthRole.SPEAKER and user.email:
         scope = models.Talk.speaker_emails.contains([user.email.lower()])
     else:
-        scope = models.Talk.event_id.in_([e.id for e in user_events])
+        event_scope_ids = (
+            [e.id for e in user_events if e.created_by_user_id == user.id]
+            if user and not sso_user
+            else [e.id for e in user_events]
+        )
+        scope = models.Talk.event_id.in_(event_scope_ids)
         if sso_user and sso_user.role == AuthRole.SPEAKER:
             if sso_user.email:
                 scope = and_(
@@ -538,7 +543,7 @@ def _render_talks_page(
                 # Event-scoped speaker tokens always carry an email (enforced
                 # at decode time); a missing one grants no visible talks.
                 scope = and_(scope, false())
-        elif user and user.email and user.role != AuthRole.ADMIN:
+        elif user and user.email:
             scope = or_(
                 scope,
                 models.Talk.speaker_emails.contains([user.email.lower()]),

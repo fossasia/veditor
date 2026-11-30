@@ -3987,16 +3987,25 @@ def test_organizer_dashboard_includes_assigned_speaker_talks(
         start=now,
         end=now,
     )
+    talk_b_other = models.Talk(
+        event_id=event_b.id,
+        title='Talk B Other Speaker',
+        speaker_emails=['someone_else@example.com'],
+        start=now,
+        end=now,
+    )
     db_session.add(talk_a)
     db_session.add(talk_b)
+    db_session.add(talk_b_other)
     db_session.commit()
 
     token_a = create_session_token(org_a.id, org_a.role)
     client.cookies.set('veditor_session', token_a)
     resp = client.get('/studio')
-    assert resp.status_code == 200
+    assert resp.status_code == HTTPStatus.OK
     assert 'Talk A Hosted' in resp.text
     assert 'Talk B Speaker Slot' in resp.text
+    assert 'Talk B Other Speaker' not in resp.text
 
 
 def test_studio_handoff_utc_format_and_cooldown_attr(
@@ -5823,7 +5832,7 @@ def test_multi_speaker_studio_access_and_conflict_notices(
 
     # 1. Cutting state: Bob sees processing notice for Alice's edit
     res_cutting = client.get(f'/studio/talks/{talk.id}')
-    assert res_cutting.status_code == 200
+    assert res_cutting.status_code == HTTPStatus.OK
     assert 'alice@panel.org' in res_cutting.text
     assert 'preview is still rendering' in res_cutting.text
     assert 'data-speaker-viewer="true"' in res_cutting.text
@@ -5832,7 +5841,7 @@ def test_multi_speaker_studio_access_and_conflict_notices(
     talk.status = TalkStatus.PREVIEW
     db_session.commit()
     res_preview_bob = client.get(f'/studio/talks/{talk.id}')
-    assert res_preview_bob.status_code == 200
+    assert res_preview_bob.status_code == HTTPStatus.OK
     assert 'Already edited by' in res_preview_bob.text
     assert 'data-cut-by-email="alice@panel.org"' in res_preview_bob.text
 
@@ -5844,7 +5853,7 @@ def test_multi_speaker_studio_access_and_conflict_notices(
     )
     client.cookies.set('veditor_session', tok_alice)
     res_preview_alice = client.get(f'/studio/talks/{talk.id}')
-    assert res_preview_alice.status_code == 200
+    assert res_preview_alice.status_code == HTTPStatus.OK
     assert 'Already edited by' not in res_preview_alice.text
 
     # 3. Finalized state (done): speaker edits locked with organizer contact notice
@@ -5852,7 +5861,7 @@ def test_multi_speaker_studio_access_and_conflict_notices(
     db_session.commit()
     client.cookies.set('veditor_session', tok_bob)
     res_done = client.get(f'/studio/talks/{talk.id}')
-    assert res_done.status_code == 200
+    assert res_done.status_code == HTTPStatus.OK
     assert 'contact an organizer' in res_done.text
     assert 'btn-needs-work' not in res_done.text
 
@@ -5860,11 +5869,11 @@ def test_multi_speaker_studio_access_and_conflict_notices(
     talk.speaker_emails = ['bob@panel.org']
     db_session.commit()
     client.cookies.set('veditor_session', tok_alice)
-    assert client.get(f'/studio/talks/{talk.id}').status_code == 404
+    assert client.get(f'/studio/talks/{talk.id}').status_code == HTTPStatus.NOT_FOUND
     client.cookies.clear()
     assert (
         client.get(
             f'/studio/talks/{talk.id}?sso_token={tok_alice}', follow_redirects=False
         ).status_code
-        == 403
+        == HTTPStatus.FORBIDDEN
     )

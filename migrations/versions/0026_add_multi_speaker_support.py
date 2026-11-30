@@ -54,6 +54,19 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     """Downgrade schema."""
+    has_multi_speaker = (
+        op.get_bind()
+        .execute(
+            sa.text(
+                'SELECT EXISTS (SELECT 1 FROM talks WHERE cardinality(speaker_emails) > 1)'
+            )
+        )
+        .scalar()
+    )
+    if has_multi_speaker:
+        raise RuntimeError(
+            'Cannot downgrade migration 0026 while talks have multiple speaker_emails; reduce each talk to at most one speaker first.'
+        )
     op.drop_column('talks', 'cut_at')
     op.drop_column('talks', 'cut_by_email')
     op.drop_index('ix_talks_speaker_emails', table_name='talks')

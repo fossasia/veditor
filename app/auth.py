@@ -3,7 +3,7 @@ import logging
 from collections.abc import Callable
 from datetime import UTC, datetime
 from http import HTTPStatus
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any
 
 from fastapi import Cookie, Depends, HTTPException, Request, Security
 from fastapi.security import APIKeyHeader, HTTPAuthorizationCredentials, HTTPBearer
@@ -13,7 +13,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from . import models
-from .consts import AuthRole, SSOScopeType
+from .consts import AuthRole, AuthSource, SSOScopeType
 from .db import SessionLocal, get_db
 from .security import (
     decode_access_token,
@@ -51,7 +51,7 @@ class CurrentUser(BaseModel):
     email: str | None = None
     display_name: str | None = None
     role: AuthRole = AuthRole.USER
-    source: Literal['api_key', 'cookie', 'jwt', 'sso']
+    source: AuthSource
     event_ids: list[int] = Field(default_factory=list)
     scope_type: SSOScopeType | None = None
     scope_id: int | None = None
@@ -59,15 +59,15 @@ class CurrentUser(BaseModel):
 
     @property
     def is_machine(self) -> bool:
-        return self.source == 'api_key'
+        return self.source == AuthSource.API_KEY
 
     @property
     def is_sso(self) -> bool:
-        return self.source == 'sso'
+        return self.source == AuthSource.SSO
 
     @property
     def is_human(self) -> bool:
-        return self.source in ('cookie', 'jwt')
+        return self.source in (AuthSource.COOKIE, AuthSource.JWT)
 
     @property
     def is_admin(self) -> bool:
@@ -198,7 +198,7 @@ def _authenticate_api_key(raw_key: str | None, db: Session) -> CurrentUser:
         client_id=client.id,
         email=None,
         role=AuthRole.ADMIN,
-        source='api_key',
+        source=AuthSource.API_KEY,
         event_ids=list(client.event_ids or []),
         is_platform=client.is_platform,
     )
@@ -238,7 +238,7 @@ def get_current_user(
                 client_id=client.id,
                 email=None,
                 role=AuthRole.ADMIN,
-                source='api_key',
+                source=AuthSource.API_KEY,
                 event_ids=list(client.event_ids or []),
                 is_platform=bool(client.is_platform),
             )
@@ -277,7 +277,7 @@ def get_current_user(
             email=sso_payload.email,
             display_name=sso_payload.display_name,
             role=sso_payload.role,
-            source='sso',
+            source=AuthSource.SSO,
             event_ids=[sso_payload.scope_id]
             if sso_payload.scope_type == 'event'
             else [],
@@ -303,7 +303,7 @@ def get_current_user(
                     email=sso_payload.email,
                     display_name=sso_payload.display_name,
                     role=sso_payload.role,
-                    source='sso',
+                    source=AuthSource.SSO,
                     event_ids=[sso_payload.scope_id]
                     if sso_payload.scope_type == 'event'
                     else [],
@@ -332,7 +332,7 @@ def get_current_user(
                     user_id=user.id,
                     email=user.email,
                     role=user.role,
-                    source='cookie',
+                    source=AuthSource.COOKIE,
                     event_ids=[],
                 )
             raise HTTPException(
@@ -357,7 +357,7 @@ def get_current_user(
                 client_id=client.id,
                 email=None,
                 role=AuthRole.ADMIN,
-                source='api_key',
+                source=AuthSource.API_KEY,
                 event_ids=list(client.event_ids or []),
                 is_platform=client.is_platform,
             )
@@ -409,7 +409,7 @@ def get_current_user(
                 user_id=user.id,
                 email=user.email,
                 role=user.role,
-                source='jwt',
+                source=AuthSource.JWT,
                 event_ids=[],
             )
 
@@ -421,7 +421,7 @@ def get_current_user(
                 email=sso_payload.email,
                 display_name=sso_payload.display_name,
                 role=sso_payload.role,
-                source='sso',
+                source=AuthSource.SSO,
                 event_ids=[sso_payload.scope_id]
                 if sso_payload.scope_type == 'event'
                 else [],
@@ -492,7 +492,7 @@ def check_event_access(
     - Denies all other callers with HTTP 403 Forbidden.
     Raises HTTP 404 Not Found if the event does not exist.
     """
-    if user.source == 'api_key':
+    if user.source == AuthSource.API_KEY:
         if not user.has_event_access(event_id):
             raise HTTPException(
                 status_code=HTTPStatus.FORBIDDEN,
@@ -513,7 +513,7 @@ def check_event_access(
             detail='Event not found',
         )
 
-    if user.source == 'sso':
+    if user.source == AuthSource.SSO:
         if user.scope_type == 'event' and user.scope_id == event_id:
             return event
         raise HTTPException(
@@ -561,12 +561,12 @@ def check_talk_access(
 ) -> models.Talk:
     """
     Queries target talk by ID and evaluates authorization:
-    - If user.source == 'sso':
+    - If user.source == AuthSource.SSO:
       * scope_type == 'talk': matches only if talk.id == user.scope_id (and
         if role is speaker with an email claim, verifies current speaker membership).
       * scope_type == 'event': matches only if talk.event_id == user.scope_id.
       * Mismatches return HTTP 403 Forbidden.
-    - If user.source == 'api_key':
+    - If user.source == AuthSource.API_KEY:
       * matches if talk.event_id in user.event_ids; else 403.
     - If human admin: unconditional access.
     - If human organizer: access if event.created_by_user_id == user.user_id.
@@ -583,7 +583,7 @@ def check_talk_access(
             detail='Talk not found',
         )
 
-    if user.source == 'sso':
+    if user.source == AuthSource.SSO:
         if user.scope_type == SSOScopeType.TALK:
             if user.scope_id != target_talk.id:
                 raise HTTPException(
@@ -619,7 +619,7 @@ def check_talk_access(
             detail='Unauthorized SSO scope',
         )
 
-    if user.source == 'api_key':
+    if user.source == AuthSource.API_KEY:
         if not user.has_event_access(target_talk.event_id):
             raise HTTPException(
                 status_code=HTTPStatus.FORBIDDEN,
