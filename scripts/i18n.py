@@ -1,0 +1,122 @@
+#!/usr/bin/env python3
+"""Extract and update VEditor .pot and .po translation catalogs."""
+
+from __future__ import annotations
+
+import argparse
+import sys
+from pathlib import Path
+
+from babel.messages.catalog import Catalog
+from babel.messages.extract import DEFAULT_KEYWORDS, extract_from_dir
+from babel.messages.frontend import parse_mapping_cfg
+from babel.messages.pofile import read_po, write_po
+
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from app.i18n import DEFAULT_LOCALE, LOCALE_DOMAIN, SUPPORTED_LOCALES
+
+
+BABEL_CFG = REPO_ROOT / 'babel.cfg'
+APP_DIR = REPO_ROOT / 'app'
+LOCALES_DIR = APP_DIR / 'locales'
+POT_PATH = LOCALES_DIR / f'{LOCALE_DOMAIN}.pot'
+
+JS_KEYWORDS = {
+    't': None,
+    'nt': (1, 2),
+    'window.t': None,
+    'window.nt': (1, 2),
+}
+
+
+def extract_pot() -> Catalog:
+    """Extract translatable messages from app Python, Jinja, and JS files."""
+    with BABEL_CFG.open('r', encoding='utf-8') as cfg_file:
+        method_map, options_map = parse_mapping_cfg(cfg_file, filename=str(BABEL_CFG))
+
+    py_jinja_map = [
+        (pat, method) for pat, method in method_map if method != 'javascript'
+    ]
+    js_map = [(pat, method) for pat, method in method_map if method == 'javascript']
+
+    catalog = Catalog(project='VEditor', domain=LOCALE_DOMAIN, charset='utf-8')
+    for active_map, keywords in (
+        (py_jinja_map, DEFAULT_KEYWORDS),
+        (js_map, JS_KEYWORDS),
+    ):
+        if not active_map:
+            continue
+        for filename, lineno, message, comments, context in extract_from_dir(
+            APP_DIR,
+            method_map=active_map,
+            options_map=options_map,
+            keywords=keywords,
+        ):
+            catalog.add(
+                message,
+                None,
+                [(f'app/{filename.replace("\\", "/")}', lineno)],
+                auto_comments=comments,
+                context=context,
+            )
+
+    POT_PATH.parent.mkdir(parents=True, exist_ok=True)
+    with POT_PATH.open('wb') as pot_file:
+        write_po(pot_file, catalog, sort_by_file=True)
+    return catalog
+
+
+def update_pos(pot: Catalog) -> None:
+    """Create or update .po catalogs for every supported non-default locale."""
+    for locale in SUPPORTED_LOCALES:
+        if locale == DEFAULT_LOCALE:
+            continue
+        po_path = LOCALES_DIR / locale / 'LC_MESSAGES' / f'{LOCALE_DOMAIN}.po'
+        po_path.parent.mkdir(parents=True, exist_ok=True)
+        if po_path.exists():
+            with po_path.open('rb') as po_file:
+                catalog = read_po(po_file, locale=locale, domain=LOCALE_DOMAIN)
+        else:
+            catalog = Catalog(
+                locale=locale,
+                domain=LOCALE_DOMAIN,
+                project='VEditor',
+                charset='utf-8',
+            )
+        catalog.update(pot, no_fuzzy_matching=True, update_creation_date=False)
+        with po_path.open('wb') as po_file:
+            write_po(po_file, catalog, sort_by_file=True)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description='Manage VEditor translation catalogs.')
+    parser.add_argument(
+        'command',
+        choices=('extract', 'update', 'all'),
+        default='all',
+        nargs='?',
+        help='Catalog action to perform (default: all)',
+    )
+    args = parser.parse_args()
+
+    if args.command == 'extract':
+        extract_pot()
+    elif args.command == 'update':
+        if not POT_PATH.exists():
+            pot = extract_pot()
+        else:
+            with POT_PATH.open('rb') as pot_file:
+                pot = read_po(pot_file, domain=LOCALE_DOMAIN)
+        update_pos(pot)
+    else:
+        pot = extract_pot()
+        update_pos(pot)
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

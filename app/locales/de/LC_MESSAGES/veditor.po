@@ -1,0 +1,101 @@
+# German translations for VEditor.
+# Copyright (C) 2026 ORGANIZATION
+# This file is distributed under the same license as the VEditor project.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: VEditor VERSION\n"
+"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
+"POT-Creation-Date: 2026-12-02 03:13+0530\n"
+"PO-Revision-Date: 2026-12-02 03:35+0530\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: de\n"
+"Language-Team: de <LL@li.org>\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+#: app/ui/templates/base.html.jinja:26
+msgid "Toggle sidebar"
+msgstr "Seitenleiste umschalten"
+
+#: app/ui/templates/base.html.jinja:34
+msgid "VEditor home"
+msgstr "VEditor-Startseite"
+
+#: app/ui/templates/base.html.jinja:42
+msgid "Talks Dashboard"
+msgstr "Vortrags-Dashboard"
+
+#: app/ui/templates/base.html.jinja:57
+msgid "Language"
+msgstr "Sprache"
+
+#: app/ui/templates/base.html.jinja:67
+msgid "Admin"
+msgstr "Admin"
+
+#: app/ui/templates/base.html.jinja:68
+msgid "Organizer"
+msgstr "Organisator"
+
+#: app/ui/templates/base.html.jinja:69
+msgid "Speaker"
+msgstr "Vortragende"
+
+#: app/ui/templates/base.html.jinja:70
+msgid "User"
+msgstr "Benutzer"
+
+#: app/ui/templates/base.html.jinja:75
+msgid "User menu"
+msgstr "Benutzermenü"
+
+#: app/ui/templates/base.html.jinja:83
+msgid "Signed in as"
+msgstr "Angemeldet als"
+
+#: app/ui/templates/base.html.jinja:89
+#, python-format
+msgid "SSO (%(role)s)"
+msgstr "SSO (%(role)s)"
+
+#: app/ui/templates/base.html.jinja:102 app/ui/templates/base.html.jinja:145
+msgid "Light Mode"
+msgstr "Hellmodus"
+
+#: app/ui/templates/base.html.jinja:103 app/ui/templates/base.html.jinja:113
+#: app/ui/templates/base.html.jinja:146
+msgid "Dark Mode"
+msgstr "Dunkelmodus"
+
+#: app/ui/templates/base.html.jinja:104 app/ui/templates/base.html.jinja:147
+msgid "Switch to Light Mode"
+msgstr "Zum Hellmodus wechseln"
+
+#: app/ui/templates/base.html.jinja:105 app/ui/templates/base.html.jinja:148
+msgid "Switch to Dark Mode"
+msgstr "Zum Dunkelmodus wechseln"
+
+#: app/ui/templates/base.html.jinja:123
+msgid "Admin Console"
+msgstr "Admin-Konsole"
+
+#: app/ui/templates/base.html.jinja:133
+msgid "Log out"
+msgstr "Abmelden"
+
+#: app/ui/templates/base.html.jinja:139
+msgid "Log in"
+msgstr "Anmelden"
+
+#: app/ui/templates/base.html.jinja:140
+msgid "Sign up"
+msgstr "Registrieren"
+
+#: app/ui/templates/base.html.jinja:144
+msgid "Toggle Theme"
+msgstr "Design umschalten"

@@ -1,0 +1,286 @@
+from __future__ import annotations
+
+from pathlib import Path
+from unittest.mock import patch
+
+from babel.messages.catalog import Catalog
+from babel.messages.pofile import write_po
+from fastapi import FastAPI, Request, Response
+from fastapi.responses import FileResponse, PlainTextResponse
+from fastapi.testclient import TestClient
+
+from app import i18n
+from app.auth import CurrentUser
+from app.consts import AuthRole
+from app.main import app
+from app.ui import templating
+from scripts.i18n import LOCALES_DIR
+
+
+def _write_test_po(base_dir: Path, locale: str) -> None:
+    po_dir = base_dir / locale / 'LC_MESSAGES'
+    po_dir.mkdir(parents=True, exist_ok=True)
+    catalog = Catalog(locale=locale, domain=i18n.LOCALE_DOMAIN, charset='utf-8')
+    catalog.add(
+        'Sign In', 'Anmelden', locations=[('app/ui/templates/login.html.jinja', 1)]
+    )
+    catalog.add(
+        'Hello %(name)s', 'Hallo %(name)s', locations=[('app/routes/auth.py', 1)]
+    )
+    catalog.add(
+        ('%(num)d event', '%(num)d events'),
+        ('%(num)d Ereignis', '%(num)d Ereignisse'),
+        locations=[('app/ui/templates/events.html.jinja', 1)],
+    )
+    catalog.add(
+        'Events',
+        'Veranstaltungen',
+        context='nav',
+        locations=[('app/ui/templates/base.html.jinja', 1)],
+    )
+    catalog.add(
+        'Save',
+        'Speichern',
+        locations=[('app/ui/static/js/studio.js', 12)],
+    )
+    with (po_dir / f'{i18n.LOCALE_DOMAIN}.po').open('wb') as po_file:
+        write_po(po_file, catalog)
+
+
+def _clear_i18n_caches() -> None:
+    i18n.load_translations.cache_clear()
+    i18n.load_js_catalog_script.cache_clear()
+
+
+def test_parse_accept_language() -> None:
+    assert i18n.parse_accept_language(None) == 'en'
+    assert i18n.parse_accept_language('') == 'en'
+    assert i18n.parse_accept_language('fr, es;q=0.9') == 'en'
+    assert i18n.parse_accept_language('de-AT, en;q=0.8') == 'de'
+    assert i18n.parse_accept_language('en;q=0.5, de;q=0.9') == 'de'
+    assert i18n.parse_accept_language('de;q=0, en;q=0.5') == 'en'
+    assert i18n.parse_accept_language('*;q=0.8, de-CH;q=0.4') == 'de'
+    assert i18n.parse_accept_language('de;q=invalid, en;q=0.7') == 'en'
+
+
+def test_resolve_locale_precedence() -> None:
+    assert i18n.resolve_locale('de', 'en-US,en;q=0.9') == 'de'
+    assert i18n.resolve_locale('DE', 'en') == 'de'
+    assert i18n.resolve_locale('zz', 'de-DE,en;q=0.5') == 'de'
+    assert i18n.resolve_locale(None, None) == 'en'
+
+
+def test_in_memory_po_jinja_rendering_and_html_escaping(tmp_path: Path) -> None:
+    _write_test_po(tmp_path, 'de')
+    template = templating._env.from_string(
+        "{{ _('Sign In') }}|"
+        "{{ _('Hello %(name)s', name=user_name) }}|"
+        "{{ ngettext('%(num)d event', '%(num)d events', count) }}|"
+        "{{ pgettext('nav', 'Events') }}|"
+        '{% trans %}Sign In{% endtrans %}'
+    )
+
+    with patch.object(i18n, '_LOCALES_DIR', tmp_path):
+        _clear_i18n_caches()
+        try:
+            tokens = i18n.set_current_locale('de')
+            try:
+                rendered_de = template.render(user_name='<Ada>', count=2)
+            finally:
+                i18n.reset_current_locale(tokens)
+
+            assert rendered_de == (
+                'Anmelden|Hallo &lt;Ada&gt;|2 Ereignisse|Veranstaltungen|Anmelden'
+            )
+            assert i18n.get_current_locale() == 'en'
+            assert list(tmp_path.rglob('*.mo')) == []
+
+            rendered_en = template.render(user_name='<Ada>', count=1)
+            assert rendered_en == 'Sign In|Hello &lt;Ada&gt;|1 event|Events|Sign In'
+        finally:
+            _clear_i18n_caches()
+
+
+def test_locale_middleware_isolation_and_streaming(tmp_path: Path) -> None:
+    _write_test_po(tmp_path, 'de')
+    sample_file = tmp_path / 'sample.bin'
+    sample_file.write_bytes(b'veditor-media-bytes')
+
+    probe_app = FastAPI()
+    probe_app.add_middleware(i18n.LocaleMiddleware)
+
+    @probe_app.get('/probe')
+    def probe(request: Request) -> PlainTextResponse:
+        ctx = templating.i18n_context_processor(request)
+        return PlainTextResponse(f'{ctx["locale"]}:{i18n.gettext("Sign In")}')
+
+    @probe_app.get('/stream')
+    def stream_file() -> FileResponse:
+        return FileResponse(sample_file, media_type='application/octet-stream')
+
+    with patch.object(i18n, '_LOCALES_DIR', tmp_path):
+        _clear_i18n_caches()
+        try:
+            client = TestClient(probe_app)
+
+            res_de = client.get(
+                '/probe', headers={'Cookie': f'{i18n.LOCALE_COOKIE_NAME}=de'}
+            )
+            assert res_de.status_code == 200
+            assert res_de.text == 'de:Anmelden'
+
+            res_header = client.get('/probe', headers={'Accept-Language': 'de-DE'})
+            assert res_header.status_code == 200
+            assert res_header.text == 'de:Anmelden'
+
+            res_en = client.get('/probe', headers={'Accept-Language': 'en-US'})
+            assert res_en.status_code == 200
+            assert res_en.text == 'en:Sign In'
+
+            res_stream = client.get(
+                '/stream', headers={'Cookie': f'{i18n.LOCALE_COOKIE_NAME}=de'}
+            )
+            assert res_stream.status_code == 200
+            assert res_stream.content == b'veditor-media-bytes'
+
+            assert i18n.get_current_locale() == 'en'
+        finally:
+            _clear_i18n_caches()
+
+
+def test_set_locale_and_in_memory_js_catalog_endpoints(tmp_path: Path) -> None:
+    _write_test_po(tmp_path, 'de')
+    client = TestClient(app)
+
+    res_json = client.post('/i18n/locale', json={'locale': 'de'})
+    assert res_json.status_code == 200
+    assert res_json.json() == {'locale': 'de'}
+    assert 'veditor_lang=de' in res_json.headers.get('set-cookie', '')
+
+    res_form = client.post('/i18n/locale', data={'locale': 'en'})
+    assert res_form.status_code == 200
+    assert res_form.json() == {'locale': 'en'}
+    assert 'veditor_lang=en' in res_form.headers.get('set-cookie', '')
+
+    res_bad = client.post('/i18n/locale', json={'locale': 'xx'})
+    assert res_bad.status_code == 400
+
+    res_bad_json = client.post(
+        '/i18n/locale',
+        content=b'{bad-json',
+        headers={'Content-Type': 'application/json'},
+    )
+    assert res_bad_json.status_code == 400
+
+    res_bad_multipart = client.post(
+        '/i18n/locale',
+        content=b'not-a-multipart-body',
+        headers={'Content-Type': 'multipart/form-data; boundary=missing'},
+    )
+    assert res_bad_multipart.status_code == 400
+
+    with patch.object(i18n, '_LOCALES_DIR', tmp_path):
+        _clear_i18n_caches()
+        try:
+            res_en_js = client.get('/i18n/en.js')
+            assert res_en_js.status_code == 200
+            assert 'javascript' in res_en_js.headers['content-type']
+            assert res_en_js.text == 'window.VEDITOR_I18N = {};\n'
+
+            res_de_js = client.get('/i18n/de.js')
+            assert res_de_js.status_code == 200
+            assert 'javascript' in res_de_js.headers['content-type']
+            assert '"Save": "Speichern"' in res_de_js.text
+            assert 'Sign In' not in res_de_js.text
+        finally:
+            _clear_i18n_caches()
+
+    assert client.get('/i18n/xx.js').status_code == 404
+
+    res_404 = client.get(
+        '/nonexistent-i18n-page',
+        headers={'Accept': 'text/html', 'Accept-Language': 'de'},
+    )
+    assert res_404.status_code == 404
+    assert i18n.get_current_locale() == 'en'
+
+
+def test_build_js_entries_and_no_mo_files_on_disk() -> None:
+    catalog = Catalog(locale='de', domain=i18n.LOCALE_DOMAIN, charset='utf-8')
+    catalog.add('Server Only', 'Nur Server', locations=[('app/routes/auth.py', 10)])
+    catalog.add('Untranslated JS', '', locations=[('app/ui/static/js/studio.js', 5)])
+    catalog.add('Save', 'Speichern', locations=[('app/ui/static/js/studio.js', 12)])
+    catalog.add(
+        ('%(num)d cut', '%(num)d cuts'),
+        ('%(num)d Schnitt', '%(num)d Schnitte'),
+        locations=[('app/ui/static/js/studio.js', 20)],
+    )
+
+    assert i18n.build_js_entries(catalog) == {
+        'Save': 'Speichern',
+        '%(num)d cut': ['%(num)d Schnitt', '%(num)d Schnitte'],
+    }
+    assert list(LOCALES_DIR.rglob('*.mo')) == []
+    assert not Path('app/ui/static/i18n').exists()
+    assert (LOCALES_DIR / 'de' / 'LC_MESSAGES' / 'veditor.po').is_file()
+
+
+def test_base_topbar_renders_real_german_catalog() -> None:
+    probe_app = FastAPI()
+    probe_app.add_middleware(i18n.LocaleMiddleware)
+
+    @probe_app.get('/topbar-anon')
+    def topbar_anon(request: Request) -> Response:
+        return templating.templates.TemplateResponse(
+            request, 'base.html.jinja', {'user': None}
+        )
+
+    @probe_app.get('/topbar-admin')
+    def topbar_admin(request: Request) -> Response:
+        admin_user = CurrentUser(
+            user_id=1,
+            client_id=None,
+            email='admin@example.com',
+            display_name=None,
+            role=AuthRole.ADMIN,
+            source='cookie',
+            event_ids=[],
+        )
+        request.state.user = admin_user
+        return templating.templates.TemplateResponse(request, 'base.html.jinja', {})
+
+    _clear_i18n_caches()
+    client = TestClient(probe_app)
+
+    anon_de = client.get(
+        '/topbar-anon', headers={'Cookie': f'{i18n.LOCALE_COOKIE_NAME}=de'}
+    )
+    assert anon_de.status_code == 200
+    assert '<html lang="de"' in anon_de.text
+    assert 'id="locale-select"' in anon_de.text
+    assert 'aria-label="Sprache"' in anon_de.text
+    assert '<option value="de" selected>Deutsch</option>' in anon_de.text
+    assert 'Vortrags-Dashboard' in anon_de.text
+    assert 'Anmelden' in anon_de.text
+    assert 'Registrieren' in anon_de.text
+    assert 'Design umschalten' in anon_de.text
+
+    admin_de = client.get(
+        '/topbar-admin', headers={'Cookie': f'{i18n.LOCALE_COOKIE_NAME}=de'}
+    )
+    assert admin_de.status_code == 200
+    assert 'Angemeldet als' in admin_de.text
+    assert 'Dunkelmodus' in admin_de.text
+    assert 'data-label-light="Hellmodus"' in admin_de.text
+    assert 'data-title-light="Zum Hellmodus wechseln"' in admin_de.text
+    assert 'Admin-Konsole' in admin_de.text
+    assert 'Abmelden' in admin_de.text
+
+    anon_en = client.get('/topbar-anon', headers={'Accept-Language': 'en'})
+    assert anon_en.status_code == 200
+    assert '<html lang="en"' in anon_en.text
+    assert 'aria-label="Language"' in anon_en.text
+    assert '<option value="en" selected>English</option>' in anon_en.text
+    assert 'Talks Dashboard' in anon_en.text
+    assert 'Log in' in anon_en.text
+    assert 'Sign up' in anon_en.text

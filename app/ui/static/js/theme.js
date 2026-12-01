@@ -28,7 +28,9 @@ window.VEditorConfig = window.VEditorConfig || {
     localStorage.setItem('veditor_theme', theme);
     const btn = document.getElementById('theme-toggle-btn');
     if (btn) {
-      btn.title = theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode';
+      btn.title = theme === 'dark'
+        ? (btn.dataset.titleLight || 'Switch to Light Mode')
+        : (btn.dataset.titleDark || 'Switch to Dark Mode');
       const sunIcon = document.getElementById('theme-icon-sun');
       const moonIcon = document.getElementById('theme-icon-moon');
       if (sunIcon && moonIcon) {
@@ -38,7 +40,9 @@ window.VEditorConfig = window.VEditorConfig || {
     }
     const label = document.getElementById('theme-toggle-label');
     if (label) {
-      label.textContent = theme === 'dark' ? 'Light Mode' : 'Dark Mode';
+      label.textContent = theme === 'dark'
+        ? (btn?.dataset.labelLight || 'Light Mode')
+        : (btn?.dataset.labelDark || 'Dark Mode');
     }
   }
 
@@ -62,6 +66,30 @@ window.VEditorConfig = window.VEditorConfig || {
     const themeBtn = document.getElementById('theme-toggle-btn');
     if (themeBtn) {
       themeBtn.addEventListener('click', window.toggleTheme);
+    }
+
+    const localeSelect = document.getElementById('locale-select');
+    if (localeSelect) {
+      localeSelect.addEventListener('change', async () => {
+        const nextLocale = localeSelect.value;
+        localeSelect.disabled = true;
+        try {
+          const resp = await fetch('/i18n/locale', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'same-origin',
+            body: JSON.stringify({ locale: nextLocale }),
+          });
+          if (resp.ok) {
+            window.location.reload();
+            return;
+          }
+        } catch (_) {
+          // Restore active document language below if request fails
+        }
+        localeSelect.value = document.documentElement.lang || 'en';
+        localeSelect.disabled = false;
+      });
     }
 
     // ── User Dropdown Menu (native <details> dismiss & a11y sync) ────

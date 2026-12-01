@@ -1,0 +1,100 @@
+# Translations template for VEditor.
+# Copyright (C) 2026 ORGANIZATION
+# This file is distributed under the same license as the VEditor project.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: VEditor VERSION\n"
+"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
+"POT-Creation-Date: 2026-12-02 04:00+0530\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+#: app/ui/templates/base.html.jinja:26
+msgid "Toggle sidebar"
+msgstr ""
+
+#: app/ui/templates/base.html.jinja:34
+msgid "VEditor home"
+msgstr ""
+
+#: app/ui/templates/base.html.jinja:42
+msgid "Talks Dashboard"
+msgstr ""
+
+#: app/ui/templates/base.html.jinja:57
+msgid "Language"
+msgstr ""
+
+#: app/ui/templates/base.html.jinja:67
+msgid "Admin"
+msgstr ""
+
+#: app/ui/templates/base.html.jinja:68
+msgid "Organizer"
+msgstr ""
+
+#: app/ui/templates/base.html.jinja:69
+msgid "Speaker"
+msgstr ""
+
+#: app/ui/templates/base.html.jinja:70
+msgid "User"
+msgstr ""
+
+#: app/ui/templates/base.html.jinja:75
+msgid "User menu"
+msgstr ""
+
+#: app/ui/templates/base.html.jinja:83
+msgid "Signed in as"
+msgstr ""
+
+#: app/ui/templates/base.html.jinja:89
+#, python-format
+msgid "SSO (%(role)s)"
+msgstr ""
+
+#: app/ui/templates/base.html.jinja:102 app/ui/templates/base.html.jinja:145
+msgid "Light Mode"
+msgstr ""
+
+#: app/ui/templates/base.html.jinja:103 app/ui/templates/base.html.jinja:113
+#: app/ui/templates/base.html.jinja:146
+msgid "Dark Mode"
+msgstr ""
+
+#: app/ui/templates/base.html.jinja:104 app/ui/templates/base.html.jinja:147
+msgid "Switch to Light Mode"
+msgstr ""
+
+#: app/ui/templates/base.html.jinja:105 app/ui/templates/base.html.jinja:148
+msgid "Switch to Dark Mode"
+msgstr ""
+
+#: app/ui/templates/base.html.jinja:123
+msgid "Admin Console"
+msgstr ""
+
+#: app/ui/templates/base.html.jinja:133
+msgid "Log out"
+msgstr ""
+
+#: app/ui/templates/base.html.jinja:139
+msgid "Log in"
+msgstr ""
+
+#: app/ui/templates/base.html.jinja:140
+msgid "Sign up"
+msgstr ""
+
+#: app/ui/templates/base.html.jinja:144
+msgid "Toggle Theme"
+msgstr ""

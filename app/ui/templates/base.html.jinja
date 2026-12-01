@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="{{ locale }}" data-theme="light">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -23,7 +23,7 @@
   <header class="topbar" id="app-topbar">
     <div class="topbar-left">
       {% if self.sidebar() | trim %}
-      <button type="button" class="btn btn-ghost btn-sm sidebar-toggle-btn" id="sidebar-toggle-btn" title="Toggle sidebar" aria-label="Toggle sidebar" aria-expanded="true" aria-controls="app-sidebar">
+      <button type="button" class="btn btn-ghost btn-sm sidebar-toggle-btn" id="sidebar-toggle-btn" title="{{ _('Toggle sidebar') }}" aria-label="{{ _('Toggle sidebar') }}" aria-expanded="true" aria-controls="app-sidebar">
         <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
           <line x1="3" y1="12" x2="21" y2="12"/>
           <line x1="3" y1="6" x2="21" y2="6"/>
@@ -31,7 +31,7 @@
         </svg>
       </button>
       {% endif %}
-      <a href="/studio" class="topbar-brand" id="topbar-brand-link" aria-label="VEditor home">
+      <a href="/studio" class="topbar-brand" id="topbar-brand-link" aria-label="{{ _('VEditor home') }}">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <polygon points="5 3 19 12 5 21 5 3"/>
         </svg>
@@ -39,7 +39,7 @@
       </a>
       <div class="breadcrumb">
         {% block breadcrumb %}
-          <span class="current">Talks Dashboard</span>
+          <span class="current">{{ _('Talks Dashboard') }}</span>
         {% endblock %}
       </div>
     </div>
@@ -48,11 +48,31 @@
       {% block topbar_actions %}{% endblock %}
 
       <div class="topbar-control-group">
+        <div class="lang-switcher">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"/>
+            <line x1="2" y1="12" x2="22" y2="12"/>
+            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+          </svg>
+          <select id="locale-select" aria-label="{{ _('Language') }}" title="{{ _('Language') }}">
+            {% for code, label in supported_locales.items() %}
+            <option value="{{ code }}"{% if code == locale %} selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
         <!-- Dynamic Authentication State -->
         {% if user %}
-          <span class="badge badge-role badge-{{ user.role | lower }}">{{ user.role | capitalize }}</span>
+          {% set role_labels = {
+            'admin': _('Admin'),
+            'organizer': _('Organizer'),
+            'speaker': _('Speaker'),
+            'user': _('User'),
+          } %}
+          {% set role_label = role_labels.get(user.role | lower, user.role | capitalize) %}
+          <span class="badge badge-role badge-{{ user.role | lower }}">{{ role_label }}</span>
           <details class="user-menu-wrapper" id="user-menu-wrapper">
-            <summary class="user-bubble-btn" id="user-menu-btn" title="User menu" aria-label="User menu" aria-expanded="false" aria-controls="user-dropdown-menu">
+            <summary class="user-bubble-btn" id="user-menu-btn" title="{{ _('User menu') }}" aria-label="{{ _('User menu') }}" aria-expanded="false" aria-controls="user-dropdown-menu">
               <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
                 <circle cx="12" cy="7" r="4"/>
@@ -60,29 +80,37 @@
             </summary>
             <div class="user-dropdown" id="user-dropdown-menu">
               <div class="user-dropdown-header">
-                <span class="user-dropdown-label">Signed in as</span>
+                <span class="user-dropdown-label">{{ _('Signed in as') }}</span>
                 {% if user.email %}
                   <span class="user-email" title="{{ user.email }}">{{ user.email }}</span>
                 {% elif user.display_name %}
                   <span class="user-email" title="{{ user.display_name }}">{{ user.display_name }}</span>
                 {% elif user.is_sso %}
-                  <span class="user-email">SSO ({{ user.role | capitalize }})</span>
+                  <span class="user-email">{{ _('SSO (%(role)s)', role=role_label) }}</span>
                 {% else %}
-                  <span class="user-email">{{ user.role | capitalize }}</span>
+                  <span class="user-email">{{ role_label }}</span>
                 {% endif %}
                 {% if user.role and (user.email or user.display_name) %}
-                  <span class="badge badge-role badge-{{ user.role | lower }} user-dropdown-role">{{ user.role | capitalize }}</span>
+                  <span class="badge badge-role badge-{{ user.role | lower }} user-dropdown-role">{{ role_label }}</span>
                 {% endif %}
               </div>
               <div class="user-dropdown-divider"></div>
-              <button type="button" class="user-dropdown-item" id="theme-toggle-btn">
+              <button
+                type="button"
+                class="user-dropdown-item"
+                id="theme-toggle-btn"
+                data-label-light="{{ _('Light Mode') }}"
+                data-label-dark="{{ _('Dark Mode') }}"
+                data-title-light="{{ _('Switch to Light Mode') }}"
+                data-title-dark="{{ _('Switch to Dark Mode') }}"
+              >
                 <svg id="theme-icon-sun" class="theme-icon-hidden" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                   <circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
                 </svg>
                 <svg id="theme-icon-moon" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                   <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
                 </svg>
-                <span id="theme-toggle-label">Dark Mode</span>
+                <span id="theme-toggle-label">{{ _('Dark Mode') }}</span>
               </button>
               <div class="user-dropdown-divider"></div>
               {% if user.role == 'admin' %}
@@ -92,7 +120,7 @@
                   <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
                   <line x1="12" y1="22.08" x2="12" y2="12"></line>
                 </svg>
-                <span>Admin Console</span>
+                <span>{{ _('Admin Console') }}</span>
               </a>
               {% endif %}
               <form method="post" action="/logout" class="logout-form">
@@ -102,15 +130,23 @@
                     <polyline points="16 17 21 12 16 7"/>
                     <line x1="21" y1="12" x2="9" y2="12"/>
                   </svg>
-                  <span>Log out</span>
+                  <span>{{ _('Log out') }}</span>
                 </button>
               </form>
             </div>
           </details>
         {% else %}
-          <a href="/login" class="btn btn-ghost btn-sm" id="login-link">Log in</a>
-          <a href="/signup" class="btn btn-primary btn-sm" id="signup-link">Sign up</a>
-          <button class="btn btn-ghost btn-sm" id="theme-toggle-btn" title="Toggle Theme">
+          <a href="/login" class="btn btn-ghost btn-sm" id="login-link">{{ _('Log in') }}</a>
+          <a href="/signup" class="btn btn-primary btn-sm" id="signup-link">{{ _('Sign up') }}</a>
+          <button
+            class="btn btn-ghost btn-sm"
+            id="theme-toggle-btn"
+            title="{{ _('Toggle Theme') }}"
+            data-label-light="{{ _('Light Mode') }}"
+            data-label-dark="{{ _('Dark Mode') }}"
+            data-title-light="{{ _('Switch to Light Mode') }}"
+            data-title-dark="{{ _('Switch to Dark Mode') }}"
+          >
             <svg id="theme-icon-sun" class="theme-icon-hidden" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
             </svg>

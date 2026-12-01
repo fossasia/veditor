@@ -1,22 +1,33 @@
 from collections.abc import MutableMapping
+from http import HTTPStatus
+from json import JSONDecodeError
 from pathlib import Path
 from typing import Annotated
 
-from fastapi import Depends, FastAPI, Request, Response
+from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 from starlette.datastructures import MutableHeaders
 from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.formparsers import MultiPartException
 
+from .config import settings
 from .db import get_db
+from .i18n import (
+    LOCALE_COOKIE_NAME,
+    SUPPORTED_LOCALES,
+    LocaleMiddleware,
+    load_js_catalog_script,
+)
 from .queue import redis_conn
 from .routes import admin, auth, client, events, jobs, ops, reviews, studio, talks
 from .ui.templating import templates
 
 
 app = FastAPI(title='VEditor API')
+app.add_middleware(LocaleMiddleware)
 
 
 def _get_effective_q(
@@ -134,6 +145,70 @@ def root(request: Request) -> RedirectResponse:
 @app.get('/favicon.ico', include_in_schema=False)
 def favicon() -> Response:
     return Response(status_code=204)
+
+
+@app.get('/i18n/{locale}.js', include_in_schema=False)
+def get_i18n_script(locale: str) -> Response:
+    normalized = locale.strip().replace('_', '-').lower()
+    if normalized not in SUPPORTED_LOCALES:
+        raise HTTPException(
+            status_code=HTTPStatus.NOT_FOUND,
+            detail='Locale not found',
+        )
+    return Response(
+        content=load_js_catalog_script(normalized),
+        media_type='application/javascript; charset=utf-8',
+        headers={'Cache-Control': 'no-cache'},
+    )
+
+
+@app.post('/i18n/locale', include_in_schema=False)
+async def set_locale(request: Request) -> JSONResponse:
+    content_type = request.headers.get('content-type', '').lower()
+    raw_locale: object = None
+    if 'application/json' in content_type:
+        try:
+            payload = await request.json()
+        except JSONDecodeError, ValueError:
+            raise HTTPException(
+                status_code=HTTPStatus.BAD_REQUEST,
+                detail='Invalid JSON payload',
+            ) from None
+        if isinstance(payload, dict):
+            raw_locale = payload.get('locale')
+    else:
+        try:
+            form = await request.form()
+        except MultiPartException, ValueError, RuntimeError:
+            raise HTTPException(
+                status_code=HTTPStatus.BAD_REQUEST,
+                detail='Invalid form payload',
+            ) from None
+        raw_locale = form.get('locale')
+
+    locale = (
+        raw_locale.strip().replace('_', '-').lower()
+        if isinstance(raw_locale, str)
+        else ''
+    )
+    if locale not in SUPPORTED_LOCALES:
+        raise HTTPException(
+            status_code=HTTPStatus.BAD_REQUEST,
+            detail='Unsupported locale',
+        )
+
+    is_secure = (request.url.scheme == 'https') or settings.is_production
+    response = JSONResponse({'locale': locale})
+    response.set_cookie(
+        key=LOCALE_COOKIE_NAME,
+        value=locale,
+        max_age=365 * 24 * 3600,
+        httponly=True,
+        samesite='lax',
+        secure=is_secure,
+        path='/',
+    )
+    return response
 
 
 @app.get('/health')
