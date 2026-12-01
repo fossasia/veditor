@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: VEditor VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-02 04:32+0530\n"
+"POT-Creation-Date: 2026-12-02 05:13+0530\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,84 +17,476 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.19.0\n"
 
-#: app/ui/templates/base.html.jinja:28
+#: app/routes/auth.py:136
+msgid ""
+"Your password has been reset successfully. Please sign in with your new "
+"password."
+msgstr ""
+
+#: app/routes/auth.py:159 app/routes/auth.py:176
+msgid "Invalid email or password."
+msgstr ""
+
+#: app/routes/auth.py:189
+msgid "Please verify your email address before signing in."
+msgstr ""
+
+#: app/routes/auth.py:253 app/routes/auth.py:684 app/routes/auth.py:910
+msgid "Please enter a valid email address."
+msgstr ""
+
+#: app/routes/auth.py:265 app/routes/auth.py:1103 app/ui/static/js/auth.js:10
+#: app/ui/static/js/auth.js:50
+msgid "Password must be at least 8 characters long."
+msgstr ""
+
+#: app/routes/auth.py:277 app/routes/auth.py:1115 app/ui/static/js/auth.js:19
+#: app/ui/static/js/auth.js:59
+msgid "Password must not exceed 256 characters."
+msgstr ""
+
+#: app/routes/auth.py:288 app/routes/auth.py:1127 app/ui/static/js/auth.js:28
+#: app/ui/static/js/auth.js:68
+msgid "Passwords do not match."
+msgstr ""
+
+#: app/routes/auth.py:298 app/routes/auth.py:328
+msgid "An account with this email already exists."
+msgstr ""
+
+#: app/routes/auth.py:479
+msgid ""
+"We were unable to deliver the verification email automatically. Please "
+"click Resend Verification Email below to try again."
+msgstr ""
+
+#: app/routes/auth.py:510 app/routes/auth.py:576
+msgid "Verification link is missing or invalid."
+msgstr ""
+
+#: app/routes/auth.py:520 app/routes/auth.py:586
+msgid "Verification link is invalid or has expired."
+msgstr ""
+
+#: app/routes/auth.py:535 app/routes/auth.py:601
+msgid "User account not found, deactivated, or email has changed."
+msgstr ""
+
+#: app/routes/auth.py:546 app/routes/auth.py:625
+msgid "This email address has already been verified. Please sign in."
+msgstr ""
+
+#: app/routes/auth.py:704
+#, python-format
+msgid "Please wait %(num)d second before requesting another verification email."
+msgid_plural "Please wait %(num)d seconds before requesting another verification email."
+msgstr[0] ""
+msgstr[1] ""
+
+#: app/routes/auth.py:721 app/routes/auth.py:944
+msgid "The service is temporarily unavailable. Please try again later."
+msgstr ""
+
+#: app/routes/auth.py:764
+msgid ""
+"If an unverified account exists with that email address, a new "
+"verification link has been sent."
+msgstr ""
+
+#: app/routes/auth.py:928
+#, python-format
+msgid "Please wait %(num)d second before requesting another password reset."
+msgid_plural "Please wait %(num)d seconds before requesting another password reset."
+msgstr[0] ""
+msgstr[1] ""
+
+#: app/routes/auth.py:976
+msgid ""
+"If an account exists with that email address, a password reset link has "
+"been sent. Please check your inbox."
+msgstr ""
+
+#: app/routes/auth.py:996 app/routes/auth.py:1060
+msgid "Password reset link is missing or invalid."
+msgstr ""
+
+#: app/routes/auth.py:1008 app/routes/auth.py:1072
+msgid "Password reset link is invalid or has expired."
+msgstr ""
+
+#: app/routes/auth.py:1028 app/routes/auth.py:1092 app/routes/auth.py:1162
+msgid "Password reset link is invalid, expired, or has already been used."
+msgstr ""
+
+#: app/ui/templates/base.html.jinja:29
 msgid "Toggle sidebar"
 msgstr ""
 
-#: app/ui/templates/base.html.jinja:36
+#: app/ui/templates/base.html.jinja:37
 msgid "VEditor home"
 msgstr ""
 
-#: app/ui/templates/base.html.jinja:44
+#: app/ui/templates/base.html.jinja:45
 msgid "Talks Dashboard"
 msgstr ""
 
-#: app/ui/templates/base.html.jinja:59
+#: app/ui/templates/base.html.jinja:60
 msgid "Language"
 msgstr ""
 
-#: app/ui/templates/base.html.jinja:69
+#: app/ui/templates/base.html.jinja:70
 msgid "Admin"
 msgstr ""
 
-#: app/ui/templates/base.html.jinja:70
+#: app/ui/templates/base.html.jinja:71
 msgid "Organizer"
 msgstr ""
 
-#: app/ui/templates/base.html.jinja:71
+#: app/ui/templates/base.html.jinja:72
 msgid "Speaker"
 msgstr ""
 
-#: app/ui/templates/base.html.jinja:72
+#: app/ui/templates/base.html.jinja:73
 msgid "User"
 msgstr ""
 
-#: app/ui/templates/base.html.jinja:77
+#: app/ui/templates/base.html.jinja:78
 msgid "User menu"
 msgstr ""
 
-#: app/ui/templates/base.html.jinja:85
+#: app/ui/templates/base.html.jinja:86
 msgid "Signed in as"
 msgstr ""
 
-#: app/ui/templates/base.html.jinja:91
+#: app/ui/templates/base.html.jinja:92
 #, python-format
 msgid "SSO (%(role)s)"
 msgstr ""
 
-#: app/ui/templates/base.html.jinja:104 app/ui/templates/base.html.jinja:147
+#: app/ui/templates/base.html.jinja:105 app/ui/templates/base.html.jinja:148
 msgid "Light Mode"
 msgstr ""
 
-#: app/ui/templates/base.html.jinja:105 app/ui/templates/base.html.jinja:115
-#: app/ui/templates/base.html.jinja:148
+#: app/ui/templates/base.html.jinja:106 app/ui/templates/base.html.jinja:116
+#: app/ui/templates/base.html.jinja:149
 msgid "Dark Mode"
 msgstr ""
 
-#: app/ui/templates/base.html.jinja:106 app/ui/templates/base.html.jinja:149
+#: app/ui/templates/base.html.jinja:107 app/ui/templates/base.html.jinja:150
 msgid "Switch to Light Mode"
 msgstr ""
 
-#: app/ui/templates/base.html.jinja:107 app/ui/templates/base.html.jinja:150
+#: app/ui/templates/base.html.jinja:108 app/ui/templates/base.html.jinja:151
 msgid "Switch to Dark Mode"
 msgstr ""
 
-#: app/ui/templates/base.html.jinja:125
+#: app/ui/templates/base.html.jinja:126
 msgid "Admin Console"
 msgstr ""
 
-#: app/ui/templates/base.html.jinja:135
+#: app/ui/templates/base.html.jinja:136
 msgid "Log out"
 msgstr ""
 
-#: app/ui/templates/base.html.jinja:141
+#: app/ui/templates/base.html.jinja:142
 msgid "Log in"
 msgstr ""
 
-#: app/ui/templates/base.html.jinja:142
+#: app/ui/templates/base.html.jinja:143 app/ui/templates/login.html.jinja:59
+#: app/ui/templates/verify_email_error.html.jinja:37
+#: app/ui/templates/verify_email_resend.html.jinja:52
 msgid "Sign up"
 msgstr ""
 
-#: app/ui/templates/base.html.jinja:146
+#: app/ui/templates/base.html.jinja:147
 msgid "Toggle Theme"
+msgstr ""
+
+#: app/ui/templates/forgot_password.html.jinja:3
+#: app/ui/templates/forgot_password.html.jinja:8
+msgid "Forgot Password"
+msgstr ""
+
+#: app/ui/templates/forgot_password.html.jinja:6
+#: app/ui/templates/login.html.jinja:3 app/ui/templates/login.html.jinja:6
+#: app/ui/templates/login.html.jinja:19 app/ui/templates/login.html.jinja:55
+#: app/ui/templates/reset_password.html.jinja:6
+#: app/ui/templates/reset_password_error.html.jinja:6
+msgid "Sign In"
+msgstr ""
+
+#: app/ui/templates/forgot_password.html.jinja:21
+msgid "Reset Password"
+msgstr ""
+
+#: app/ui/templates/forgot_password.html.jinja:22
+msgid "Enter your email address to receive password reset instructions"
+msgstr ""
+
+#: app/ui/templates/forgot_password.html.jinja:35
+msgid ""
+"Check your spam or junk folder if you don't receive an email within a few"
+" minutes."
+msgstr ""
+
+#: app/ui/templates/forgot_password.html.jinja:38
+msgid "Return to Sign In"
+msgstr ""
+
+#: app/ui/templates/forgot_password.html.jinja:43
+#: app/ui/templates/login.html.jinja:43 app/ui/templates/signup.html.jinja:34
+msgid "Email"
+msgstr ""
+
+#: app/ui/templates/forgot_password.html.jinja:47
+msgid "Send Reset Link"
+msgstr ""
+
+#: app/ui/templates/forgot_password.html.jinja:51
+#: app/ui/templates/reset_password_error.html.jinja:39
+msgid "Remember your password?"
+msgstr ""
+
+#: app/ui/templates/forgot_password.html.jinja:51
+#: app/ui/templates/reset_password_error.html.jinja:39
+#: app/ui/templates/signup.html.jinja:52
+msgid "Sign in"
+msgstr ""
+
+#: app/ui/templates/login.html.jinja:20
+msgid "Sign in to your VEditor console account"
+msgstr ""
+
+#: app/ui/templates/login.html.jinja:34
+msgid "Resend verification email"
+msgstr ""
+
+#: app/ui/templates/login.html.jinja:49 app/ui/templates/signup.html.jinja:39
+msgid "Password"
+msgstr ""
+
+#: app/ui/templates/login.html.jinja:50
+msgid "Forgot password?"
+msgstr ""
+
+#: app/ui/templates/login.html.jinja:52
+msgid "Enter password"
+msgstr ""
+
+#: app/ui/templates/login.html.jinja:59
+msgid "Don't have an account?"
+msgstr ""
+
+#: app/ui/templates/reset_password.html.jinja:3
+#: app/ui/templates/reset_password.html.jinja:8
+#: app/ui/templates/reset_password.html.jinja:25
+msgid "Set New Password"
+msgstr ""
+
+#: app/ui/templates/reset_password.html.jinja:26
+#, python-format
+msgid "Enter a new secure password for %(email)s"
+msgstr ""
+
+#: app/ui/templates/reset_password.html.jinja:41
+msgid "New Password"
+msgstr ""
+
+#: app/ui/templates/reset_password.html.jinja:42
+#: app/ui/templates/signup.html.jinja:40
+msgid "At least 8 characters"
+msgstr ""
+
+#: app/ui/templates/reset_password.html.jinja:46
+msgid "Confirm New Password"
+msgstr ""
+
+#: app/ui/templates/reset_password.html.jinja:47
+msgid "Repeat your new password"
+msgstr ""
+
+#: app/ui/templates/reset_password.html.jinja:50
+msgid "Update Password"
+msgstr ""
+
+#: app/ui/templates/reset_password.html.jinja:54
+#: app/ui/templates/reset_password_error.html.jinja:35
+#: app/ui/templates/verify_email_confirm.html.jinja:40
+#: app/ui/templates/verify_email_error.html.jinja:33
+#: app/ui/templates/verify_email_pending.html.jinja:47
+#: app/ui/templates/verify_email_resend.html.jinja:48
+msgid "Back to Sign In"
+msgstr ""
+
+#: app/ui/templates/reset_password_error.html.jinja:3
+msgid "Password Reset Failed - VEditor"
+msgstr ""
+
+#: app/ui/templates/reset_password_error.html.jinja:8
+msgid "Reset Failed"
+msgstr ""
+
+#: app/ui/templates/reset_password_error.html.jinja:21
+msgid "Password Reset Failed"
+msgstr ""
+
+#: app/ui/templates/reset_password_error.html.jinja:22
+msgid "We could not reset your password"
+msgstr ""
+
+#: app/ui/templates/reset_password_error.html.jinja:26
+msgid "The password reset link is invalid, expired, or has already been used."
+msgstr ""
+
+#: app/ui/templates/reset_password_error.html.jinja:30
+#, python-format
+msgid ""
+"Password reset links are valid for %(count)s hour and can only be used "
+"once. You can request a fresh link to recover your account."
+msgid_plural ""
+"Password reset links are valid for %(count)s hours and can only be used "
+"once. You can request a fresh link to recover your account."
+msgstr[0] ""
+msgstr[1] ""
+
+#: app/ui/templates/reset_password_error.html.jinja:34
+#: app/ui/templates/verify_email_error.html.jinja:32
+msgid "Request New Link"
+msgstr ""
+
+#: app/ui/templates/signup.html.jinja:3 app/ui/templates/signup.html.jinja:6
+#: app/ui/templates/signup.html.jinja:19 app/ui/templates/signup.html.jinja:48
+msgid "Create Account"
+msgstr ""
+
+#: app/ui/templates/signup.html.jinja:20
+msgid "Create a new VEditor console account"
+msgstr ""
+
+#: app/ui/templates/signup.html.jinja:44
+msgid "Confirm Password"
+msgstr ""
+
+#: app/ui/templates/signup.html.jinja:45
+msgid "Repeat password"
+msgstr ""
+
+#: app/ui/templates/signup.html.jinja:52
+msgid "Already have an account?"
+msgstr ""
+
+#: app/ui/templates/verify_email_confirm.html.jinja:3
+msgid "Confirm Email Verification - VEditor"
+msgstr ""
+
+#: app/ui/templates/verify_email_confirm.html.jinja:6
+#: app/ui/templates/verify_email_pending.html.jinja:6
+msgid "Verify Email"
+msgstr ""
+
+#: app/ui/templates/verify_email_confirm.html.jinja:25
+msgid "Confirm Verification"
+msgstr ""
+
+#: app/ui/templates/verify_email_confirm.html.jinja:26
+msgid "Confirm your email address to activate your account"
+msgstr ""
+
+#: app/ui/templates/verify_email_confirm.html.jinja:30
+msgid "You are confirming email verification for:"
+msgstr ""
+
+#: app/ui/templates/verify_email_confirm.html.jinja:32
+msgid "Click the button below to complete verification and sign in."
+msgstr ""
+
+#: app/ui/templates/verify_email_confirm.html.jinja:39
+msgid "Verify & Sign In"
+msgstr ""
+
+#: app/ui/templates/verify_email_confirm.html.jinja:45
+msgid "Need help? Contact your administrator."
+msgstr ""
+
+#: app/ui/templates/verify_email_error.html.jinja:3
+msgid "Verification Failed - VEditor"
+msgstr ""
+
+#: app/ui/templates/verify_email_error.html.jinja:6
+#: app/ui/templates/verify_email_error.html.jinja:19
+msgid "Verification Failed"
+msgstr ""
+
+#: app/ui/templates/verify_email_error.html.jinja:20
+msgid "We could not verify your email address"
+msgstr ""
+
+#: app/ui/templates/verify_email_error.html.jinja:24
+msgid "The verification link is invalid, expired, or has already been used."
+msgstr ""
+
+#: app/ui/templates/verify_email_error.html.jinja:28
+msgid ""
+"Verification links are valid for 24 hours. You can request a fresh "
+"verification link to activate your account."
+msgstr ""
+
+#: app/ui/templates/verify_email_error.html.jinja:37
+#: app/ui/templates/verify_email_resend.html.jinja:52
+msgid "Need an account?"
+msgstr ""
+
+#: app/ui/templates/verify_email_pending.html.jinja:3
+msgid "Verify Email - VEditor"
+msgstr ""
+
+#: app/ui/templates/verify_email_pending.html.jinja:25
+msgid "Verify your email"
+msgstr ""
+
+#: app/ui/templates/verify_email_pending.html.jinja:26
+msgid "We sent a verification link to your inbox"
+msgstr ""
+
+#: app/ui/templates/verify_email_pending.html.jinja:37
+msgid "A verification email has been sent to:"
+msgstr ""
+
+#: app/ui/templates/verify_email_pending.html.jinja:40
+msgid "A verification email has been sent to your email address."
+msgstr ""
+
+#: app/ui/templates/verify_email_pending.html.jinja:42
+msgid ""
+"Click the link in the email to activate your account and start using "
+"VEditor."
+msgstr ""
+
+#: app/ui/templates/verify_email_pending.html.jinja:46
+msgid "Resend Verification Email"
+msgstr ""
+
+#: app/ui/templates/verify_email_pending.html.jinja:51
+msgid "Need help? Check your spam folder or contact your administrator."
+msgstr ""
+
+#: app/ui/templates/verify_email_resend.html.jinja:3
+msgid "Resend Verification Email - VEditor"
+msgstr ""
+
+#: app/ui/templates/verify_email_resend.html.jinja:6
+#: app/ui/templates/verify_email_resend.html.jinja:19
+msgid "Resend Verification"
+msgstr ""
+
+#: app/ui/templates/verify_email_resend.html.jinja:20
+msgid "Enter your email to receive a new activation link"
+msgstr ""
+
+#: app/ui/templates/verify_email_resend.html.jinja:40
+msgid "Email Address"
+msgstr ""
+
+#: app/ui/templates/verify_email_resend.html.jinja:44
+msgid "Send Verification Link"
 msgstr ""
