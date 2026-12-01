@@ -60,7 +60,12 @@ def test_parse_accept_language() -> None:
     assert i18n.parse_accept_language('en;q=0.5, de;q=0.9') == 'de'
     assert i18n.parse_accept_language('de;q=0, en;q=0.5') == 'en'
     assert i18n.parse_accept_language('*;q=0.8, de-CH;q=0.4') == 'de'
+    assert i18n.parse_accept_language('en;q=0, *;q=0.5') == 'de'
+    assert i18n.parse_accept_language('*;q=0') == 'en'
     assert i18n.parse_accept_language('de;q=invalid, en;q=0.7') == 'en'
+    assert i18n.parse_accept_language('de;q=nan, en;q=0.7') == 'en'
+    assert i18n.parse_accept_language('de;q=inf, en;q=0.5') == 'en'
+    assert i18n.parse_accept_language('de;q=1.5, en;q=0.5') == 'en'
 
 
 def test_resolve_locale_precedence() -> None:
@@ -179,6 +184,13 @@ def test_set_locale_and_in_memory_js_catalog_endpoints(tmp_path: Path) -> None:
     )
     assert res_bad_multipart.status_code == 400
 
+    res_too_large = client.post(
+        '/i18n/locale',
+        content=b'{"locale":"' + b'a' * 2048 + b'"}',
+        headers={'Content-Type': 'application/json'},
+    )
+    assert res_too_large.status_code == 413
+
     with patch.object(i18n, '_LOCALES_DIR', tmp_path):
         _clear_i18n_caches()
         try:
@@ -197,11 +209,19 @@ def test_set_locale_and_in_memory_js_catalog_endpoints(tmp_path: Path) -> None:
 
     assert client.get('/i18n/xx.js').status_code == 404
 
+    res_helper = client.get('/static/js/i18n.js')
+    assert res_helper.status_code == 200
+    assert 'window.t =' in res_helper.text
+
     res_404 = client.get(
         '/nonexistent-i18n-page',
         headers={'Accept': 'text/html', 'Accept-Language': 'de'},
     )
     assert res_404.status_code == 404
+    vary_tokens = {
+        v.strip().lower() for v in res_404.headers.get('vary', '').split(',')
+    }
+    assert {'accept', 'cookie', 'accept-language'}.issubset(vary_tokens)
     assert i18n.get_current_locale() == 'en'
 
 
@@ -209,6 +229,12 @@ def test_build_js_entries_and_no_mo_files_on_disk() -> None:
     catalog = Catalog(locale='de', domain=i18n.LOCALE_DOMAIN, charset='utf-8')
     catalog.add('Server Only', 'Nur Server', locations=[('app/routes/auth.py', 10)])
     catalog.add('Untranslated JS', '', locations=[('app/ui/static/js/studio.js', 5)])
+    catalog.add(
+        'Fuzzy JS',
+        'Unscharf',
+        locations=[('app/ui/static/js/studio.js', 8)],
+        flags=['fuzzy'],
+    )
     catalog.add('Save', 'Speichern', locations=[('app/ui/static/js/studio.js', 12)])
     catalog.add(
         ('%(num)d cut', '%(num)d cuts'),
@@ -257,6 +283,8 @@ def test_base_topbar_renders_real_german_catalog() -> None:
     )
     assert anon_de.status_code == 200
     assert '<html lang="de"' in anon_de.text
+    assert '<script src="/i18n/de.js"></script>' in anon_de.text
+    assert '<script src="/static/js/i18n.js"></script>' in anon_de.text
     assert 'id="locale-select"' in anon_de.text
     assert 'aria-label="Sprache"' in anon_de.text
     assert '<option value="de" selected>Deutsch</option>' in anon_de.text
@@ -279,8 +307,17 @@ def test_base_topbar_renders_real_german_catalog() -> None:
     anon_en = client.get('/topbar-anon', headers={'Accept-Language': 'en'})
     assert anon_en.status_code == 200
     assert '<html lang="en"' in anon_en.text
+    assert '<script src="/i18n/en.js"></script>' in anon_en.text
+    assert '<script src="/static/js/i18n.js"></script>' in anon_en.text
     assert 'aria-label="Language"' in anon_en.text
     assert '<option value="en" selected>English</option>' in anon_en.text
     assert 'Talks Dashboard' in anon_en.text
     assert 'Log in' in anon_en.text
     assert 'Sign up' in anon_en.text
+
+    prefixed = TestClient(probe_app, root_path='/veditor').get(
+        '/topbar-anon', headers={'Cookie': f'{i18n.LOCALE_COOKIE_NAME}=de'}
+    )
+    assert prefixed.status_code == 200
+    assert '<script src="/veditor/i18n/de.js"></script>' in prefixed.text
+    assert 'data-locale-url="/veditor/i18n/locale"' in prefixed.text

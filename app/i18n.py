@@ -5,6 +5,7 @@ from __future__ import annotations
 import gettext as gettext_module
 import io
 import json
+import math
 from contextvars import ContextVar, Token
 from functools import lru_cache
 from pathlib import Path
@@ -12,8 +13,9 @@ from pathlib import Path
 from babel.messages.catalog import Catalog
 from babel.messages.mofile import write_mo
 from babel.messages.pofile import read_po
+from starlette.datastructures import MutableHeaders
 from starlette.requests import HTTPConnection
-from starlette.types import ASGIApp, Receive, Scope, Send
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 
 DEFAULT_LOCALE = 'en'
@@ -53,13 +55,14 @@ def parse_accept_language(header: str | None) -> str:
         return DEFAULT_LOCALE
 
     candidates: list[tuple[float, int, str]] = []
+    excluded: set[str] = set()
+    wildcard_q: float | None = None
+
     for index, item in enumerate(header.split(',')):
         parts = [part.strip() for part in item.split(';') if part.strip()]
         if not parts:
             continue
         tag = parts[0]
-        if tag == '*':
-            continue
 
         q = 1.0
         for param in parts[1:]:
@@ -67,16 +70,33 @@ def parse_accept_language(header: str | None) -> str:
                 try:
                     q = float(param[2:])
                 except ValueError:
-                    q = 0.0
+                    q = -1.0
                 break
-        if q <= 0.0:
+        if not math.isfinite(q) or q < 0.0 or q > 1.0:
             continue
-        candidates.append((min(q, 1.0), -index, tag))
+
+        if tag == '*':
+            if q > 0.0:
+                wildcard_q = q if wildcard_q is None else max(wildcard_q, q)
+            continue
+
+        if q == 0.0:
+            matched_excluded = _normalize_locale(tag)
+            if matched_excluded is not None:
+                excluded.add(matched_excluded)
+            continue
+
+        candidates.append((q, -index, tag))
 
     for _q, _neg_index, tag in sorted(candidates, reverse=True):
         matched = _normalize_locale(tag)
-        if matched is not None:
+        if matched is not None and matched not in excluded:
             return matched
+
+    if wildcard_q is not None:
+        for code in SUPPORTED_LOCALES:
+            if code not in excluded:
+                return code
 
     return DEFAULT_LOCALE
 
@@ -117,7 +137,7 @@ def build_js_entries(catalog: Catalog) -> dict[str, str | list[str]]:
     """Return translated JS-scoped entries from a Babel message catalog."""
     entries: dict[str, str | list[str]] = {}
     for message in catalog:
-        if not message.id:
+        if not message.id or message.fuzzy:
             continue
         is_js = any(
             loc_file.replace('\\', '/').startswith('app/ui/static/js/')
@@ -159,9 +179,10 @@ def set_current_locale(
 ) -> tuple[Token[str], Token[gettext_module.NullTranslations | None]]:
     """Bind the active locale and translation catalog for the current context."""
     active = locale if locale in SUPPORTED_LOCALES else DEFAULT_LOCALE
+    translations = load_translations(active)
     return (
         _current_locale.set(active),
-        _current_translations.set(load_translations(active)),
+        _current_translations.set(translations),
     )
 
 
@@ -218,8 +239,24 @@ class LocaleMiddleware:
             cookie_locale=conn.cookies.get(LOCALE_COOKIE_NAME),
             accept_language=conn.headers.get('accept-language'),
         )
+
+        async def send_with_vary(message: Message) -> None:
+            if message['type'] == 'http.response.start':
+                headers = MutableHeaders(scope=message)
+                content_type = headers.get('content-type', '').lower()
+                if 'text/html' in content_type:
+                    existing = headers.get('vary', '')
+                    vary_tokens = [t.strip() for t in existing.split(',') if t.strip()]
+                    lowered = {t.lower() for t in vary_tokens}
+                    for needed in ('Cookie', 'Accept-Language'):
+                        if needed.lower() not in lowered:
+                            vary_tokens.append(needed)
+                            lowered.add(needed.lower())
+                    headers['Vary'] = ', '.join(vary_tokens)
+            await send(message)
+
         tokens = set_current_locale(locale)
         try:
-            await self.app(scope, receive, send)
+            await self.app(scope, receive, send_with_vary)
         finally:
             reset_current_locale(tokens)

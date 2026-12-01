@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: VEditor VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-02 04:00+0530\n"
+"POT-Creation-Date: 2026-12-02 04:32+0530\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,84 +17,84 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.19.0\n"
 
-#: app/ui/templates/base.html.jinja:26
+#: app/ui/templates/base.html.jinja:28
 msgid "Toggle sidebar"
 msgstr ""
 
-#: app/ui/templates/base.html.jinja:34
+#: app/ui/templates/base.html.jinja:36
 msgid "VEditor home"
 msgstr ""
 
-#: app/ui/templates/base.html.jinja:42
+#: app/ui/templates/base.html.jinja:44
 msgid "Talks Dashboard"
 msgstr ""
 
-#: app/ui/templates/base.html.jinja:57
+#: app/ui/templates/base.html.jinja:59
 msgid "Language"
 msgstr ""
 
-#: app/ui/templates/base.html.jinja:67
+#: app/ui/templates/base.html.jinja:69
 msgid "Admin"
 msgstr ""
 
-#: app/ui/templates/base.html.jinja:68
+#: app/ui/templates/base.html.jinja:70
 msgid "Organizer"
 msgstr ""
 
-#: app/ui/templates/base.html.jinja:69
+#: app/ui/templates/base.html.jinja:71
 msgid "Speaker"
 msgstr ""
 
-#: app/ui/templates/base.html.jinja:70
+#: app/ui/templates/base.html.jinja:72
 msgid "User"
 msgstr ""
 
-#: app/ui/templates/base.html.jinja:75
+#: app/ui/templates/base.html.jinja:77
 msgid "User menu"
 msgstr ""
 
-#: app/ui/templates/base.html.jinja:83
+#: app/ui/templates/base.html.jinja:85
 msgid "Signed in as"
 msgstr ""
 
-#: app/ui/templates/base.html.jinja:89
+#: app/ui/templates/base.html.jinja:91
 #, python-format
 msgid "SSO (%(role)s)"
 msgstr ""
 
-#: app/ui/templates/base.html.jinja:102 app/ui/templates/base.html.jinja:145
+#: app/ui/templates/base.html.jinja:104 app/ui/templates/base.html.jinja:147
 msgid "Light Mode"
 msgstr ""
 
-#: app/ui/templates/base.html.jinja:103 app/ui/templates/base.html.jinja:113
-#: app/ui/templates/base.html.jinja:146
+#: app/ui/templates/base.html.jinja:105 app/ui/templates/base.html.jinja:115
+#: app/ui/templates/base.html.jinja:148
 msgid "Dark Mode"
 msgstr ""
 
-#: app/ui/templates/base.html.jinja:104 app/ui/templates/base.html.jinja:147
+#: app/ui/templates/base.html.jinja:106 app/ui/templates/base.html.jinja:149
 msgid "Switch to Light Mode"
 msgstr ""
 
-#: app/ui/templates/base.html.jinja:105 app/ui/templates/base.html.jinja:148
+#: app/ui/templates/base.html.jinja:107 app/ui/templates/base.html.jinja:150
 msgid "Switch to Dark Mode"
 msgstr ""
 
-#: app/ui/templates/base.html.jinja:123
+#: app/ui/templates/base.html.jinja:125
 msgid "Admin Console"
 msgstr ""
 
-#: app/ui/templates/base.html.jinja:133
+#: app/ui/templates/base.html.jinja:135
 msgid "Log out"
 msgstr ""
 
-#: app/ui/templates/base.html.jinja:139
+#: app/ui/templates/base.html.jinja:141
 msgid "Log in"
 msgstr ""
 
-#: app/ui/templates/base.html.jinja:140
+#: app/ui/templates/base.html.jinja:142
 msgid "Sign up"
 msgstr ""
 
-#: app/ui/templates/base.html.jinja:144
+#: app/ui/templates/base.html.jinja:146
 msgid "Toggle Theme"
 msgstr ""

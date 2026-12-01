@@ -72,9 +72,10 @@ window.VEditorConfig = window.VEditorConfig || {
     if (localeSelect) {
       localeSelect.addEventListener('change', async () => {
         const nextLocale = localeSelect.value;
+        const localeUrl = localeSelect.dataset.localeUrl || '/i18n/locale';
         localeSelect.disabled = true;
         try {
-          const resp = await fetch('/i18n/locale', {
+          const resp = await fetch(localeUrl, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             credentials: 'same-origin',

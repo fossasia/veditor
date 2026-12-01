@@ -1,8 +1,9 @@
+import json
 from collections.abc import MutableMapping
 from http import HTTPStatus
-from json import JSONDecodeError
 from pathlib import Path
 from typing import Annotated
+from urllib.parse import parse_qs
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import JSONResponse, RedirectResponse
@@ -11,7 +12,6 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 from starlette.datastructures import MutableHeaders
 from starlette.exceptions import HTTPException as StarletteHTTPException
-from starlette.formparsers import MultiPartException
 
 from .config import settings
 from .db import get_db
@@ -162,29 +162,64 @@ def get_i18n_script(locale: str) -> Response:
     )
 
 
+_MAX_LOCALE_BODY_BYTES = 1024
+
+
 @app.post('/i18n/locale', include_in_schema=False)
 async def set_locale(request: Request) -> JSONResponse:
+    content_length = request.headers.get('content-length')
+    if content_length is not None:
+        try:
+            declared_len = int(content_length)
+        except ValueError:
+            raise HTTPException(
+                status_code=HTTPStatus.BAD_REQUEST,
+                detail='Invalid Content-Length header',
+            ) from None
+        if declared_len > _MAX_LOCALE_BODY_BYTES:
+            raise HTTPException(
+                status_code=HTTPStatus.CONTENT_TOO_LARGE,
+                detail='Payload too large',
+            )
+
+    chunks = bytearray()
+    async for chunk in request.stream():
+        if len(chunks) + len(chunk) > _MAX_LOCALE_BODY_BYTES:
+            raise HTTPException(
+                status_code=HTTPStatus.CONTENT_TOO_LARGE,
+                detail='Payload too large',
+            )
+        chunks.extend(chunk)
+
+    try:
+        body_text = bytes(chunks).decode('utf-8')
+    except UnicodeDecodeError:
+        raise HTTPException(
+            status_code=HTTPStatus.BAD_REQUEST,
+            detail='Invalid UTF-8 payload',
+        ) from None
+
     content_type = request.headers.get('content-type', '').lower()
     raw_locale: object = None
     if 'application/json' in content_type:
         try:
-            payload = await request.json()
-        except JSONDecodeError, ValueError:
+            payload = json.loads(body_text)
+        except json.JSONDecodeError, ValueError:
             raise HTTPException(
                 status_code=HTTPStatus.BAD_REQUEST,
                 detail='Invalid JSON payload',
             ) from None
         if isinstance(payload, dict):
             raw_locale = payload.get('locale')
+    elif 'application/x-www-form-urlencoded' in content_type:
+        parsed_form = parse_qs(body_text, keep_blank_values=True)
+        values = parsed_form.get('locale')
+        raw_locale = values[0] if values else None
     else:
-        try:
-            form = await request.form()
-        except MultiPartException, ValueError, RuntimeError:
-            raise HTTPException(
-                status_code=HTTPStatus.BAD_REQUEST,
-                detail='Invalid form payload',
-            ) from None
-        raw_locale = form.get('locale')
+        raise HTTPException(
+            status_code=HTTPStatus.BAD_REQUEST,
+            detail='Unsupported content type',
+        )
 
     locale = (
         raw_locale.strip().replace('_', '-').lower()

@@ -8,8 +8,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  {% set root_prefix = request.scope.get('root_path', '').rstrip('/') %}
   <link rel="stylesheet" href="/static/css/theme.css">
   <link rel="stylesheet" href="/static/css/app.css">
+  <script src="{{ root_prefix }}/i18n/{{ locale }}.js"></script>
+  <script src="/static/js/i18n.js"></script>
   <script src="/static/js/theme.js"></script>
   {% block modal_script %}
   <script src="/static/js/modal.js"></script>
@@ -54,7 +57,7 @@
             <line x1="2" y1="12" x2="22" y2="12"/>
             <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
           </svg>
-          <select id="locale-select" aria-label="{{ _('Language') }}" title="{{ _('Language') }}">
+          <select id="locale-select" data-locale-url="{{ root_prefix }}/i18n/locale" aria-label="{{ _('Language') }}" title="{{ _('Language') }}">
             {% for code, label in supported_locales.items() %}
             <option value="{{ code }}"{% if code == locale %} selected{% endif %}>{{ label }}</option>
             {% endfor %}

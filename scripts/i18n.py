@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import sys
+import tempfile
 from pathlib import Path
 
 from babel.messages.catalog import Catalog
@@ -31,6 +32,23 @@ JS_KEYWORDS = {
     'window.t': None,
     'window.nt': (1, 2),
 }
+
+
+def _write_po_atomic(path: Path, catalog: Catalog) -> None:
+    """Write a catalog to a temporary file and atomically replace target."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp_path: Path | None = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            dir=path.parent, prefix=f'{path.name}.', suffix='.tmp', delete=False
+        ) as tmp_file:
+            tmp_path = Path(tmp_file.name)
+            write_po(tmp_file, catalog, sort_by_file=True)
+        tmp_path.replace(path)
+    except Exception:
+        if tmp_path is not None and tmp_path.exists():
+            tmp_path.unlink()
+        raise
 
 
 def extract_pot() -> Catalog:
@@ -64,9 +82,7 @@ def extract_pot() -> Catalog:
                 context=context,
             )
 
-    POT_PATH.parent.mkdir(parents=True, exist_ok=True)
-    with POT_PATH.open('wb') as pot_file:
-        write_po(pot_file, catalog, sort_by_file=True)
+    _write_po_atomic(POT_PATH, catalog)
     return catalog
 
 
@@ -76,7 +92,6 @@ def update_pos(pot: Catalog) -> None:
         if locale == DEFAULT_LOCALE:
             continue
         po_path = LOCALES_DIR / locale / 'LC_MESSAGES' / f'{LOCALE_DOMAIN}.po'
-        po_path.parent.mkdir(parents=True, exist_ok=True)
         if po_path.exists():
             with po_path.open('rb') as po_file:
                 catalog = read_po(po_file, locale=locale, domain=LOCALE_DOMAIN)
@@ -88,8 +103,7 @@ def update_pos(pot: Catalog) -> None:
                 charset='utf-8',
             )
         catalog.update(pot, no_fuzzy_matching=True, update_creation_date=False)
-        with po_path.open('wb') as po_file:
-            write_po(po_file, catalog, sort_by_file=True)
+        _write_po_atomic(po_path, catalog)
 
 
 def main() -> int:
