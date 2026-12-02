@@ -1337,8 +1337,7 @@ if (tlZoomSlider) {
 
 if (tlScrollbar && tlScrollbarThumb) {
   let sbPointerId = null;
-  let sbStartX = 0;
-  let sbStartViewSec = 0;
+  let sbLastX = 0;
 
   tlScrollbar.addEventListener('pointerdown', e => {
     if (e.button !== 0 || sbPointerId !== null || timelineZoom <= 1.001) return;
@@ -1367,8 +1366,7 @@ if (tlScrollbar && tlScrollbarThumb) {
       renderTimelineView();
     }
 
-    sbStartX = e.clientX;
-    sbStartViewSec = viewStartSec;
+    sbLastX = e.clientX;
     tlScrollbarThumb.classList.add('is-dragging');
   });
 
@@ -1380,8 +1378,9 @@ if (tlScrollbar && tlScrollbarThumb) {
     const win = getViewWindow();
     const maxStart = Math.max(0, dur - win.viewDur);
     const travel = Math.max(1, rect.width - (tlScrollbarThumb.offsetWidth || 24));
-    const dx = e.clientX - sbStartX;
-    viewStartSec = sbStartViewSec + (dx / travel) * maxStart;
+    const dx = e.clientX - sbLastX;
+    sbLastX = e.clientX;
+    viewStartSec += (dx / travel) * maxStart;
     clampTimelineView();
     if (video && Number.isFinite(video.currentTime)) {
       const nextWin = getViewWindow();
@@ -1427,12 +1426,15 @@ function setupMarkerDrag(markerEl, isStart) {
   let activePointerId = null;
 
   markerEl.addEventListener('pointerdown', e => {
-    if (isStudioViewOnly()) return;
+    if (e.button !== 0 || isStudioViewOnly()) return;
     if (activePointerId !== null) return;
     e.preventDefault();
     e.stopPropagation();
     activePointerId = e.pointerId;
-    markerEl.setPointerCapture(activePointerId);
+    beginTimelineInteraction();
+    try {
+      markerEl.setPointerCapture(activePointerId);
+    } catch (_) {}
 
     function onPointerMove(ev) {
       if (ev.pointerId !== activePointerId) return;
@@ -1451,14 +1453,17 @@ function setupMarkerDrag(markerEl, isStart) {
         markerEl.releasePointerCapture(activePointerId);
       } catch (_) {}
       activePointerId = null;
+      endTimelineInteraction();
       markerEl.removeEventListener('pointermove', onPointerMove);
       markerEl.removeEventListener('pointerup', onPointerUp);
       markerEl.removeEventListener('pointercancel', onPointerUp);
+      markerEl.removeEventListener('lostpointercapture', onPointerUp);
     }
 
     markerEl.addEventListener('pointermove', onPointerMove);
     markerEl.addEventListener('pointerup', onPointerUp);
     markerEl.addEventListener('pointercancel', onPointerUp);
+    markerEl.addEventListener('lostpointercapture', onPointerUp);
   });
 }
 
