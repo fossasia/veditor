@@ -39,6 +39,27 @@ from ..ui.templating import templates
 
 logger = logging.getLogger(__name__)
 
+
+def _log_auth(
+    event: str,
+    *,
+    reason: str | None = None,
+    user_id: int | None = None,
+    role: AuthRole | None = None,
+) -> None:
+    level = logging.WARNING if reason else logging.INFO
+    logger.log(
+        level,
+        event,
+        extra={
+            'event': event,
+            'reason': reason,
+            'user_id': user_id,
+            'role': role.value if role else None,
+        },
+    )
+
+
 _DUMMY_HASH = hash_password('veditor-timing-defense-sentinel')
 
 router = APIRouter(tags=['auth'])
@@ -148,6 +169,7 @@ def login_submit(
 ) -> Response:
     clean_email = email.strip().lower()
     if not clean_email or not password:
+        _log_auth('auth_login_failed', reason='missing_credentials')
         return templates.TemplateResponse(
             request,
             'login.html.jinja',
@@ -165,6 +187,12 @@ def login_submit(
     valid_password = verify_password(password, target_hash)
 
     if not user or not user.is_active or not valid_password:
+        reason = (
+            'inactive_account'
+            if (user and not user.is_active)
+            else 'invalid_credentials'
+        )
+        _log_auth('auth_login_failed', reason=reason, user_id=user.id if user else None)
         return templates.TemplateResponse(
             request,
             'login.html.jinja',
@@ -178,6 +206,7 @@ def login_submit(
         )
 
     if not user.is_verified:
+        _log_auth('auth_login_failed', reason='email_unverified', user_id=user.id)
         return templates.TemplateResponse(
             request,
             'login.html.jinja',
@@ -194,6 +223,7 @@ def login_submit(
     _sync_speaker_role(user, db, clean_email)
 
     token = create_session_token(user.id, user.role, password_hash=user.hashed_password)
+    _log_auth('auth_login_succeeded', user_id=user.id, role=user.role)
     redirect_target = _get_safe_redirect_target(next, default='/studio')
     response = RedirectResponse(url=redirect_target, status_code=HTTPStatus.SEE_OTHER)
     is_secure = (request.url.scheme == 'https') or (
@@ -344,7 +374,11 @@ def signup_submit(
             safe_next,
         )
     except RedisError as exc:
-        logger.error('Failed to enqueue verification email for %s: %s', user.email, exc)
+        logger.error(
+            'Failed to enqueue verification email: %s',
+            type(exc).__name__,
+            extra={'event': 'email_enqueue_failed', 'user_id': user.id},
+        )
         enqueue_error = True
 
     encoded_email = urllib.parse.quote(clean_email)
@@ -417,6 +451,7 @@ async def api_auth_token(
                 logger.debug('Failed fallback JSON parse: %s', exc)
 
     if not email_or_username or not password or not isinstance(password, str):
+        _log_auth('auth_token_failed', reason='missing_credentials')
         raise HTTPException(
             status_code=HTTPStatus.UNAUTHORIZED,
             detail='Invalid credentials',
@@ -434,6 +469,12 @@ async def api_auth_token(
     )
 
     if not user or not user.is_active or not valid_password:
+        reason = (
+            'inactive_account'
+            if (user and not user.is_active)
+            else 'invalid_credentials'
+        )
+        _log_auth('auth_token_failed', reason=reason, user_id=user.id if user else None)
         raise HTTPException(
             status_code=HTTPStatus.UNAUTHORIZED,
             detail='Invalid credentials',
@@ -441,6 +482,7 @@ async def api_auth_token(
         )
 
     if not user.is_verified:
+        _log_auth('auth_token_failed', reason='email_unverified', user_id=user.id)
         raise HTTPException(
             status_code=HTTPStatus.FORBIDDEN,
             detail='Email address not verified',
@@ -455,6 +497,7 @@ async def api_auth_token(
         expires_in_seconds=settings.access_token_expire_seconds,
         password_hash=user.hashed_password,
     )
+    _log_auth('auth_token_issued', user_id=user.id, role=user.role)
     return schemas.TokenResponse(
         access_token=token,
         token_type='bearer',
@@ -704,7 +747,11 @@ def verify_email_resend_submit(
                 status_code=HTTPStatus.TOO_MANY_REQUESTS,
             )
     except RedisError as exc:
-        logger.error('Redis rate limit check failed for %s: %s', clean_email, exc)
+        logger.error(
+            'Redis rate limit check failed for verification resend: %s',
+            type(exc).__name__,
+            extra={'event': 'rate_limit_check_failed'},
+        )
         return templates.TemplateResponse(
             request,
             'verify_email_resend.html.jinja',
@@ -734,17 +781,15 @@ def verify_email_resend_submit(
             )
         except RedisError as exc:
             logger.error(
-                'Failed to enqueue resend verification email for %s: %s',
-                user.email,
-                exc,
+                'Failed to enqueue resend verification email: %s',
+                type(exc).__name__,
+                extra={'event': 'email_enqueue_failed', 'user_id': user.id},
             )
             try:
                 redis_conn.delete(rate_key)
             except RedisError as del_exc:
                 logger.debug(
-                    'Failed to clear resend rate limit for %s: %s',
-                    clean_email,
-                    del_exc,
+                    'Failed to clear resend rate limit: %s', type(del_exc).__name__
                 )
 
     return templates.TemplateResponse(
@@ -868,7 +913,7 @@ def request_organizer_role(
         )
     db.commit()
     db.refresh(user)
-    logger.info('User %s submitted organizer role request', user.email)
+    _log_auth('organizer_request_submitted', user_id=user.id)
     return user
 
 
@@ -922,7 +967,11 @@ def forgot_password_submit(
                 status_code=HTTPStatus.TOO_MANY_REQUESTS,
             )
     except RedisError as exc:
-        logger.error('Redis rate limit check failed for %s: %s', clean_email, exc)
+        logger.error(
+            'Redis rate limit check failed for password reset: %s',
+            type(exc).__name__,
+            extra={'event': 'rate_limit_check_failed'},
+        )
         return templates.TemplateResponse(
             request,
             'forgot_password.html.jinja',
@@ -941,17 +990,15 @@ def forgot_password_submit(
         )
     except RedisError as exc:
         logger.error(
-            'Failed to enqueue password reset email for %s: %s',
-            clean_email,
-            exc,
+            'Failed to enqueue password reset email: %s',
+            type(exc).__name__,
+            extra={'event': 'email_enqueue_failed'},
         )
         try:
             redis_conn.delete(rate_key)
         except RedisError as del_exc:
             logger.debug(
-                'Failed to clear password reset rate limit for %s: %s',
-                clean_email,
-                del_exc,
+                'Failed to clear password reset rate limit: %s', type(del_exc).__name__
             )
 
     return templates.TemplateResponse(

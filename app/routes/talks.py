@@ -687,7 +687,16 @@ def submit_cut_bounds(
             job_timeout=STAGE_CONFIG[JobKind.CUT]['job_timeout'],
         )
     except (OSError, RedisError, RuntimeError) as exc:
-        logger.error('Failed to enqueue cut job for talk %s: %s', talk.id, exc)
+        logger.error(
+            'Failed to enqueue cut job',
+            extra={
+                'event': 'job_enqueue_failed',
+                'job_kind': 'cut',
+                'talk_id': talk.id,
+                'event_id': talk.event_id,
+                'error_type': type(exc).__name__,
+            },
+        )
         talk.status = prior_status
         talk.cut_start = prior_cut_start
         talk.cut_end = prior_cut_end
@@ -701,6 +710,17 @@ def submit_cut_bounds(
             detail='Cut processing queue is temporarily unavailable; cut bounds were not queued. Please try again.',
         ) from exc
 
+    logger.info(
+        'Talk cut bounds submitted',
+        extra={
+            'event': 'talk_bounds_submitted',
+            'talk_id': talk.id,
+            'event_id': talk.event_id,
+            'segment_count': len(talk.cut_segments or []),
+            'user_id': user.user_id,
+            'client_id': user.client_id,
+        },
+    )
     return schemas.TalkRead.model_validate(talk)
 
 
@@ -905,6 +925,18 @@ def handoff_talk(
         client_id = user.client_id if (user and user.is_machine) else None
         dispatch_talk_webhook('talk.bounds_pending', talk, db, client_id=client_id)
 
+    logger.info(
+        'Talk handed off',
+        extra={
+            'event': 'talk_handed_off',
+            'talk_id': talk.id,
+            'event_id': talk.event_id,
+            'initial_handoff': is_initial_handoff,
+            'email_queued': send_email,
+            'user_id': user.user_id,
+            'client_id': user.client_id,
+        },
+    )
     return schemas.TalkRead.model_validate(talk)
 
 
@@ -1344,6 +1376,16 @@ async def upload_recording(
         staged_path.unlink(missing_ok=True)
         raise
 
+    logger.info(
+        'Talk recording upload queued for ingest',
+        extra={
+            'event': 'talk_upload_queued',
+            'talk_id': talk.id,
+            'event_id': talk.event_id,
+            'user_id': user.user_id,
+            'client_id': user.client_id,
+        },
+    )
     return schemas.TalkRead.model_validate(talk)
 
 

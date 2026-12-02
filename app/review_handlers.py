@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 from . import models, schemas
 from . import tasks as app_tasks
 from .consts import JobKind, JobStatus, TalkStatus
+from .log import redact_text
 from .states import advance
 from .storage import StorageBackend, cleanup_intermediates
 from .webhook import dispatch_talk_webhook
@@ -80,6 +81,18 @@ def _record_review_and_advance(
         db.rollback()
         raise
 
+    logger.info(
+        'Talk review recorded',
+        extra={
+            'event': 'talk_review_recorded',
+            'talk_id': talk.id,
+            'event_id': talk.event_id,
+            'decision': payload.decision.value,
+            'target_state': str(target_state),
+            'user_id': user_id,
+        },
+    )
+
     if target_state == TalkStatus.PENDING_BOUNDS:
         try:
             dispatch_talk_webhook('talk.bounds_pending', talk, db)
@@ -115,10 +128,17 @@ def handle_approve(
         if storage is not None:
             log_key = f'{talk.id}/logs/assembly.log'
             try:
-                storage.put(log_key, traceback.format_exc().encode('utf-8'))
+                storage.put(
+                    log_key, redact_text(traceback.format_exc()).encode('utf-8')
+                )
             except (OSError, ValueError, TypeError) as log_err:
                 logger.warning(
-                    'Failed to persist dispatch failure log to storage: %s', log_err
+                    'Failed to persist dispatch failure log to storage',
+                    extra={
+                        'event': 'job_log_persist_failed',
+                        'talk_id': talk.id,
+                        'error_type': type(log_err).__name__,
+                    },
                 )
                 log_key = None
         db.add(
