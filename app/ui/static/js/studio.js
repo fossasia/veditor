@@ -1133,6 +1133,72 @@ document.addEventListener('keydown', e => {
 });
 
 // ── Interactive Pipeline Actions ────────────────────────────────
+function parseSpeakerEmails(raw) {
+  return raw ? [...new Set(String(raw).split(',').map(e => e.trim().toLowerCase()).filter(Boolean))] : [];
+}
+
+async function promptExistingEdit(talkId, info, { reloadOnKeep = false } = {}) {
+  if (!window.Modal) return;
+  const status = info?.status || '';
+  const who = info?.cut_by_email || 'Another speaker';
+  const parsedTime = info?.cut_at ? new Date(info.cut_at) : null;
+  const when = parsedTime && !isNaN(parsedTime.getTime()) ? parsedTime.toLocaleString() : '';
+
+  const lockNotice = ['cutting', 'generating_previews'].includes(status)
+    ? {
+        title: 'Edit Currently Processing',
+        message: `${who} just submitted an edit${when ? ` (${when})` : ''} and the preview is still rendering. Please check back shortly.`,
+      }
+    : ['assembling', 'transcoding', 'uploading', 'done'].includes(status)
+      ? {
+          title: 'Video Already Finalized',
+          message: 'This video has already been edited and approved by a co-speaker. Edits are locked — please contact an organizer if a change is still required.',
+        }
+      : null;
+  if (lockNotice) {
+    await Modal.alert(lockNotice);
+    if (reloadOnKeep) location.reload();
+    return;
+  }
+
+  const change = await Modal.confirm({
+    title: 'Edit Already Exists',
+    message: `${who} already edited this video${when ? ` on ${when}` : ''}.\n\nKeep and review the current edit, or change it (pre-loading the existing cut points)?`,
+    confirmText: 'Change the edit',
+    cancelText: 'Keep / review current edit',
+    variant: 'warning',
+  });
+  if (change) {
+    if (status === 'preview') {
+      await postAPI(`/talks/${talkId}/review`, { decision: 'needs_work', note: 'Edit video' });
+    }
+    location.reload();
+  } else if (reloadOnKeep) {
+    location.reload();
+  }
+}
+
+function maybeShowSpeakerEditModal() {
+  const shell = getStudioShell();
+  if (!shell || shell.dataset.speakerViewer !== 'true') return;
+  const status = getTalkStatus();
+  const isSpeakerOnly = shell.dataset.speakerLocked === 'true';
+  const editedByOther = shell.dataset.otherSpeakerEdited === 'true';
+  const speakers = parseSpeakerEmails(shell.dataset.speakerEmails || shell.dataset.speakerEmail);
+
+  if (
+    (status === 'preview' && editedByOther) ||
+    (isSpeakerOnly && ['cutting', 'generating_previews'].includes(status) && editedByOther) ||
+    (isSpeakerOnly && ['assembling', 'transcoding', 'uploading', 'done'].includes(status) && (speakers.length > 1 || editedByOther))
+  ) {
+    promptExistingEdit(getTalkId(), {
+      status,
+      cut_by_email: shell.dataset.cutByEmail || '',
+      cut_at: shell.dataset.cutAt || '',
+    }).catch(() => {});
+  }
+}
+
 async function postAPI(path, body = {}, method = 'POST') {
   const res = await (window.authFetch || fetch)(path, {
     method,
@@ -1141,7 +1207,10 @@ async function postAPI(path, body = {}, method = 'POST') {
   });
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
-    throw new Error(data.detail || `Server responded with ${res.status}`);
+    const err = new Error(data.detail || `Server responded with ${res.status}`);
+    err.status = res.status;
+    err.data = data;
+    throw err;
   }
   return res.json();
 }
@@ -1223,6 +1292,7 @@ window.approveTalk = async function(id) {
         segments: formattedSegments,
         cut_start: formattedSegments[0].start,
         cut_end: formattedSegments[formattedSegments.length - 1].end,
+        expected_cut_at: getStudioShell()?.dataset?.cutAt || null,
       };
       if (notes) cutPayload.note = notes;
       await postAPI(`/talks/${id}/cut`, cutPayload);
@@ -1265,16 +1335,19 @@ window.approveTalk = async function(id) {
       }
 
       const speakerEmailInput = document.getElementById('handoff-speaker-email');
-      const emailVal = speakerEmailInput ? speakerEmailInput.value.trim() : '';
-      await postAPI(`/talks/${id}/handoff`, {
+      const handoffPayload = {
         include_intro: includeIntro,
         include_outro: includeOutro,
         intro_source: introSource,
         outro_source: outroSource,
         custom_intro_path: (includeIntro && introSource === 'custom') ? customIntroPath : null,
         custom_outro_path: (includeOutro && outroSource === 'custom') ? customOutroPath : null,
-        speaker_email: emailVal || null,
-      });
+      };
+      if (speakerEmailInput) {
+        const emails = parseSpeakerEmails(speakerEmailInput.value);
+        if (emails.length > 0) handoffPayload.speaker_emails = emails;
+      }
+      await postAPI(`/talks/${id}/handoff`, handoffPayload);
     } else {
       await postAPI(`/talks/${id}/approve`, { decision: 'approve' });
     }
@@ -1283,15 +1356,28 @@ window.approveTalk = async function(id) {
     if (progressDesc) progressDesc.textContent = 'Pipeline complete! Reloading studio...';
     setTimeout(() => location.reload(), 400);
   } catch (err) {
+    if (progressWrap) progressWrap.style.display = 'none';
+    setBtnBusy(btn, false);
+    pendingApprovalStage = null;
+    updateStudioLoader(talkStatus);
+    if (err.status === 409 && err.data?.conflict) {
+      if (studioPollInterval) {
+        clearInterval(studioPollInterval);
+        studioPollInterval = null;
+      }
+      try {
+        await promptExistingEdit(id, err.data.conflict, { reloadOnKeep: true });
+        return;
+      } catch (followErr) {
+        startStudioPolling();
+        err = followErr;
+      }
+    }
     await Modal.alert({
       title: 'Pipeline Action Failed',
       message: `Pipeline action failed: ${err.message}`,
       variant: 'danger',
     });
-    if (progressWrap) progressWrap.style.display = 'none';
-    setBtnBusy(btn, false);
-    pendingApprovalStage = null;
-    updateStudioLoader(talkStatus);
   }
 };
 
@@ -1325,7 +1411,6 @@ window.resendHandoffEmail = async function(id) {
     await postAPI(`/talks/${id}/handoff`, {
       include_intro: false,
       include_outro: false,
-      speaker_email: getStudioShell()?.dataset?.speakerEmail || null,
     });
     location.reload();
   } catch (err) {
@@ -2030,6 +2115,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   initHandoffCooldown();
+  maybeShowSpeakerEditModal();
 
   const actionBtns = document.getElementById('action-btns');
   if (actionBtns) {
@@ -2156,6 +2242,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
       document.getElementById('edit-talk-start').value = toLocalInputFormat(shell.dataset.talkStart);
       document.getElementById('edit-talk-end').value = toLocalInputFormat(shell.dataset.talkEnd);
+      const editSpeakersInput = document.getElementById('edit-talk-speaker-emails');
+      if (editSpeakersInput) {
+        editSpeakersInput.value = shell.dataset.speakerEmails || shell.dataset.speakerEmail || '';
+      }
       Modal.open(editModal);
     });
 
@@ -2201,6 +2291,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
         try {
           const payload = { title, room };
+          const editSpeakersInput = document.getElementById('edit-talk-speaker-emails');
+          if (editSpeakersInput) {
+            payload.speaker_emails = parseSpeakerEmails(editSpeakersInput.value);
+          }
           if (startVal) payload.start = new Date(startVal).toISOString();
           if (endVal) payload.end = new Date(endVal).toISOString();
 

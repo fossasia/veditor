@@ -12,7 +12,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 from fastapi.testclient import TestClient
 from redis.exceptions import RedisError
-from sqlalchemy import delete, select
+from sqlalchemy import Table, delete, select
 from sqlalchemy.orm import Session
 
 from app import models
@@ -4177,8 +4177,12 @@ def test_admin_account_with_speaker_role_accesses_speaker_editor(
 
 
 def test_talk_speaker_email_index() -> None:
-    """Ensure speaker_email column has an index defined on models.Talk."""
-    assert models.Talk.__table__.c.speaker_email.index is True
+    """Ensure speaker_emails column has a GIN index defined on models.Talk."""
+    table = models.Talk.__table__
+    assert isinstance(table, Table)
+    idx = next((i for i in table.indexes if i.name == 'ix_talks_speaker_emails'), None)
+    assert idx is not None
+    assert idx.dialect_options['postgresql']['using'] == 'gin'
 
 
 def test_admin_can_edit_completed_talk_ui(

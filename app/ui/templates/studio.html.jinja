@@ -94,8 +94,10 @@
 {% block content %}
 {% set can_manage = (user and user.role in ['organizer', 'admin'] and not user.is_sso) or (user is none) %}
 {% set is_admin_or_org = (user and user.role in ['organizer', 'admin']) or (user is none) %}
-{% set awaiting_speaker = talk.speaker_email and not is_speaker and not is_admin_or_org %}
-<div class="studio-shell{% if is_other_organizer_talk %} is-view-only{% endif %}" data-talk-id="{{ talk.id }}" data-event-id="{{ talk.event_id or '' }}" data-talk-status="{{ talk.status }}" data-speaker-email="{{ talk.speaker_email or '' }}" data-cut-start="{{ talk.cut_start if talk.cut_start is not none else '' }}" data-cut-end="{{ talk.cut_end if talk.cut_end is not none else '' }}" data-cut-segments="{{ talk.cut_segments | tojson | forceescape if talk.cut_segments else '' }}" data-talk-title="{{ (talk.title or '') | e }}" data-talk-room="{{ (talk.room or '') | e }}" data-talk-start="{{ talk.start.isoformat() if talk.start else '' }}" data-talk-end="{{ talk.end.isoformat() if talk.end else '' }}" data-preview-urls="{{ preview_urls | tojson | forceescape }}" data-is-other-organizer="{{ 'true' if is_other_organizer_talk else 'false' }}">
+{% set is_speaker_only = is_speaker and not is_admin_or_org %}
+{% set awaiting_speaker = talk.speaker_emails and not is_speaker and not is_admin_or_org %}
+{% set other_speaker_edited = (talk.cut_by_email and (not viewer_email or talk.cut_by_email.lower() != viewer_email.lower())) or (not talk.cut_by_email and talk.cut_at and (talk.speaker_emails | length > 1)) %}
+<div class="studio-shell{% if is_other_organizer_talk %} is-view-only{% endif %}" data-talk-id="{{ talk.id }}" data-event-id="{{ talk.event_id or '' }}" data-talk-status="{{ talk.status }}" data-speaker-email="{{ talk.speaker_email or '' }}" data-speaker-emails="{{ (talk.speaker_emails | join(', ')) | e }}" data-speaker-viewer="{{ 'true' if is_speaker else 'false' }}" data-speaker-locked="{{ 'true' if is_speaker_only else 'false' }}" data-other-speaker-edited="{{ 'true' if other_speaker_edited else 'false' }}" data-cut-by-email="{{ (talk.cut_by_email or '') | e }}" data-cut-at="{{ talk.cut_at.isoformat() if talk.cut_at else '' }}" data-cut-start="{{ talk.cut_start if talk.cut_start is not none else '' }}" data-cut-end="{{ talk.cut_end if talk.cut_end is not none else '' }}" data-cut-segments="{{ talk.cut_segments | tojson | forceescape if talk.cut_segments else '' }}" data-talk-title="{{ (talk.title or '') | e }}" data-talk-room="{{ (talk.room or '') | e }}" data-talk-start="{{ talk.start.isoformat() if talk.start else '' }}" data-talk-end="{{ talk.end.isoformat() if talk.end else '' }}" data-preview-urls="{{ preview_urls | tojson | forceescape }}" data-is-other-organizer="{{ 'true' if is_other_organizer_talk else 'false' }}">
 
 {% set is_processing = talk.status in ['detecting', 'cutting', 'generating_previews', 'assembling', 'transcoding', 'uploading'] %}
 {% set active_job = (talk.jobs | selectattr('status', 'equalto', 'running') | list | first) if talk.jobs else none %}
@@ -520,6 +522,15 @@
             <div class="badge badge-processing badge-status-full">
               <span class="spinner spinner-sm"></span> Processing in background ({{ talk.status | replace('_', ' ') | title }})...
             </div>
+            {% if is_speaker_only and talk.status in ['cutting', 'generating_previews'] and other_speaker_edited %}
+              <div class="speaker-edit-notice" id="speaker-edit-notice" role="status">
+                Another speaker{% if talk.cut_by_email %} (<strong>{{ talk.cut_by_email }}</strong>){% endif %} just submitted an edit and the preview is still rendering. Please check back shortly.
+              </div>
+            {% elif is_speaker_only and talk.status in ['assembling', 'transcoding', 'uploading'] %}
+              <div class="speaker-edit-notice speaker-edit-locked" id="speaker-edit-notice" role="note">
+                This video has already been edited and approved{% if talk.speaker_emails | length > 1 or other_speaker_edited %} by a co-speaker{% endif %}. Edits are locked — please contact an organizer if a change is still required.
+              </div>
+            {% endif %}
           {% elif talk.status == 'pending_approval' %}
             <button class="btn btn-success w-full" id="btn-approve" data-edit-control="true">
               Approve Raw Video
@@ -569,6 +580,12 @@
               </button>
             {% endif %}
           {% elif talk.status == 'preview' %}
+            {% if is_speaker and other_speaker_edited %}
+              {% set cut_at_utc = (talk.cut_at.astimezone(UTC) if talk.cut_at.tzinfo else talk.cut_at) if talk.cut_at else none %}
+              <div class="speaker-edit-notice" id="speaker-edit-notice" role="note">
+                Already edited by <strong>{{ talk.cut_by_email or 'a co-speaker' }}</strong>{% if cut_at_utc %} on <time datetime="{{ talk.cut_at.isoformat() }}">{{ cut_at_utc.strftime('%b %d, %Y at %H:%M UTC') }}</time>{% endif %}.
+              </div>
+            {% endif %}
             {% if awaiting_speaker %}
               <div class="badge badge-waiting badge-status-full">
                 Awaiting Speaker to Review Preview
@@ -683,22 +700,23 @@
               <div class="bumper-studio-card bumper-handoff-card is-hidden" id="card-speaker-handoff">
                 <div class="bumper-studio-title">SPEAKER HANDOFF</div>
                 <div class="bumper-group">
-                  {% if talk.speaker_email %}
+                  {% if talk.speaker_emails %}
                     <div class="bumper-group-header">
-                      <span class="bumper-group-title">Assigned Speaker</span>
+                      <span class="bumper-group-title">Assigned Speaker{{ 's' if talk.speaker_emails | length > 1 else '' }}</span>
                     </div>
                     <div class="assigned-speaker-display">
                       <svg class="assigned-speaker-icon" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
                         <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
                         <circle cx="12" cy="7" r="4"/>
                       </svg>
-                      <span class="assigned-speaker-email" id="assigned-speaker-email">{{ talk.speaker_email }}</span>
+                      <span class="assigned-speaker-email" id="assigned-speaker-email">{{ talk.speaker_emails | join(', ') }}</span>
                     </div>
                   {% else %}
                     <div class="bumper-group-header">
                       <span class="bumper-group-title">Assign Speaker (Email)</span>
                     </div>
-                    <input type="email" id="handoff-speaker-email" class="input-field handoff-email-input" placeholder="speaker@example.com" value="">
+                    <input type="text" id="handoff-speaker-email" class="input-field handoff-email-input" placeholder="alice@example.com, bob@example.com" value="">
+                    <p class="handoff-cooldown-hint">Separate multiple speaker emails with commas.</p>
                   {% endif %}
                 </div>
 
@@ -731,6 +749,11 @@
             <div class="badge badge-done badge-status-full">
               <span class="badge-dot"></span> Completed
             </div>
+            {% if is_speaker_only %}
+              <div class="speaker-edit-notice speaker-edit-locked" id="speaker-edit-notice" role="note">
+                This video has already been edited and approved{% if talk.speaker_emails | length > 1 or other_speaker_edited %} by a co-speaker{% endif %}. Edits are locked — please contact an organizer if a change is still required.
+              </div>
+            {% endif %}
 
             <div class="published-download-card">
               <div class="published-download-header">
@@ -944,6 +967,10 @@
         <select id="edit-talk-room" class="input-field">
           <option value="">No room</option>
         </select>
+      </div>
+      <div class="v-modal-field-sm">
+        <label class="v-modal-label v-modal-label-tight" for="edit-talk-speaker-emails">Speaker Emails (comma-separated)</label>
+        <input type="text" id="edit-talk-speaker-emails" class="input-field" placeholder="alice@example.com, bob@example.com">
       </div>
       <div class="v-modal-grid-2">
         <div>

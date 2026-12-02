@@ -13,7 +13,7 @@ from starlette.requests import Request
 from .. import models
 from ..auth import CurrentUser
 from ..config import settings
-from ..consts import AuthRole
+from ..consts import AuthRole, AuthSource
 from ..db import get_db, new_session
 from ..security import (
     decode_session_token,
@@ -83,7 +83,7 @@ def auth_context_processor(request: Request) -> dict[str, Any]:
                     email=sso_payload.email,
                     display_name=sso_payload.display_name,
                     role=sso_payload.role,
-                    source='sso',
+                    source=AuthSource.SSO,
                     event_ids=[sso_payload.scope_id]
                     if sso_payload.scope_type == 'event'
                     else [],
