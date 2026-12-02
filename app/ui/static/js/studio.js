@@ -549,7 +549,7 @@ function getCutFitWindow() {
   const start = Math.max(0, minStart - pad);
   const end = Math.min(dur, maxEnd + pad);
   const viewDur = end - start;
-  if (viewDur >= dur * 0.92) return null;
+  if (viewDur >= dur * 0.99) return null;
   return { start, end, zoom: Math.min(getMaxTimelineZoom(dur), dur / viewDur) };
 }
 
@@ -847,6 +847,7 @@ function updateCutMarkersUI() {
 
           const pointerId = e.pointerId;
           const startX = e.clientX;
+          let lastX = e.clientX;
           const origStart = seg.start;
           const origEnd = seg.end;
           const segDur = Math.max(0, origEnd - origStart);
@@ -866,15 +867,19 @@ function updateCutMarkersUI() {
 
           function onPointerMove(ev) {
             if (ev.pointerId !== pointerId || !tlTrack) return;
-            const dx = ev.clientX - startX;
-            if (!moved && Math.abs(dx) < 3) return;
-            moved = true;
+            if (!moved) {
+              if (Math.abs(ev.clientX - startX) < 3) return;
+              moved = true;
+              lastX = startX;
+            }
 
+            const stepDx = ev.clientX - lastX;
+            lastX = ev.clientX;
             const rect = tlTrack.getBoundingClientRect();
             if (rect.width <= 0) return;
             const win = getViewWindow();
-            const deltaSec = (dx / rect.width) * win.viewDur;
-            const newStart = Math.max(minStart, Math.min(maxStart, origStart + deltaSec));
+            const deltaSec = (stepDx / rect.width) * win.viewDur;
+            const newStart = Math.max(minStart, Math.min(maxStart, seg.start + deltaSec));
             const newEnd = newStart + segDur;
 
             seg.start = newStart;
@@ -1411,6 +1416,7 @@ if (tlScrollbar && tlScrollbarThumb) {
     else if (e.key === 'End') delta = win.dur;
     if (delta !== null) {
       e.preventDefault();
+      e.stopPropagation();
       panTimelineBy(delta);
     }
   });
