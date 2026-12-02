@@ -549,6 +549,60 @@ a.breadcrumb-event:hover {
   color: var(--v-status-danger-text);
 }
 
+.timeline-label {
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+
+.timeline-label-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.tl-zoom-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.tl-zoom-btn {
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  font-size: 0.8rem;
+  line-height: 1;
+  font-family: var(--v-font-mono);
+}
+
+.tl-zoom-slider {
+  width: 84px;
+  height: 4px;
+  accent-color: var(--v-primary);
+  cursor: pointer;
+}
+
+.tl-zoom-badge {
+  font-family: var(--v-font-mono);
+  font-size: 0.68rem;
+  color: var(--v-text-secondary);
+  min-width: 34px;
+  text-align: center;
+}
+
+.tl-zoom-reset {
+  height: 22px;
+  padding: 0 6px;
+  font-size: 0.68rem;
+}
+
+.tl-zoom-controls [hidden] {
+  display: none;
+}
+
 #tl-range-label {
   font-family: var(--v-font-mono);
   font-size: 0.75rem;
@@ -558,6 +612,53 @@ a.breadcrumb-event:hover {
 #timeline-track {
   cursor: crosshair;
   height: 56px;
+}
+
+#timeline-track.is-panning {
+  cursor: grabbing;
+}
+
+.tl-scrollbar {
+  position: relative;
+  height: 10px;
+  margin-top: 0;
+  background: var(--v-bg-surface);
+  border: 1px solid var(--v-border);
+  border-bottom: none;
+  border-radius: var(--v-radius-sm) var(--v-radius-sm) 0 0;
+  cursor: pointer;
+  overflow: hidden;
+  touch-action: none;
+}
+
+.tl-scrollbar:not([hidden]) + #timeline-track {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+
+.tl-scrollbar-thumb {
+  position: absolute;
+  top: 1px;
+  bottom: 1px;
+  min-width: 24px;
+  background: var(--v-border-strong);
+  border-radius: 999px;
+  cursor: grab;
+  transition: background 0.15s ease;
+}
+
+.tl-scrollbar-thumb:hover,
+.tl-scrollbar-thumb.is-dragging {
+  background: var(--v-primary);
+}
+
+.tl-scrollbar-thumb.is-dragging {
+  cursor: grabbing;
+}
+
+.tl-marker.is-out-of-view,
+#tl-playhead.is-out-of-view {
+  display: none;
 }
 
 .tl-waveform {
@@ -770,10 +871,15 @@ a.breadcrumb-event:hover {
   background: rgba(61, 107, 255, 0.15);
   border-left: 1px dashed rgba(61, 107, 255, 0.5);
   border-right: 1px dashed rgba(61, 107, 255, 0.5);
-  cursor: pointer;
+  cursor: grab;
   pointer-events: auto;
+  touch-action: none;
   z-index: 3;
   transition: background 0.15s;
+}
+
+.tl-segment-block.is-dragging {
+  cursor: grabbing;
 }
 
 .tl-segment-block:hover {

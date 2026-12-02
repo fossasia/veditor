@@ -347,11 +347,25 @@
     <!-- Timeline & Cut Bounds -->
     <div class="timeline-section">
       <div class="timeline-label">
-        <span>Timeline</span>
+        <div class="timeline-label-left">
+          <span>Timeline</span>
+          <div class="tl-zoom-controls" id="tl-zoom-controls" aria-label="Timeline Zoom Controls">
+            <button type="button" class="btn btn-ghost btn-xs tl-zoom-btn" id="btn-tl-zoom-out" title="Zoom out timeline (-)">−</button>
+            <input type="range" id="tl-zoom-slider" class="tl-zoom-slider" min="0" max="100" step="1" value="0" aria-label="Timeline zoom level" title="Zoom timeline">
+            <button type="button" class="btn btn-ghost btn-xs tl-zoom-btn" id="btn-tl-zoom-in" title="Zoom in timeline (+)">+</button>
+            <span class="tl-zoom-badge" id="tl-zoom-badge">1.0x</span>
+            <button type="button" class="btn btn-ghost btn-xs tl-zoom-reset" id="btn-tl-zoom-fit" title="Zoom to fit cut with padding (0)" hidden>Fit</button>
+            <button type="button" class="btn btn-ghost btn-xs tl-zoom-reset" id="btn-tl-zoom-reset" title="Show full recording (1x)" hidden>Full</button>
+          </div>
+        </div>
         <span id="tl-range-label"></span>
       </div>
 
-      <div class="timeline-track" id="timeline-track">
+      <div class="tl-scrollbar" id="tl-scrollbar" hidden aria-label="Timeline horizontal scroll">
+        <div class="tl-scrollbar-thumb" id="tl-scrollbar-thumb"></div>
+      </div>
+
+      <div class="timeline-track" id="timeline-track" title="Click or drag to scrub · Scroll or pinch to zoom · Shift+scroll to pan">
         <canvas id="tl-waveform" class="tl-waveform" aria-hidden="true"></canvas>
         {% if talk.status in ['pending_bounds', 'needs_work'] and not awaiting_speaker %}
         <div id="tl-segments-container"></div>
