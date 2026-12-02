@@ -829,7 +829,10 @@ function updateCutMarkersUI() {
           const pointerId = e.pointerId;
           const startX = e.clientX;
           const origStart = seg.start;
-          const segDur = Math.max(0.1, seg.end - seg.start);
+          const origEnd = seg.end;
+          const segDur = Math.max(0.1, origEnd - origStart);
+          const curTime = video && Number.isFinite(video.currentTime) ? video.currentTime : origStart;
+          const playheadOffset = curTime >= origStart && curTime <= origEnd ? curTime - origStart : 0;
           const minStart = idx > 0 ? cutSegments[idx - 1].end : 0;
           const maxEnd = idx < cutSegments.length - 1 ? cutSegments[idx + 1].start : dur;
           const maxStart = Math.max(minStart, maxEnd - segDur);
@@ -881,6 +884,12 @@ function updateCutMarkersUI() {
             }
             if (inputInPoint) inputInPoint.value = formatTimecode(newStart);
             if (inputOutPoint) inputOutPoint.value = formatTimecode(newEnd);
+            if (video && video.duration && isFinite(video.duration)) {
+              const targetTime = Math.max(0, Math.min(video.duration, newStart + playheadOffset));
+              video.currentTime = targetTime;
+              if (timecode) timecode.textContent = formatTimecode(targetTime);
+              updatePlayheadPosition();
+            }
           }
 
           function onPointerUp(ev) {
