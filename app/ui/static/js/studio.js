@@ -118,8 +118,19 @@ let currentWaveformPeaks = [];
 let waveformAbortController = null;
 let timelineZoom = 1;
 let viewStartSec = 0;
+let activeTimelineGestures = 0;
 let isTimelineInteracting = false;
 let autoFollowPaused = false;
+
+function beginTimelineInteraction() {
+  activeTimelineGestures += 1;
+  isTimelineInteracting = true;
+}
+
+function endTimelineInteraction() {
+  activeTimelineGestures = Math.max(0, activeTimelineGestures - 1);
+  isTimelineInteracting = activeTimelineGestures > 0;
+}
 
 const initShellBounds = getStudioShell();
 if (initShellBounds) {
@@ -299,9 +310,13 @@ async function loadWaveformForUrl(videoUrl) {
 
 function initWaveformListeners() {
   if (!tlWaveform || !tlTrack) return;
-  window.addEventListener('resize', drawWaveform);
+  const onResize = () => {
+    drawWaveform();
+    updateTimelineZoomUI();
+  };
+  window.addEventListener('resize', onResize);
   if (window.ResizeObserver) {
-    const ro = new ResizeObserver(() => drawWaveform());
+    const ro = new ResizeObserver(onResize);
     ro.observe(tlTrack);
   }
   if (window.MutationObserver) {
@@ -588,10 +603,12 @@ function updateTimelineZoomUI() {
   if (tlScrollbar && tlScrollbarThumb) {
     tlScrollbar.hidden = !isZoomed;
     if (isZoomed && dur > 0) {
+      const maxStart = Math.max(0, dur - win.viewDur);
+      const scrollPct = maxStart > 0 ? Math.round((win.start / maxStart) * 100) : 0;
+      tlScrollbar.setAttribute('aria-valuenow', String(Math.max(0, Math.min(100, scrollPct))));
       const trackW = tlScrollbar.clientWidth;
       if (trackW > 0) {
         const thumbW = Math.max(24, (win.viewDur / dur) * trackW);
-        const maxStart = Math.max(0, dur - win.viewDur);
         const leftPx = maxStart > 0 ? (win.start / maxStart) * Math.max(0, trackW - thumbW) : 0;
         tlScrollbarThumb.style.width = `${thumbW}px`;
         tlScrollbarThumb.style.left = `${leftPx}px`;
@@ -599,6 +616,8 @@ function updateTimelineZoomUI() {
         tlScrollbarThumb.style.left = `${(win.start / dur) * 100}%`;
         tlScrollbarThumb.style.width = `${(win.viewDur / dur) * 100}%`;
       }
+    } else {
+      tlScrollbar.setAttribute('aria-valuenow', '0');
     }
   }
 }
@@ -830,7 +849,7 @@ function updateCutMarkersUI() {
           const startX = e.clientX;
           const origStart = seg.start;
           const origEnd = seg.end;
-          const segDur = Math.max(0.1, origEnd - origStart);
+          const segDur = Math.max(0, origEnd - origStart);
           const curTime = video && Number.isFinite(video.currentTime) ? video.currentTime : origStart;
           const playheadOffset = curTime >= origStart && curTime <= origEnd ? curTime - origStart : 0;
           const minStart = idx > 0 ? cutSegments[idx - 1].end : 0;
@@ -838,10 +857,11 @@ function updateCutMarkersUI() {
           const maxStart = Math.max(minStart, maxEnd - segDur);
           let moved = false;
 
+          let dragEnded = false;
           try {
-            segDiv.setPointerCapture(pointerId);
+            segmentsContainer.setPointerCapture(pointerId);
           } catch (_) {}
-          isTimelineInteracting = true;
+          beginTimelineInteraction();
           segDiv.classList.add('is-dragging');
 
           function onPointerMove(ev) {
@@ -865,8 +885,9 @@ function updateCutMarkersUI() {
 
             const nextSPct = Math.max(0, Math.min(100, timeToViewPct(newStart)));
             const nextEPct = Math.max(0, Math.min(100, timeToViewPct(newEnd)));
-            segDiv.style.left = `${nextSPct}%`;
-            segDiv.style.width = `${Math.max(0, nextEPct - nextSPct)}%`;
+            const activeSegEl = segmentsContainer.children[idx] || segDiv;
+            activeSegEl.style.left = `${nextSPct}%`;
+            activeSegEl.style.width = `${Math.max(0, nextEPct - nextSPct)}%`;
 
             const mInPct = timeToViewPct(newStart);
             const mOutPct = timeToViewPct(newEnd);
@@ -893,15 +914,17 @@ function updateCutMarkersUI() {
           }
 
           function onPointerUp(ev) {
-            if (ev.pointerId !== pointerId) return;
+            if (ev.pointerId !== pointerId || dragEnded) return;
+            dragEnded = true;
             try {
-              segDiv.releasePointerCapture(pointerId);
+              segmentsContainer.releasePointerCapture(pointerId);
             } catch (_) {}
-            isTimelineInteracting = false;
+            endTimelineInteraction();
             segDiv.classList.remove('is-dragging');
-            segDiv.removeEventListener('pointermove', onPointerMove);
-            segDiv.removeEventListener('pointerup', onPointerUp);
-            segDiv.removeEventListener('pointercancel', onPointerUp);
+            segmentsContainer.removeEventListener('pointermove', onPointerMove);
+            segmentsContainer.removeEventListener('pointerup', onPointerUp);
+            segmentsContainer.removeEventListener('pointercancel', onPointerUp);
+            segmentsContainer.removeEventListener('lostpointercapture', onPointerUp);
 
             if (!moved && video && video.duration && isFinite(video.duration)) {
               video.currentTime = clientXToTime(ev.clientX);
@@ -909,9 +932,10 @@ function updateCutMarkersUI() {
             updateCutMarkersUI();
           }
 
-          segDiv.addEventListener('pointermove', onPointerMove);
-          segDiv.addEventListener('pointerup', onPointerUp);
-          segDiv.addEventListener('pointercancel', onPointerUp);
+          segmentsContainer.addEventListener('pointermove', onPointerMove);
+          segmentsContainer.addEventListener('pointerup', onPointerUp);
+          segmentsContainer.addEventListener('pointercancel', onPointerUp);
+          segmentsContainer.addEventListener('lostpointercapture', onPointerUp);
         });
         return segDiv;
       })
@@ -1209,13 +1233,13 @@ if (tlTrack) {
     if (tlStartMarker && (e.target === tlStartMarker || tlStartMarker.contains(e.target))) return;
     if (tlEndMarker && (e.target === tlEndMarker || tlEndMarker.contains(e.target))) return;
     activeTrackPointerId = e.pointerId;
+    beginTimelineInteraction();
     try {
       tlTrack.setPointerCapture(activeTrackPointerId);
     } catch (_) {}
     if ((e.button === 1 || e.shiftKey) && timelineZoom > 1.001) {
       e.preventDefault();
       trackDragMode = 'pan';
-      isTimelineInteracting = true;
       panLastClientX = e.clientX;
       tlTrack.classList.add('is-panning');
     } else {
@@ -1246,7 +1270,7 @@ if (tlTrack) {
     } catch (_) {}
     activeTrackPointerId = null;
     trackDragMode = null;
-    isTimelineInteracting = false;
+    endTimelineInteraction();
     tlTrack.classList.remove('is-panning');
   }
 
@@ -1317,7 +1341,7 @@ if (tlScrollbar && tlScrollbarThumb) {
     if (!dur || dur <= 0) return;
     e.preventDefault();
     sbPointerId = e.pointerId;
-    isTimelineInteracting = true;
+    beginTimelineInteraction();
     try {
       tlScrollbar.setPointerCapture(sbPointerId);
     } catch (_) {}
@@ -1367,12 +1391,29 @@ if (tlScrollbar && tlScrollbarThumb) {
       tlScrollbar.releasePointerCapture(sbPointerId);
     } catch (_) {}
     sbPointerId = null;
-    isTimelineInteracting = false;
+    endTimelineInteraction();
     tlScrollbarThumb.classList.remove('is-dragging');
   }
 
   tlScrollbar.addEventListener('pointerup', stopScrollbarDrag);
   tlScrollbar.addEventListener('pointercancel', stopScrollbarDrag);
+
+  tlScrollbar.addEventListener('keydown', e => {
+    if (timelineZoom <= 1.001) return;
+    const win = getViewWindow();
+    if (!win.dur || win.dur <= 0) return;
+    let delta = null;
+    if (e.key === 'ArrowLeft') delta = -win.viewDur * 0.1;
+    else if (e.key === 'ArrowRight') delta = win.viewDur * 0.1;
+    else if (e.key === 'PageUp') delta = -win.viewDur * 0.8;
+    else if (e.key === 'PageDown') delta = win.viewDur * 0.8;
+    else if (e.key === 'Home') delta = -win.start;
+    else if (e.key === 'End') delta = win.dur;
+    if (delta !== null) {
+      e.preventDefault();
+      panTimelineBy(delta);
+    }
+  });
 }
 
 function setupMarkerDrag(markerEl, isStart) {
