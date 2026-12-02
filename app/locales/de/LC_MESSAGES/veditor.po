@@ -18,84 +18,84 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.19.0\n"
 
-#: app/ui/templates/base.html.jinja:28
+#: app/ui/templates/base.html.jinja:29
 msgid "Toggle sidebar"
 msgstr "Seitenleiste umschalten"
 
-#: app/ui/templates/base.html.jinja:36
+#: app/ui/templates/base.html.jinja:37
 msgid "VEditor home"
 msgstr "VEditor-Startseite"
 
-#: app/ui/templates/base.html.jinja:44
+#: app/ui/templates/base.html.jinja:45
 msgid "Talks Dashboard"
 msgstr "Vortrags-Dashboard"
 
-#: app/ui/templates/base.html.jinja:59
+#: app/ui/templates/base.html.jinja:60
 msgid "Language"
 msgstr "Sprache"
 
-#: app/ui/templates/base.html.jinja:69
+#: app/ui/templates/base.html.jinja:70
 msgid "Admin"
 msgstr "Admin"
 
-#: app/ui/templates/base.html.jinja:70
+#: app/ui/templates/base.html.jinja:71
 msgid "Organizer"
 msgstr "Organisator"
 
-#: app/ui/templates/base.html.jinja:71
+#: app/ui/templates/base.html.jinja:72
 msgid "Speaker"
 msgstr "Vortragende"
 
-#: app/ui/templates/base.html.jinja:72
+#: app/ui/templates/base.html.jinja:73
 msgid "User"
 msgstr "Benutzer"
 
-#: app/ui/templates/base.html.jinja:77
+#: app/ui/templates/base.html.jinja:78
 msgid "User menu"
 msgstr "Benutzermenü"
 
-#: app/ui/templates/base.html.jinja:85
+#: app/ui/templates/base.html.jinja:86
 msgid "Signed in as"
 msgstr "Angemeldet als"
 
-#: app/ui/templates/base.html.jinja:91
+#: app/ui/templates/base.html.jinja:92
 #, python-format
 msgid "SSO (%(role)s)"
 msgstr "SSO (%(role)s)"
 
-#: app/ui/templates/base.html.jinja:104 app/ui/templates/base.html.jinja:147
+#: app/ui/templates/base.html.jinja:105 app/ui/templates/base.html.jinja:148
 msgid "Light Mode"
 msgstr "Hellmodus"
 
-#: app/ui/templates/base.html.jinja:105 app/ui/templates/base.html.jinja:115
-#: app/ui/templates/base.html.jinja:148
+#: app/ui/templates/base.html.jinja:106 app/ui/templates/base.html.jinja:116
+#: app/ui/templates/base.html.jinja:149
 msgid "Dark Mode"
 msgstr "Dunkelmodus"
 
-#: app/ui/templates/base.html.jinja:106 app/ui/templates/base.html.jinja:149
+#: app/ui/templates/base.html.jinja:107 app/ui/templates/base.html.jinja:150
 msgid "Switch to Light Mode"
 msgstr "Zum Hellmodus wechseln"
 
-#: app/ui/templates/base.html.jinja:107 app/ui/templates/base.html.jinja:150
+#: app/ui/templates/base.html.jinja:108 app/ui/templates/base.html.jinja:151
 msgid "Switch to Dark Mode"
 msgstr "Zum Dunkelmodus wechseln"
 
-#: app/ui/templates/base.html.jinja:125
+#: app/ui/templates/base.html.jinja:126
 msgid "Admin Console"
 msgstr "Admin-Konsole"
 
-#: app/ui/templates/base.html.jinja:135
+#: app/ui/templates/base.html.jinja:136
 msgid "Log out"
 msgstr "Abmelden"
 
-#: app/ui/templates/base.html.jinja:141
+#: app/ui/templates/base.html.jinja:142
 msgid "Log in"
 msgstr "Anmelden"
 
-#: app/ui/templates/base.html.jinja:142
+#: app/ui/templates/base.html.jinja:143
 msgid "Sign up"
 msgstr "Registrieren"
 
-#: app/ui/templates/base.html.jinja:146
+#: app/ui/templates/base.html.jinja:147
 msgid "Toggle Theme"
 msgstr "Design umschalten"
