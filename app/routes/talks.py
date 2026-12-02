@@ -45,7 +45,6 @@ from ..config import get_setting, settings
 from ..consts import (
     AuthRole,
     AuthSource,
-    CutConflictCode,
     JobKind,
     JobStatus,
     SSOScopeType,
@@ -596,13 +595,9 @@ def _cut_conflict_response(talk: models.Talk, message: str) -> JSONResponse:
     body = schemas.CutConflictResponse(
         detail=message,
         conflict=schemas.CutConflictDetail(
-            code=CutConflictCode.ALREADY_EDITED,
             status=talk.status,
             cut_by_email=talk.cut_by_email,
             cut_at=talk.cut_at,
-            cut_start=talk.cut_start,
-            cut_end=talk.cut_end,
-            cut_segments=talk.cut_segments,
         ),
     )
     return JSONResponse(
@@ -662,23 +657,22 @@ def submit_cut_bounds(
     if is_speaker or 'expected_cut_at' in payload.model_fields_set:
         expected_at = _normalize_dt(payload.expected_cut_at)
         current_at = _normalize_dt(talk.cut_at)
-        changed = (expected_at is None) != (current_at is None) or (
+        if (expected_at is None) != (current_at is None) or (
             expected_at is not None
             and current_at is not None
             and abs((current_at - expected_at).total_seconds()) > 0.001
-        )
-        if changed:
-            same_editor = (
-                user.email is not None
-                and talk.cut_by_email is not None
+        ):
+            same_editor = bool(
+                user.email
+                and talk.cut_by_email
                 and user.email.strip().lower() == talk.cut_by_email.lower()
             )
-            detail = (
+            return _cut_conflict_response(
+                talk,
                 'This talk was updated since you loaded it; please review the latest edit before submitting'
                 if same_editor
-                else 'This talk was already edited by another speaker'
+                else 'This talk was already edited by another speaker',
             )
-            return _cut_conflict_response(talk, detail)
 
     parsed_segs = payload.parsed_segments()
     cut_start_s, cut_end_s = payload.parsed_seconds()
@@ -758,7 +752,10 @@ def submit_cut_bounds(
         logger.error('Failed to enqueue cut job for talk %s: %s', talk.id, exc)
         db.rollback()
         locked = db.scalar(
-            select(models.Talk).where(models.Talk.id == talk.id).with_for_update()
+            select(models.Talk)
+            .where(models.Talk.id == talk.id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
         )
         if (
             locked is not None
@@ -938,11 +935,13 @@ def handoff_talk(
     if talk.status == TalkStatus.PENDING_INTRO_OUTRO:
         _apply_intro_outro_config(talk, payload, storage)
     assigned_speaker_emails: list[str] | None = None
-    if payload.speaker_emails is not None:
-        talk.speaker_emails = normalize_speaker_emails(payload.speaker_emails)
-        assigned_speaker_emails = list(talk.speaker_emails)
-    elif payload.speaker_email is not None:
-        talk.speaker_emails = normalize_speaker_emails(payload.speaker_email)
+    raw_speakers = (
+        payload.speaker_emails
+        if payload.speaker_emails is not None
+        else payload.speaker_email
+    )
+    if raw_speakers is not None:
+        talk.speaker_emails = normalize_speaker_emails(raw_speakers)
         assigned_speaker_emails = list(talk.speaker_emails)
 
     event = (
@@ -967,11 +966,7 @@ def handoff_talk(
             )
 
     now = datetime.now(UTC)
-    handed_off_at = (
-        talk.handed_off_at.replace(tzinfo=UTC)
-        if talk.handed_off_at and talk.handed_off_at.tzinfo is None
-        else talk.handed_off_at
-    )
+    handed_off_at = _normalize_dt(talk.handed_off_at)
     if (
         not is_eventyay
         and talk.speaker_emails
@@ -1004,7 +999,10 @@ def handoff_talk(
             )
             db.rollback()
             locked = db.scalar(
-                select(models.Talk).where(models.Talk.id == talk.id).with_for_update()
+                select(models.Talk)
+                .where(models.Talk.id == talk.id)
+                .with_for_update()
+                .execution_options(populate_existing=True)
             )
             if (
                 locked is not None
@@ -1534,58 +1532,50 @@ def _extract_talk_speaker_emails(
     """Collect all speaker email addresses from supported schedule talk schemas."""
     collected: list[str] = []
 
+    def _lookup_email(key: Any) -> str | None:
+        if key is None or key == '':
+            return None
+        entry = speakers_lookup.get(key)
+        if entry is None:
+            entry = speakers_lookup.get(str(key))
+        return entry.get('email') if entry else None
+
     def _add(raw: Any) -> None:
-        if raw is None:
-            return
         if isinstance(raw, list):
             for item in raw:
                 _add(item)
-        elif isinstance(raw, str):
-            collected.extend(normalize_speaker_emails(raw))
-        else:
-            val = _extract_string_value(raw)
-            if val:
-                collected.extend(normalize_speaker_emails(val))
-
-    def _add_entry_list(entries: Any) -> None:
-        if not isinstance(entries, list):
-            return
-        for entry in entries:
-            if isinstance(entry, dict):
-                if entry.get('email'):
-                    _add(entry['email'])
-                    continue
-                code = next(
-                    (
-                        val
-                        for key in ('code', 'id', 'guid', 'pk', 'slug')
-                        if (val := entry.get(key)) is not None and val != ''
-                    ),
-                    None,
-                )
-                lookup = speakers_lookup.get(code) if code is not None else None
-                if lookup is None and code is not None:
-                    lookup = speakers_lookup.get(str(code))
-                if lookup and lookup.get('email'):
-                    _add(lookup['email'])
-            elif isinstance(entry, (str, int)):
-                lookup = speakers_lookup.get(entry)
-                if lookup is None:
-                    lookup = speakers_lookup.get(str(entry))
-                if lookup and lookup.get('email'):
-                    _add(lookup['email'])
-                elif isinstance(entry, str) and '@' in entry:
-                    _add(entry)
+        elif val := _extract_string_value(raw):
+            collected.append(val)
 
     _add(t_info.get('speaker_emails'))
     _add(t_info.get('speaker_email'))
-    _add_entry_list(t_info.get('persons'))
-    _add_entry_list(t_info.get('speakers'))
-    speaker = t_info.get('speaker')
-    if isinstance(speaker, dict) and speaker.get('email'):
-        _add(speaker['email'])
-    elif isinstance(speaker, str) and '@' in speaker:
-        _add(speaker)
+    entries: list[Any] = [
+        item
+        for key in ('persons', 'speakers')
+        if isinstance(raw_list := t_info.get(key), list)
+        for item in raw_list
+    ]
+    if (speaker := t_info.get('speaker')) is not None:
+        entries.append(speaker)
+    for entry in entries:
+        if isinstance(entry, dict):
+            if entry.get('email'):
+                _add(entry['email'])
+            else:
+                code = next(
+                    (
+                        val
+                        for k in ('code', 'id', 'guid', 'pk', 'slug')
+                        if (val := entry.get(k)) is not None and val != ''
+                    ),
+                    None,
+                )
+                _add(_lookup_email(code))
+        elif isinstance(entry, (str, int)):
+            if email := _lookup_email(entry):
+                _add(email)
+            elif isinstance(entry, str) and '@' in entry:
+                _add(entry)
 
     return normalize_speaker_emails(collected)
 

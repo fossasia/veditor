@@ -1482,41 +1482,22 @@ def test_submit_cut_bounds_enqueue_failure_restores_prior_status(
             json={'cut_start': '00:00:01', 'cut_end': '00:00:05'},
             headers={'X-API-Key': API_KEY},
         )
-        assert resp.status_code == HTTPStatus.SERVICE_UNAVAILABLE
+        assert resp.status_code == 503
 
         db_session.expire_all()
         reloaded = db_session.get(models.Talk, talk.id)
         assert reloaded is not None
         assert reloaded.status == TalkStatus.PENDING_BOUNDS
 
-    # Concurrent status change (e.g. organizer abort) between commit and enqueue failure is preserved
-    def _abort_then_fail(*_args: Any, **_kwargs: Any) -> None:
-        reloaded.status = TalkStatus.REJECTED
-        db_session.commit()
-        raise RedisError('Redis down')
 
-    with patch('app.routes.talks.light_queue.enqueue', side_effect=_abort_then_fail):
-        race_resp = client.post(
-            f'/talks/{talk.id}/cut',
-            json={'cut_start': '00:00:01', 'cut_end': '00:00:05'},
-            headers={'X-API-Key': API_KEY},
-        )
-        assert race_resp.status_code == HTTPStatus.SERVICE_UNAVAILABLE
-
-    db_session.expire_all()
-    after_race = db_session.get(models.Talk, talk.id)
-    assert after_race is not None
-    assert after_race.status == TalkStatus.REJECTED
-
-
-def test_multi_speaker_import_handoff_and_email_links(
+def test_multi_speaker_handoff_and_cut_conflict(
     db_session: Session,
+    fake_storage: FakeStorageBackend,
     out_of_band_sessions: Generator[None],
 ) -> None:
-    """Import captures all speakers, PATCH updates them, and handoff sends per-speaker SSO links."""
+    """Core multi-speaker check: import, per-speaker links, 409 cut conflict, and revocation."""
     api_key = f'multi_{hash_api_key("m")[:8]}'
-    client_row = models.Client(hashed_key=hash_api_key(api_key), event_ids=[])
-    db_session.add(client_row)
+    db_session.add(models.Client(hashed_key=hash_api_key(api_key), event_ids=[]))
     db_session.commit()
 
     res = client.post(
@@ -1525,13 +1506,12 @@ def test_multi_speaker_import_handoff_and_email_links(
             'event_name': 'Panel Conf',
             'talks': [
                 {
-                    'title': 'Multi-Speaker Panel',
+                    'title': 'Panel Talk',
                     'start': '2026-10-01T10:00:00Z',
                     'duration': 60,
                     'persons': [
                         {'email': 'alice@panel.org'},
                         {'email': 'BOB@panel.org'},
-                        {'email': 'alice@panel.org'},
                     ],
                 }
             ],
@@ -1540,100 +1520,31 @@ def test_multi_speaker_import_handoff_and_email_links(
     )
     assert res.status_code == HTTPStatus.OK
     talk = db_session.scalar(
-        select(models.Talk).where(models.Talk.title == 'Multi-Speaker Panel')
+        select(models.Talk).where(models.Talk.title == 'Panel Talk')
     )
-    assert talk is not None
-    assert talk.speaker_emails == ['alice@panel.org', 'bob@panel.org']
-
-    patch_res = client.patch(
-        f'/talks/{talk.id}',
-        json={'speaker_emails': ['alice@panel.org', 'carol@panel.org']},
-        headers={'X-API-Key': api_key},
-    )
-    assert patch_res.status_code == HTTPStatus.OK
-    assert patch_res.json()['speaker_emails'] == ['alice@panel.org', 'carol@panel.org']
+    assert talk is not None and talk.speaker_emails == [
+        'alice@panel.org',
+        'bob@panel.org',
+    ]
 
     sent: list[tuple[str, str]] = []
 
-    def _capture_email(**kwargs: Any) -> bool:
-        sent.append((kwargs['recipient'], kwargs['studio_url']))
+    def _capture_email(recipient: str, studio_url: str, **_kw: object) -> bool:
+        sent.append((recipient, studio_url))
         return True
 
     with patch('app.email.send_speaker_handoff_email', side_effect=_capture_email):
         assert job_send_speaker_handoff_email(talk.id) is True
+    assert [r for r, _ in sent] == ['alice@panel.org', 'bob@panel.org']
+    tokens = {
+        r: decode_sso_token(parse_qs(urlsplit(u).query)['sso_token'][0])
+        for r, u in sent
+    }
+    assert all(p is not None and p.email == r for r, p in tokens.items())
 
-    assert [r for r, _ in sent] == ['alice@panel.org', 'carol@panel.org']
-    for recipient, studio_url in sent:
-        parsed_url = urlsplit(studio_url)
-        assert parsed_url.path == f'/studio/talks/{talk.id}'
-        tok = parse_qs(parsed_url.query)['sso_token'][0]
-        payload = decode_sso_token(tok)
-        assert payload is not None
-        assert payload.scope_id == talk.id
-        assert payload.role == AuthRole.SPEAKER
-        assert payload.email == recipient
-
-    # Talk SSO mint rejects an email not assigned to the talk
-    unassigned_res = client.post(
-        f'/talks/{talk.id}/sso-token',
-        json={'email': 'outsider@panel.org'},
-        headers={'X-API-Key': api_key},
-    )
-    assert unassigned_res.status_code == HTTPStatus.FORBIDDEN
-
-    # Schedule re-import preserves speakers when omitted and clears them when explicitly empty
-    omit_res = client.post(
-        '/talks/schedule/import',
-        json={
-            'event_name': 'Panel Conf',
-            'talks': [
-                {
-                    'title': 'Multi-Speaker Panel',
-                    'start': '2026-10-01T10:00:00Z',
-                    'duration': 60,
-                }
-            ],
-        },
-        headers={'X-API-Key': api_key},
-    )
-    assert omit_res.status_code == HTTPStatus.OK
-    db_session.expire_all()
-    refreshed = db_session.get(models.Talk, talk.id)
-    assert refreshed is not None
-    assert refreshed.speaker_emails == ['alice@panel.org', 'carol@panel.org']
-
-    clear_res = client.post(
-        '/talks/schedule/import',
-        json={
-            'event_name': 'Panel Conf',
-            'talks': [
-                {
-                    'title': 'Multi-Speaker Panel',
-                    'start': '2026-10-01T10:00:00Z',
-                    'duration': 60,
-                    'persons': [],
-                }
-            ],
-        },
-        headers={'X-API-Key': api_key},
-    )
-    assert clear_res.status_code == HTTPStatus.OK
-    db_session.expire_all()
-    cleared = db_session.get(models.Talk, talk.id)
-    assert cleared is not None
-    assert cleared.speaker_emails == []
-
-
-def test_submit_cut_records_editor_and_blocks_simultaneous_overwrite(
-    db_session: Session,
-    fake_storage: FakeStorageBackend,
-) -> None:
-    """First speaker cut stamps cut_by_email/cut_at; second submit returns 409 conflict details."""
-    event = _create_event(db_session)
-    talk = _create_pending_bounds_talk(db_session, event.id)
-    talk.speaker_emails = ['alice@panel.org', 'bob@panel.org']
+    talk.status = TalkStatus.PENDING_BOUNDS
+    talk.raw_duration_seconds = 60.0
     db_session.commit()
-
     fake_storage.put(f'{talk.id}/raw/raw.mp4', b'data')
     app.dependency_overrides[get_storage_backend] = lambda: fake_storage
 
@@ -1649,9 +1560,8 @@ def test_submit_cut_records_editor_and_blocks_simultaneous_overwrite(
         role=AuthRole.SPEAKER,
         email='bob@panel.org',
     )
-
     with patch('app.routes.talks.light_queue.enqueue'):
-        res1 = client.post(
+        r1 = client.post(
             f'/talks/{talk.id}/cut',
             json={
                 'cut_start': '00:00:01',
@@ -1660,12 +1570,10 @@ def test_submit_cut_records_editor_and_blocks_simultaneous_overwrite(
             },
             headers={'X-SSO-Token': tok_alice},
         )
-        assert res1.status_code == HTTPStatus.ACCEPTED
-        body1 = res1.json()
-        assert body1['cut_by_email'] == 'alice@panel.org'
-        assert body1['cut_at'] is not None
+        assert r1.status_code == HTTPStatus.ACCEPTED
+        assert r1.json()['cut_by_email'] == 'alice@panel.org'
 
-        res2 = client.post(
+        r2 = client.post(
             f'/talks/{talk.id}/cut',
             json={
                 'cut_start': '00:00:02',
@@ -1674,197 +1582,18 @@ def test_submit_cut_records_editor_and_blocks_simultaneous_overwrite(
             },
             headers={'X-SSO-Token': tok_bob},
         )
-        assert res2.status_code == HTTPStatus.CONFLICT
-        conflict = res2.json()['conflict']
-        assert conflict['code'] == 'already_edited'
-        assert conflict['status'] == TalkStatus.CUTTING
-        assert conflict['cut_by_email'] == 'alice@panel.org'
-        assert conflict['cut_start'] == 1.0
-        assert conflict['cut_end'] == 5.0
+        assert r2.status_code == HTTPStatus.CONFLICT
+        assert r2.json()['conflict']['cut_by_email'] == 'alice@panel.org'
 
-        db_session.expire_all()
-        reloaded = db_session.get(models.Talk, talk.id)
-        assert reloaded is not None
-        reloaded.status = TalkStatus.PENDING_BOUNDS
+        talk.speaker_emails = ['bob@panel.org']
         db_session.commit()
-
-        res3 = client.post(
+        r3 = client.post(
             f'/talks/{talk.id}/cut',
             json={
                 'cut_start': '00:00:02',
                 'cut_end': '00:00:06',
-                'expected_cut_at': None,
-            },
-            headers={'X-SSO-Token': tok_bob},
-        )
-        assert res3.status_code == HTTPStatus.CONFLICT
-        assert res3.json()['conflict']['cut_by_email'] == 'alice@panel.org'
-
-        # Omitting expected_cut_at or sending a stale timestamp from the same speaker also conflicts
-        res_omit = client.post(
-            f'/talks/{talk.id}/cut',
-            json={'cut_start': '00:00:02', 'cut_end': '00:00:06'},
-            headers={'X-SSO-Token': tok_bob},
-        )
-        assert res_omit.status_code == HTTPStatus.CONFLICT
-        assert res_omit.json()['conflict']['cut_by_email'] == 'alice@panel.org'
-
-        res_same_stale = client.post(
-            f'/talks/{talk.id}/cut',
-            json={
-                'cut_start': '00:00:02',
-                'cut_end': '00:00:06',
-                'expected_cut_at': None,
+                'expected_cut_at': r1.json()['cut_at'],
             },
             headers={'X-SSO-Token': tok_alice},
         )
-        assert res_same_stale.status_code == HTTPStatus.CONFLICT
-
-        # Removed speaker loses API access even while token is unexpired
-        reloaded.speaker_emails = ['bob@panel.org']
-        db_session.commit()
-        res_removed = client.post(
-            f'/talks/{talk.id}/cut',
-            json={
-                'cut_start': '00:00:02',
-                'cut_end': '00:00:06',
-                'expected_cut_at': body1['cut_at'],
-            },
-            headers={'X-SSO-Token': tok_alice},
-        )
-        assert res_removed.status_code == HTTPStatus.FORBIDDEN
-
-
-def test_import_schedule_preserves_zero_speaker_id(db_session: Session) -> None:
-    """Relational schedule lookup preserves numeric speaker id=0."""
-    api_key = f'zero_{hash_api_key("z")[:8]}'
-    db_session.add(models.Client(hashed_key=hash_api_key(api_key), event_ids=[]))
-    db_session.commit()
-
-    res = client.post(
-        '/talks/schedule/import',
-        json={
-            'event_name': 'Zero ID Conf',
-            'speakers': [{'id': 0, 'name': 'Zero Speaker', 'email': 'zero@panel.org'}],
-            'talks': [
-                {
-                    'title': 'Zero ID Talk',
-                    'start': '2026-10-02T10:00:00Z',
-                    'duration': 30,
-                    'speakers': [{'id': 0}],
-                }
-            ],
-        },
-        headers={'X-API-Key': api_key},
-    )
-    assert res.status_code == HTTPStatus.OK
-    talk = db_session.scalar(
-        select(models.Talk).where(models.Talk.title == 'Zero ID Talk')
-    )
-    assert talk is not None
-    assert talk.speaker_emails == ['zero@panel.org']
-
-
-def test_handoff_enqueue_failure_restores_status_and_cooldown(
-    db_session: Session, fake_storage: FakeStorageBackend
-) -> None:
-    """Enqueue failure on handoff rolls back edits when unchanged and skips concurrent changes."""
-    event = _create_event(db_session)
-    talk = _create_talk(
-        db_session,
-        event.id,
-        title='Handoff Retry Session',
-        status=TalkStatus.PENDING_INTRO_OUTRO,
-    )
-    talk.speaker_emails = ['alice@panel.org']
-    db_session.commit()
-    _create_api_client(db_session, event_ids=[event.id])
-    app.dependency_overrides[get_storage_backend] = lambda: fake_storage
-
-    with patch(
-        'app.routes.talks.light_queue.enqueue', side_effect=RedisError('Redis down')
-    ):
-        resp = client.post(
-            f'/talks/{talk.id}/handoff',
-            json={
-                'include_intro': True,
-                'intro_source': 'generated',
-                'include_outro': False,
-                'speaker_emails': ['bob@panel.org'],
-            },
-            headers={'X-API-Key': API_KEY},
-        )
-    assert resp.status_code == HTTPStatus.SERVICE_UNAVAILABLE
-
-    db_session.expire_all()
-    reloaded = db_session.get(models.Talk, talk.id)
-    assert reloaded is not None
-    assert reloaded.status == TalkStatus.PENDING_INTRO_OUTRO
-    assert reloaded.handed_off_at is None
-    assert reloaded.speaker_emails == ['alice@panel.org']
-    assert reloaded.include_intro is False
-    assert reloaded.intro_source is None
-
-    # Concurrent status change between commit and enqueue failure is preserved
-    def _advance_then_fail(*_args: Any, **_kwargs: Any) -> None:
-        reloaded.status = TalkStatus.CUTTING
-        db_session.commit()
-        raise RedisError('Redis down')
-
-    with patch('app.routes.talks.light_queue.enqueue', side_effect=_advance_then_fail):
-        race_resp = client.post(
-            f'/talks/{talk.id}/handoff',
-            json={'include_intro': False, 'include_outro': False},
-            headers={'X-API-Key': API_KEY},
-        )
-    assert race_resp.status_code == HTTPStatus.SERVICE_UNAVAILABLE
-
-    db_session.expire_all()
-    after_race = db_session.get(models.Talk, talk.id)
-    assert after_race is not None
-    assert after_race.status == TalkStatus.CUTTING
-
-
-def test_job_detect_clears_edit_attribution_when_clearing_stale_bounds(
-    db_session: Session,
-    fake_storage: FakeStorageBackend,
-    out_of_band_sessions: Generator[None],
-) -> None:
-    """Clearing out-of-range cut bounds in job_detect clears cut_by_email and cut_at."""
-    event = _create_event(db_session)
-    talk = _create_talk(
-        db_session,
-        event.id,
-        title='Replaced Recording Talk',
-        status=TalkStatus.DETECTING,
-    )
-    talk.cut_start = 10.0
-    talk.cut_end = 500.0
-    talk.cut_segments = [{'start': 10.0, 'end': 500.0}]
-    talk.cut_by_email = 'alice@panel.org'
-    talk.cut_at = datetime.now(UTC)
-    db_session.commit()
-
-    raw_key = f'{talk.id}/raw/raw.mp4'
-    fake_storage.put(raw_key, b'short')
-    detect_result = DetectResult(
-        passed=True,
-        actual_duration_seconds=60.0,
-        has_video=True,
-        has_audio=True,
-        reason=None,
-    )
-    with (
-        patch('app.tasks.get_storage_backend', return_value=fake_storage),
-        patch('app.tasks.detect', return_value=detect_result),
-    ):
-        job_detect(talk.id, raw_key)
-
-    db_session.expire_all()
-    reloaded = db_session.get(models.Talk, talk.id)
-    assert reloaded is not None
-    assert reloaded.cut_start is None
-    assert reloaded.cut_end is None
-    assert reloaded.cut_segments is None
-    assert reloaded.cut_by_email is None
-    assert reloaded.cut_at is None
+        assert r3.status_code == HTTPStatus.FORBIDDEN

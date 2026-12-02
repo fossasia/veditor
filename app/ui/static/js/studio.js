@@ -1134,49 +1134,29 @@ document.addEventListener('keydown', e => {
 
 // ── Interactive Pipeline Actions ────────────────────────────────
 function parseSpeakerEmails(raw) {
-  if (!raw) return [];
-  let list = [];
-  if (Array.isArray(raw)) {
-    list = raw;
-  } else if (typeof raw === 'string' && raw.trim().startsWith('[')) {
-    try {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) list = parsed;
-    } catch (_) {
-      list = raw.split(',');
-    }
-  } else {
-    list = String(raw).split(',');
-  }
-  return [...new Set(list.map(e => String(e || '').trim().toLowerCase()).filter(Boolean))];
-}
-
-function formatEditTime(iso) {
-  if (!iso) return '';
-  const d = new Date(iso);
-  return isNaN(d.getTime()) ? '' : d.toLocaleString();
+  return raw ? [...new Set(String(raw).split(',').map(e => e.trim().toLowerCase()).filter(Boolean))] : [];
 }
 
 async function promptExistingEdit(talkId, info, { reloadOnKeep = false } = {}) {
   if (!window.Modal) return;
   const status = info?.status || '';
   const who = info?.cut_by_email || 'Another speaker';
-  const when = formatEditTime(info?.cut_at);
+  const parsedTime = info?.cut_at ? new Date(info.cut_at) : null;
+  const when = parsedTime && !isNaN(parsedTime.getTime()) ? parsedTime.toLocaleString() : '';
 
-  if (['cutting', 'generating_previews'].includes(status)) {
-    await Modal.alert({
-      title: 'Edit Currently Processing',
-      message: `${who} just submitted an edit${when ? ` (${when})` : ''} and the preview is still rendering. Please check back shortly.`,
-    });
-    if (reloadOnKeep) location.reload();
-    return;
-  }
-
-  if (['assembling', 'transcoding', 'uploading', 'done'].includes(status)) {
-    await Modal.alert({
-      title: 'Video Already Finalized',
-      message: 'This video has already been edited and approved by a co-speaker. Edits are locked — please contact an organizer if a change is still required.',
-    });
+  const lockNotice = ['cutting', 'generating_previews'].includes(status)
+    ? {
+        title: 'Edit Currently Processing',
+        message: `${who} just submitted an edit${when ? ` (${when})` : ''} and the preview is still rendering. Please check back shortly.`,
+      }
+    : ['assembling', 'transcoding', 'uploading', 'done'].includes(status)
+      ? {
+          title: 'Video Already Finalized',
+          message: 'This video has already been edited and approved by a co-speaker. Edits are locked — please contact an organizer if a change is still required.',
+        }
+      : null;
+  if (lockNotice) {
+    await Modal.alert(lockNotice);
     if (reloadOnKeep) location.reload();
     return;
   }
@@ -1202,19 +1182,20 @@ function maybeShowSpeakerEditModal() {
   const shell = getStudioShell();
   if (!shell || shell.dataset.speakerViewer !== 'true') return;
   const status = getTalkStatus();
-  const viewer = (shell.dataset.currentUserEmail || '').trim().toLowerCase();
-  const cutBy = (shell.dataset.cutByEmail || '').trim().toLowerCase();
-  const cutAt = shell.dataset.cutAt || '';
-  const speakers = parseSpeakerEmails(shell.dataset.speakerEmails || shell.dataset.speakerEmail);
   const isSpeakerOnly = shell.dataset.speakerLocked === 'true';
-  const editedByOther = cutBy ? (!viewer || cutBy !== viewer) : (speakers.length > 1 && Boolean(cutAt));
+  const editedByOther = shell.dataset.otherSpeakerEdited === 'true';
+  const speakers = parseSpeakerEmails(shell.dataset.speakerEmails || shell.dataset.speakerEmail);
 
-  if (status === 'preview' && editedByOther) {
-    promptExistingEdit(getTalkId(), { status, cut_by_email: cutBy, cut_at: cutAt }).catch(() => {});
-  } else if (isSpeakerOnly && ['cutting', 'generating_previews'].includes(status) && editedByOther) {
-    promptExistingEdit(getTalkId(), { status, cut_by_email: cutBy, cut_at: cutAt }).catch(() => {});
-  } else if (isSpeakerOnly && ['assembling', 'transcoding', 'uploading', 'done'].includes(status) && (speakers.length > 1 || editedByOther)) {
-    promptExistingEdit(getTalkId(), { status, cut_by_email: cutBy, cut_at: cutAt }).catch(() => {});
+  if (
+    (status === 'preview' && editedByOther) ||
+    (isSpeakerOnly && ['cutting', 'generating_previews'].includes(status) && editedByOther) ||
+    (isSpeakerOnly && ['assembling', 'transcoding', 'uploading', 'done'].includes(status) && (speakers.length > 1 || editedByOther))
+  ) {
+    promptExistingEdit(getTalkId(), {
+      status,
+      cut_by_email: shell.dataset.cutByEmail || '',
+      cut_at: shell.dataset.cutAt || '',
+    }).catch(() => {});
   }
 }
 
@@ -1386,15 +1367,11 @@ window.approveTalk = async function(id) {
       }
       try {
         await promptExistingEdit(id, err.data.conflict, { reloadOnKeep: true });
+        return;
       } catch (followErr) {
         startStudioPolling();
-        await Modal.alert({
-          title: 'Pipeline Action Failed',
-          message: `Pipeline action failed: ${followErr.message}`,
-          variant: 'danger',
-        });
+        err = followErr;
       }
-      return;
     }
     await Modal.alert({
       title: 'Pipeline Action Failed',
@@ -2267,9 +2244,7 @@ document.addEventListener('DOMContentLoaded', () => {
       document.getElementById('edit-talk-end').value = toLocalInputFormat(shell.dataset.talkEnd);
       const editSpeakersInput = document.getElementById('edit-talk-speaker-emails');
       if (editSpeakersInput) {
-        editSpeakersInput.value = parseSpeakerEmails(
-          shell.dataset.speakerEmails || shell.dataset.speakerEmail,
-        ).join(', ');
+        editSpeakersInput.value = shell.dataset.speakerEmails || shell.dataset.speakerEmail || '';
       }
       Modal.open(editModal);
     });

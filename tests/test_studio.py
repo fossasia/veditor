@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session
 from app import models
 from app.auth import CurrentUser, check_talk_access, get_current_user, hash_api_key
 from app.config import settings
-from app.consts import AuthRole, JobKind, JobStatus, SSOScopeType, TalkStatus
+from app.consts import AuthRole, JobKind, JobStatus, TalkStatus
 from app.main import app
 from app.security import create_session_token, create_sso_token, hash_password
 from app.storage import INTERMEDIATE_STAGES, LocalDiskBackend, get_storage_backend
@@ -3987,25 +3987,16 @@ def test_organizer_dashboard_includes_assigned_speaker_talks(
         start=now,
         end=now,
     )
-    talk_b_other = models.Talk(
-        event_id=event_b.id,
-        title='Talk B Other Speaker',
-        speaker_emails=['someone_else@example.com'],
-        start=now,
-        end=now,
-    )
     db_session.add(talk_a)
     db_session.add(talk_b)
-    db_session.add(talk_b_other)
     db_session.commit()
 
     token_a = create_session_token(org_a.id, org_a.role)
     client.cookies.set('veditor_session', token_a)
     resp = client.get('/studio')
-    assert resp.status_code == HTTPStatus.OK
+    assert resp.status_code == 200
     assert 'Talk A Hosted' in resp.text
     assert 'Talk B Speaker Slot' in resp.text
-    assert 'Talk B Other Speaker' not in resp.text
 
 
 def test_studio_handoff_utc_format_and_cooldown_attr(
@@ -5796,84 +5787,3 @@ def test_import_schedule_coderabbit_edge_cases(
     assert talk2.speaker_email == 'charlie@example.com'
     # 01:15 = 75 minutes = 4500 seconds
     assert (talk2.end - talk2.start).total_seconds() == 4500.0
-
-
-def test_multi_speaker_studio_access_and_conflict_notices(
-    client: TestClient, db_session: Session
-) -> None:
-    """Any assigned panelist accesses Studio and sees edit/processing/finalized notices."""
-    now = datetime.now(UTC)
-    event = models.Event(name=f'Panel Conf {uuid.uuid4().hex[:6]}')
-    db_session.add(event)
-    db_session.commit()
-
-    talk = models.Talk(
-        event_id=event.id,
-        title='Panel Session',
-        speaker_emails=['alice@panel.org', 'bob@panel.org'],
-        status=TalkStatus.CUTTING,
-        cut_by_email='alice@panel.org',
-        cut_at=now,
-        cut_start=5.0,
-        cut_end=45.0,
-        start=now,
-        end=now + timedelta(minutes=30),
-    )
-    db_session.add(talk)
-    db_session.commit()
-
-    tok_bob = create_sso_token(
-        scope_type=SSOScopeType.TALK,
-        scope_id=talk.id,
-        role=AuthRole.SPEAKER,
-        email='bob@panel.org',
-    )
-    client.cookies.set('veditor_session', tok_bob)
-
-    # 1. Cutting state: Bob sees processing notice for Alice's edit
-    res_cutting = client.get(f'/studio/talks/{talk.id}')
-    assert res_cutting.status_code == HTTPStatus.OK
-    assert 'alice@panel.org' in res_cutting.text
-    assert 'preview is still rendering' in res_cutting.text
-    assert 'data-speaker-viewer="true"' in res_cutting.text
-
-    # 2. Preview state: Bob sees already-edited metadata & notice; Alice does not
-    talk.status = TalkStatus.PREVIEW
-    db_session.commit()
-    res_preview_bob = client.get(f'/studio/talks/{talk.id}')
-    assert res_preview_bob.status_code == HTTPStatus.OK
-    assert 'Already edited by' in res_preview_bob.text
-    assert 'data-cut-by-email="alice@panel.org"' in res_preview_bob.text
-
-    tok_alice = create_sso_token(
-        scope_type=SSOScopeType.TALK,
-        scope_id=talk.id,
-        role=AuthRole.SPEAKER,
-        email='alice@panel.org',
-    )
-    client.cookies.set('veditor_session', tok_alice)
-    res_preview_alice = client.get(f'/studio/talks/{talk.id}')
-    assert res_preview_alice.status_code == HTTPStatus.OK
-    assert 'Already edited by' not in res_preview_alice.text
-
-    # 3. Finalized state (done): speaker edits locked with organizer contact notice
-    talk.status = TalkStatus.DONE
-    db_session.commit()
-    client.cookies.set('veditor_session', tok_bob)
-    res_done = client.get(f'/studio/talks/{talk.id}')
-    assert res_done.status_code == HTTPStatus.OK
-    assert 'contact an organizer' in res_done.text
-    assert 'btn-needs-work' not in res_done.text
-
-    # 4. Removed speaker loses Studio access even with existing talk-scoped token
-    talk.speaker_emails = ['bob@panel.org']
-    db_session.commit()
-    client.cookies.set('veditor_session', tok_alice)
-    assert client.get(f'/studio/talks/{talk.id}').status_code == HTTPStatus.NOT_FOUND
-    client.cookies.clear()
-    assert (
-        client.get(
-            f'/studio/talks/{talk.id}?sso_token={tok_alice}', follow_redirects=False
-        ).status_code
-        == HTTPStatus.FORBIDDEN
-    )

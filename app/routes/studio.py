@@ -19,7 +19,7 @@ from sqlalchemy import and_, delete, false, func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from .. import models, schemas
-from ..auth import CurrentUser, hash_api_key
+from ..auth import CurrentUser, hash_api_key, is_sso_talk_authorized
 from ..config import get_setting, settings
 from ..consts import AuthRole, AuthSource, SSOScopeType, TalkStatus
 from ..db import get_db
@@ -117,23 +117,13 @@ def _authorize_studio_talk(
                     status_code=HTTPStatus.NOT_FOUND,
                     detail=not_found_detail,
                 )
-            authorized = (
-                sso_payload.scope_type == SSOScopeType.TALK
-                and sso_payload.scope_id == talk.id
-                and (
-                    sso_payload.role != AuthRole.SPEAKER
-                    or sso_payload.email is None
-                    or talk.has_speaker_email(sso_payload.email)
-                )
-            ) or (
-                sso_payload.scope_type == SSOScopeType.EVENT
-                and sso_payload.scope_id == talk.event_id
-                and (
-                    sso_payload.role != AuthRole.SPEAKER
-                    or talk.has_speaker_email(sso_payload.email)
-                )
-            )
-            if not authorized:
+            if not is_sso_talk_authorized(
+                sso_payload.scope_type,
+                sso_payload.scope_id,
+                sso_payload.role,
+                sso_payload.email,
+                talk,
+            ):
                 raise HTTPException(
                     status_code=HTTPStatus.NOT_FOUND,
                     detail=not_found_detail,
@@ -844,41 +834,36 @@ def studio(
                 status_code=HTTPStatus.UNAUTHORIZED,
                 detail='Invalid or expired SSO token',
             )
-        if sso_payload.scope_type == SSOScopeType.TALK:
-            if sso_payload.scope_id != talk_id:
-                raise HTTPException(
-                    status_code=HTTPStatus.FORBIDDEN,
-                    detail='SSO token is not authorized for this talk',
-                )
-            if sso_payload.role == AuthRole.SPEAKER and sso_payload.email is not None:
-                talk_obj = db.scalar(
-                    select(models.Talk).where(models.Talk.id == talk_id)
-                )
-                if not talk_obj:
-                    raise HTTPException(
-                        status_code=HTTPStatus.NOT_FOUND, detail='Talk not found'
-                    )
-                if not talk_obj.has_speaker_email(sso_payload.email):
-                    raise HTTPException(
-                        status_code=HTTPStatus.FORBIDDEN,
-                        detail='SSO token is not authorized for this talk',
-                    )
-        if sso_payload.scope_type == SSOScopeType.EVENT:
+        if (
+            sso_payload.scope_type == SSOScopeType.TALK
+            and sso_payload.scope_id != talk_id
+        ):
+            raise HTTPException(
+                status_code=HTTPStatus.FORBIDDEN,
+                detail='SSO token is not authorized for this talk',
+            )
+        if sso_payload.scope_type == SSOScopeType.EVENT or (
+            sso_payload.role == AuthRole.SPEAKER and sso_payload.email is not None
+        ):
             talk_obj = db.scalar(select(models.Talk).where(models.Talk.id == talk_id))
             if not talk_obj:
-                raise HTTPException(status_code=404, detail='Talk not found')
-            if talk_obj.event_id != sso_payload.scope_id:
                 raise HTTPException(
-                    status_code=HTTPStatus.FORBIDDEN,
-                    detail='SSO token is not authorized for this event',
+                    status_code=HTTPStatus.NOT_FOUND, detail='Talk not found'
                 )
-            if sso_payload.role == AuthRole.SPEAKER and not talk_obj.has_speaker_email(
-                sso_payload.email
+            if not is_sso_talk_authorized(
+                sso_payload.scope_type,
+                sso_payload.scope_id,
+                sso_payload.role,
+                sso_payload.email,
+                talk_obj,
             ):
-                raise HTTPException(
-                    status_code=HTTPStatus.FORBIDDEN,
-                    detail='SSO token is not authorized for this talk',
+                detail = (
+                    'SSO token is not authorized for this event'
+                    if sso_payload.scope_type == SSOScopeType.EVENT
+                    and talk_obj.event_id != sso_payload.scope_id
+                    else 'SSO token is not authorized for this talk'
                 )
+                raise HTTPException(status_code=HTTPStatus.FORBIDDEN, detail=detail)
 
         is_secure = (request.url.scheme == 'https') or (
             settings.environment.lower() in ('production', 'prod')
@@ -988,19 +973,12 @@ def studio(
 
     preview_urls = [a['url'] for a in media_assets]
 
-    is_speaker = (
-        (sso_user.role == AuthRole.SPEAKER or talk.has_speaker_email(sso_user.email))
-        if sso_user
-        else (
-            (user is not None and user.role == AuthRole.SPEAKER)
-            or (user is not None and talk.has_speaker_email(user.email))
-        )
+    viewer = sso_user or user
+    is_speaker = bool(
+        viewer
+        and (viewer.role == AuthRole.SPEAKER or talk.has_speaker_email(viewer.email))
     )
-    viewer_email = (
-        sso_user.email
-        if sso_user and sso_user.email
-        else (user.email if user and user.email else None)
-    )
+    viewer_email = viewer.email if viewer and viewer.email else None
 
     if hasattr(request, 'state'):
         request.state.is_speaker = is_speaker

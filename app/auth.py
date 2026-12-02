@@ -552,6 +552,25 @@ def _promote_user_to_speaker(
         db.flush()
 
 
+def is_sso_talk_authorized(
+    scope_type: SSOScopeType | None,
+    scope_id: int | None,
+    role: AuthRole,
+    email: str | None,
+    talk: models.Talk,
+) -> bool:
+    """Return True when SSO claims authorize access to the given talk."""
+    if scope_type == SSOScopeType.TALK:
+        return scope_id == talk.id and (
+            role != AuthRole.SPEAKER or email is None or talk.has_speaker_email(email)
+        )
+    if scope_type == SSOScopeType.EVENT:
+        return scope_id == talk.event_id and (
+            role != AuthRole.SPEAKER or talk.has_speaker_email(email)
+        )
+    return False
+
+
 def check_talk_access(
     talk: models.Talk | int,
     user: CurrentUser,
@@ -584,40 +603,22 @@ def check_talk_access(
         )
 
     if user.source == AuthSource.SSO:
-        if user.scope_type == SSOScopeType.TALK:
-            if user.scope_id != target_talk.id:
-                raise HTTPException(
-                    status_code=HTTPStatus.FORBIDDEN,
-                    detail='SSO session is not authorized for this talk',
-                )
-            if (
-                user.role == AuthRole.SPEAKER
-                and user.email
-                and not target_talk.has_speaker_email(user.email)
-            ):
-                raise HTTPException(
-                    status_code=HTTPStatus.FORBIDDEN,
-                    detail='SSO speaker session is not authorized for this talk',
-                )
-            return target_talk
-        if user.scope_type == SSOScopeType.EVENT:
-            if user.scope_id != target_talk.event_id:
-                raise HTTPException(
-                    status_code=HTTPStatus.FORBIDDEN,
-                    detail='SSO session is not authorized for this event',
-                )
-            if user.email and target_talk.has_speaker_email(user.email):
-                _promote_user_to_speaker(user, db, commit=commit_promotion)
-            elif user.role == AuthRole.SPEAKER:
-                raise HTTPException(
-                    status_code=HTTPStatus.FORBIDDEN,
-                    detail='SSO speaker session is not authorized for this talk',
-                )
-            return target_talk
-        raise HTTPException(
-            status_code=HTTPStatus.FORBIDDEN,
-            detail='Unauthorized SSO scope',
-        )
+        if not is_sso_talk_authorized(
+            user.scope_type, user.scope_id, user.role, user.email, target_talk
+        ):
+            detail = (
+                'Unauthorized SSO scope'
+                if user.scope_type not in (SSOScopeType.TALK, SSOScopeType.EVENT)
+                else 'SSO session is not authorized for this talk'
+            )
+            raise HTTPException(status_code=HTTPStatus.FORBIDDEN, detail=detail)
+        if (
+            user.scope_type == SSOScopeType.EVENT
+            and user.email
+            and target_talk.has_speaker_email(user.email)
+        ):
+            _promote_user_to_speaker(user, db, commit=commit_promotion)
+        return target_talk
 
     if user.source == AuthSource.API_KEY:
         if not user.has_event_access(target_talk.event_id):

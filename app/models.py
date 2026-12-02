@@ -346,8 +346,6 @@ class Talk(Base):
     def __init__(self, **kwargs: Any) -> None:
         if 'speaker_emails' in kwargs:
             kwargs.pop('speaker_email', None)
-            if kwargs['speaker_emails'] is None:
-                kwargs['speaker_emails'] = []
         elif 'speaker_email' not in kwargs:
             kwargs['speaker_emails'] = []
         super().__init__(**kwargs)

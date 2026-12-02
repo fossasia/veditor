@@ -18,7 +18,6 @@ from pydantic import (
 
 from .consts import (
     AuthRole,
-    CutConflictCode,
     JobKind,
     JobStatus,
     SSOScopeType,
@@ -235,10 +234,9 @@ class TalkBase(BaseModel):
     def _sync_speaker_emails(self) -> Self:
         if 'speaker_emails' in self.model_fields_set:
             self.speaker_emails = normalize_speaker_emails(self.speaker_emails)
-            self.speaker_email = self.speaker_emails[0] if self.speaker_emails else None
         elif 'speaker_email' in self.model_fields_set or self.speaker_email:
             self.speaker_emails = normalize_speaker_emails(self.speaker_email)
-            self.speaker_email = self.speaker_emails[0] if self.speaker_emails else None
+        self.speaker_email = self.speaker_emails[0] if self.speaker_emails else None
         return self
 
 
@@ -467,13 +465,9 @@ MAX_CUT_SEGMENTS: int = 50
 
 
 class CutConflictDetail(BaseModel):
-    code: CutConflictCode = CutConflictCode.ALREADY_EDITED
     status: TalkStatus
     cut_by_email: str | None = None
     cut_at: datetime | None = None
-    cut_start: float | None = None
-    cut_end: float | None = None
-    cut_segments: list[dict[str, float]] | None = None
 
 
 class CutConflictResponse(BaseModel):
