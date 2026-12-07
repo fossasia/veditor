@@ -4598,7 +4598,7 @@ def test_multiday_room_recording_client_validation_and_labels(
     # Verify key client-side guards are present in dashboard.js
     assert '_hasMultipleDays' in js_content
     assert '_loadRoomDays' in js_content
-    assert "btn.textContent = 'Select Day to Attach Recording'" in js_content
+    assert "btn.textContent = t('Select Day to Attach Recording')" in js_content
     assert 'Please select a target day for this multi-day room recording.' in js_content
 
     # If node is installed, execute full DOM simulation tests for all scenarios

@@ -2,6 +2,18 @@
  * VEditor Studio — Interactive Timeline, Player Controller with Big Seeks, and Pipeline Review
  */
 
+const _interpolateFallback = (text, vars) => (
+  vars
+    ? text.replace(/%\(([^)]+)\)[sd]/g, (m, k) => (Object.prototype.hasOwnProperty.call(vars, k) ? String(vars[k]) : m))
+    : text
+);
+const t = (key, vars) => (typeof window.t === 'function' ? window.t(key, vars) : _interpolateFallback(key, vars));
+const nt = (singular, plural, count, vars) => (
+  typeof window.nt === 'function'
+    ? window.nt(singular, plural, count, vars)
+    : _interpolateFallback(count === 1 ? singular : plural, Object.assign({ num: count }, vars || {}))
+);
+
 function getStudioShell() {
   return document.querySelector('.studio-shell');
 }
@@ -303,28 +315,89 @@ const ACTIVE_PROCESSING_STATES = [
   'uploading',
 ];
 
-const STAGE_TITLES = {
-  detecting: 'Detecting Recording Metadata',
-  cutting: 'Cutting Recording Bounds',
-  generating_previews: 'Generating Preview Video',
-  assembling: 'Assembling Talk Media',
-  transcoding: 'Transcoding Broadcast Master',
-  uploading: 'Publishing & Uploading Media',
-};
+function getStageTitle(status) {
+  switch (status) {
+    case 'detecting':
+      return t('Detecting Recording Metadata');
+    case 'cutting':
+      return t('Cutting Recording Bounds');
+    case 'generating_previews':
+      return t('Generating Preview Video');
+    case 'assembling':
+      return t('Assembling Talk Media');
+    case 'transcoding':
+      return t('Transcoding Broadcast Master');
+    case 'uploading':
+      return t('Publishing & Uploading Media');
+    default:
+      return null;
+  }
+}
 
-const JOB_KIND_TITLES = {
-  detect: 'Detecting Recording Metadata',
-  ingest: 'Ingesting Video Recording',
-  cut: 'Cutting Recording Bounds',
-  preview: 'Generating Preview Video',
-  loudness: 'Normalizing Audio Loudness',
-  intro: 'Generating Intro Bumper',
-  outro: 'Generating Outro Bumper',
-  concat: 'Concatenating Video Segments',
-  assembly: 'Assembling Talk Media',
-  transcode: 'Transcoding Broadcast Master',
-  publish: 'Publishing & Uploading Media',
-};
+function getJobKindTitle(kind) {
+  switch (kind) {
+    case 'detect':
+      return t('Detecting Recording Metadata');
+    case 'ingest':
+      return t('Ingesting Video Recording');
+    case 'cut':
+      return t('Cutting Recording Bounds');
+    case 'preview':
+      return t('Generating Preview Video');
+    case 'loudness':
+      return t('Normalizing Audio Loudness');
+    case 'intro':
+      return t('Generating Intro Bumper');
+    case 'outro':
+      return t('Generating Outro Bumper');
+    case 'concat':
+      return t('Concatenating Video Segments');
+    case 'assembly':
+      return t('Assembling Talk Media');
+    case 'transcode':
+      return t('Transcoding Broadcast Master');
+    case 'publish':
+      return t('Publishing & Uploading Media');
+    default:
+      return null;
+  }
+}
+
+function getJobStatusLabel(status) {
+  const labels = {
+    queued: t('Queued'),
+    pending: t('Pending'),
+    running: t('Running'),
+    processing: t('Processing'),
+    done: t('Done'),
+    success: t('Done'),
+    completed: t('Completed'),
+    failed: t('Failed'),
+    error: t('Error'),
+    cancelled: t('Cancelled'),
+    canceled: t('Cancelled'),
+  };
+  return labels[status] || status || '';
+}
+
+function getStatusLabel(status) {
+  switch (status) {
+    case 'detecting':
+      return t('Detecting');
+    case 'cutting':
+      return t('Cutting');
+    case 'generating_previews':
+      return t('Generating Previews');
+    case 'assembling':
+      return t('Assembling');
+    case 'transcoding':
+      return t('Transcoding');
+    case 'uploading':
+      return t('Uploading');
+    default:
+      return status ? status.replace(/_/g, ' ') : t('Processing');
+  }
+}
 
 function updateStudioLoader(talkStatus, activeJob) {
   const panel = document.getElementById('player-panel');
@@ -348,9 +421,9 @@ function updateStudioLoader(talkStatus, activeJob) {
     return;
   }
 
-  const title = (activeJob && JOB_KIND_TITLES[activeJob.kind])
-    || STAGE_TITLES[talkStatus]
-    || 'Processing Video Pipeline';
+  const title = (activeJob && getJobKindTitle(activeJob.kind))
+    || getStageTitle(talkStatus)
+    || t('Processing Video Pipeline');
 
   const titleEl = document.getElementById('viewport-loader-title');
   const statusLabel = document.getElementById('viewport-loader-status-label');
@@ -360,7 +433,7 @@ function updateStudioLoader(talkStatus, activeJob) {
 
   if (titleEl) titleEl.textContent = title;
   if (statusLabel) {
-    statusLabel.textContent = (talkStatus || (activeJob && activeJob.kind) || 'Processing').replace(/_/g, ' ');
+    statusLabel.textContent = getStatusLabel(talkStatus || (activeJob && activeJob.kind));
   }
 
   if (activeJob) {
@@ -376,9 +449,11 @@ function updateStudioLoader(talkStatus, activeJob) {
         activeJob.estimated_remaining !== null && activeJob.estimated_remaining !== undefined
         && activeJob.estimated_remaining > 0
       ) {
-        timingEl.textContent = `~${Math.round(activeJob.estimated_remaining)} seconds remaining`;
+        const rem = Math.round(activeJob.estimated_remaining);
+        timingEl.textContent = nt('~%(num)d second remaining', '~%(num)d seconds remaining', rem);
       } else if (activeJob.elapsed_time !== null && activeJob.elapsed_time !== undefined) {
-        timingEl.textContent = `${Math.round(activeJob.elapsed_time)} seconds elapsed`;
+        const elapsed = Math.round(activeJob.elapsed_time);
+        timingEl.textContent = nt('%(num)d second elapsed', '%(num)d seconds elapsed', elapsed);
       } else {
         timingEl.textContent = '';
       }
@@ -529,14 +604,14 @@ function updateCutMarkersUI() {
 
   if (tlStartMarker) {
     tlStartMarker.style.left = `${inPct}%`;
-    tlStartMarker.title = `Drag Start Point (Cut ${activeSegmentIndex + 1}) (or press I)`;
+    tlStartMarker.title = t('Drag Start Point (Cut %(index)d) (or press I)', { index: activeSegmentIndex + 1 });
   }
   if (tlEndMarker) {
     tlEndMarker.style.left = `${outPct}%`;
-    tlEndMarker.title = `Drag End Point (Cut ${activeSegmentIndex + 1}) (or press O)`;
+    tlEndMarker.title = t('Drag End Point (Cut %(index)d) (or press O)', { index: activeSegmentIndex + 1 });
   }
-  if (btnSetIn) btnSetIn.title = `Set In-Point for Cut ${activeSegmentIndex + 1} (I)`;
-  if (btnSetOut) btnSetOut.title = `Set Out-Point for Cut ${activeSegmentIndex + 1} (O)`;
+  if (btnSetIn) btnSetIn.title = t('Set In-Point for Cut %(index)d (I)', { index: activeSegmentIndex + 1 });
+  if (btnSetOut) btnSetOut.title = t('Set Out-Point for Cut %(index)d (O)', { index: activeSegmentIndex + 1 });
 
   const tlContent = document.getElementById('tl-content');
   if (tlContent) {
@@ -554,7 +629,11 @@ function updateCutMarkersUI() {
         segDiv.className = `tl-segment-block${idx === activeSegmentIndex ? ' is-active' : ''}`;
         segDiv.style.left = `${sPct}%`;
         segDiv.style.width = `${Math.max(0, ePct - sPct)}%`;
-        segDiv.title = `Cut ${idx + 1}: ${formatTimecode(seg.start)} - ${formatTimecode(seg.end)}`;
+        segDiv.title = t('Cut %(index)d: %(start)s - %(end)s', {
+          index: idx + 1,
+          start: formatTimecode(seg.start),
+          end: formatTimecode(seg.end),
+        });
         segDiv.addEventListener('pointerdown', () => {
           selectActiveSegment(idx);
         });
@@ -578,7 +657,10 @@ function updateCutMarkersUI() {
 
         const titleSpan = document.createElement('span');
         const segDur = Math.max(0, seg.end - seg.start);
-        titleSpan.textContent = `Cut ${idx + 1} (${formatSelectedDuration(segDur)})`;
+        titleSpan.textContent = t('Cut %(index)d (%(duration)s)', {
+          index: idx + 1,
+          duration: formatSelectedDuration(segDur),
+        });
         tab.appendChild(titleSpan);
 
         const activateTab = () => {
@@ -605,8 +687,8 @@ function updateCutMarkersUI() {
           const delBtn = document.createElement('button');
           delBtn.type = 'button';
           delBtn.className = 'segment-tab-del';
-          delBtn.title = `Delete Cut ${idx + 1}`;
-          delBtn.setAttribute('aria-label', `Delete Cut ${idx + 1}`);
+          delBtn.title = t('Delete Cut %(index)d', { index: idx + 1 });
+          delBtn.setAttribute('aria-label', t('Delete Cut %(index)d', { index: idx + 1 }));
           delBtn.textContent = '×';
           delBtn.addEventListener('click', (e) => {
             e.stopPropagation();
@@ -620,7 +702,7 @@ function updateCutMarkersUI() {
     if (cutSegments.length === 1) {
       const hint = document.createElement('span');
       hint.className = 'segment-hint';
-      hint.textContent = 'Use "Add Cut" or press S to split cuts';
+      hint.textContent = t('Use "Add Cut" or press S to split cuts');
       segmentsList.appendChild(hint);
     }
   }
@@ -645,7 +727,7 @@ function updateCutMarkersUI() {
         unitIn.className = 'timestamp-unit';
         const labelIn = document.createElement('span');
         labelIn.className = 'timestamp-label';
-        labelIn.textContent = `Cut ${idx + 1} In`;
+        labelIn.textContent = t('Cut %(index)d In', { index: idx + 1 });
         unitIn.appendChild(labelIn);
         unitIn.appendChild(inSpan);
 
@@ -657,7 +739,7 @@ function updateCutMarkersUI() {
         unitOut.className = 'timestamp-unit';
         const labelOut = document.createElement('span');
         labelOut.className = 'timestamp-label';
-        labelOut.textContent = `Cut ${idx + 1} Out`;
+        labelOut.textContent = t('Cut %(index)d Out', { index: idx + 1 });
         unitOut.appendChild(labelOut);
         unitOut.appendChild(outSpan);
 
@@ -676,16 +758,23 @@ function updateCutMarkersUI() {
   const reviewDurLabel = document.getElementById('review-duration-label');
   if (reviewDurLabel) {
     reviewDurLabel.textContent = cutSegments.length > 1
-      ? `Total Cut Duration (${cutSegments.length} cuts):`
-      : 'Cut Duration:';
+      ? nt('Total Cut Duration (%(num)d cut):', 'Total Cut Duration (%(num)d cuts):', cutSegments.length)
+      : t('Cut Duration:');
   }
 
   const cutDurationBadge = document.getElementById('cut-duration-badge');
   if (cutDurationBadge) {
     if (cutSegments.length > 1) {
-      cutDurationBadge.textContent = `Total Cut (${cutSegments.length} cuts): ${formatSelectedDuration(totalDuration)}`;
+      cutDurationBadge.textContent = nt(
+        'Total Cut (%(num)d cut): %(duration)s',
+        'Total Cut (%(num)d cuts): %(duration)s',
+        cutSegments.length,
+        { duration: formatSelectedDuration(totalDuration) },
+      );
     } else {
-      cutDurationBadge.textContent = `Selected Cut: ${formatSelectedDuration(totalDuration)}`;
+      cutDurationBadge.textContent = t('Selected Cut: %(duration)s', {
+        duration: formatSelectedDuration(totalDuration),
+      });
     }
   }
 
@@ -694,11 +783,23 @@ function updateCutMarkersUI() {
   const atMaxSegments = cutSegments.length >= MAX_CUT_SEGMENTS;
   if (btnAdd && !isStudioViewOnly()) {
     btnAdd.disabled = atMaxSegments;
-    btnAdd.title = atMaxSegments ? `Maximum limit of ${MAX_CUT_SEGMENTS} cut segments reached` : 'Add another cut segment';
+    btnAdd.title = atMaxSegments
+      ? nt(
+        'Maximum limit of %(num)d cut segment reached',
+        'Maximum limit of %(num)d cut segments reached',
+        MAX_CUT_SEGMENTS,
+      )
+      : t('Add another cut segment');
   }
   if (btnSplit && !isStudioViewOnly()) {
     btnSplit.disabled = atMaxSegments;
-    btnSplit.title = atMaxSegments ? `Maximum limit of ${MAX_CUT_SEGMENTS} cut segments reached` : 'Split current cut at playhead (S)';
+    btnSplit.title = atMaxSegments
+      ? nt(
+        'Maximum limit of %(num)d cut segment reached',
+        'Maximum limit of %(num)d cut segments reached',
+        MAX_CUT_SEGMENTS,
+      )
+      : t('Split current cut at playhead (S)');
   }
 }
 
@@ -735,8 +836,12 @@ function addSegment() {
   if (cutSegments.length >= MAX_CUT_SEGMENTS) {
     if (window.Modal) {
       Modal.alert({
-        title: 'Segment Limit Reached',
-        message: `A talk can have at most ${MAX_CUT_SEGMENTS} cut segments. Please remove or merge segments before adding another.`,
+        title: t('Segment Limit Reached'),
+        message: nt(
+          'A talk can have at most %(num)d cut segment. Please remove or merge segments before adding another.',
+          'A talk can have at most %(num)d cut segments. Please remove or merge segments before adding another.',
+          MAX_CUT_SEGMENTS,
+        ),
         variant: 'warning',
       });
     }
@@ -779,7 +884,11 @@ function addSegment() {
 
   if (newStart === -1 || newEnd <= newStart) {
     if (window.Modal) {
-      Modal.alert({ title: 'No Available Space', message: 'No gap remaining on timeline to add a new cut segment. Adjust or split existing cuts.', variant: 'warning' });
+      Modal.alert({
+        title: t('No Available Space'),
+        message: t('No gap remaining on timeline to add a new cut segment. Adjust or split existing cuts.'),
+        variant: 'warning',
+      });
     }
     return;
   }
@@ -797,8 +906,12 @@ function splitCurrentSegment() {
   if (cutSegments.length >= MAX_CUT_SEGMENTS) {
     if (window.Modal) {
       Modal.alert({
-        title: 'Segment Limit Reached',
-        message: `A talk can have at most ${MAX_CUT_SEGMENTS} cut segments. Please remove or merge segments before splitting.`,
+        title: t('Segment Limit Reached'),
+        message: nt(
+          'A talk can have at most %(num)d cut segment. Please remove or merge segments before splitting.',
+          'A talk can have at most %(num)d cut segments. Please remove or merge segments before splitting.',
+          MAX_CUT_SEGMENTS,
+        ),
         variant: 'warning',
       });
     }
@@ -809,7 +922,11 @@ function splitCurrentSegment() {
   if (!cur) return;
   if (t <= cur.start + 0.5 || t >= cur.end - 0.5) {
     if (window.Modal) {
-      Modal.alert({ title: 'Cannot Split Here', message: 'Move the playhead inside the active cut segment (at least 0.5s from start/end) to split it.', variant: 'warning' });
+      Modal.alert({
+        title: t('Cannot Split Here'),
+        message: t('Move the playhead inside the active cut segment (at least 0.5s from start/end) to split it.'),
+        variant: 'warning',
+      });
     }
     return;
   }
@@ -1099,7 +1216,7 @@ function toggleMute() {
 function updateMuteUI() {
   if (!btnMute || !video) return;
   btnMute.classList.toggle('is-muted', video.muted);
-  btnMute.setAttribute('title', video.muted ? 'Unmute (M)' : 'Mute (M)');
+  btnMute.setAttribute('title', video.muted ? t('Unmute (M)') : t('Mute (M)'));
 }
 
 if (btnMute) btnMute.addEventListener('click', toggleMute);
@@ -1141,19 +1258,19 @@ async function postAPI(path, body = {}, method = 'POST') {
   });
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
-    throw new Error(data.detail || `Server responded with ${res.status}`);
+    throw new Error(data.detail || t('Server responded with %(status)s', { status: res.status }));
   }
   return res.json();
 }
 
-function setBtnBusy(btn, isBusy, busyText = 'Processing...') {
+function setBtnBusy(btn, isBusy, busyText = t('Processing...')) {
   if (!btn) return;
   btn.disabled = isBusy;
   if (isBusy) {
     if (!btn.dataset.origText) btn.dataset.origText = btn.textContent.trim();
     btn.textContent = busyText;
   } else {
-    btn.textContent = btn.dataset.origText || 'Submit';
+    btn.textContent = btn.dataset.origText || t('Submit');
   }
 }
 
@@ -1166,20 +1283,22 @@ window.approveTalk = async function(id) {
 
   if (['detecting', 'cutting', 'generating_previews', 'assembling', 'transcoding', 'uploading'].includes(talkStatus)) {
     await Modal.alert({
-      title: 'Processing in Background',
-      message: `Talk is currently processing in background (${talkStatus}). Please wait for this stage to finish.`,
+      title: t('Processing in Background'),
+      message: t('Talk is currently processing in background (%(status)s). Please wait for this stage to finish.', {
+        status: getStatusLabel(talkStatus),
+      }),
     });
     return;
   }
   if (talkStatus === 'waiting_for_files') {
     await Modal.alert({
-      title: 'Video Recording Required',
-      message: 'Please upload a video recording before approving.',
+      title: t('Video Recording Required'),
+      message: t('Please upload a video recording before approving.'),
     });
     return;
   }
 
-  setBtnBusy(btn, true, 'Processing...');
+  setBtnBusy(btn, true, t('Processing...'));
 
   const targetStage = talkStatus === 'preview'
     ? 'transcoding'
@@ -1198,8 +1317,8 @@ window.approveTalk = async function(id) {
     progressFill.style.width = '0%';
     progressFill.classList.add('animated');
   }
-  if (progressPct) progressPct.textContent = 'Processing';
-  if (progressDesc) progressDesc.textContent = 'Executing processing pipeline...';
+  if (progressPct) progressPct.textContent = t('Processing');
+  if (progressDesc) progressDesc.textContent = t('Executing processing pipeline...');
 
   try {
     if (talkStatus === 'pending_approval') {
@@ -1207,7 +1326,7 @@ window.approveTalk = async function(id) {
     } else if (talkStatus === 'pending_bounds' || talkStatus === 'needs_work') {
       const isPreview = getActiveVideoCategory() === 'preview';
       if (isPreview && cutSegments && cutSegments.length > 1) {
-        throw new Error('Multi-segment cuts cannot be edited or submitted from the preview source. Please switch to the Raw Recording source.');
+        throw new Error(t('Multi-segment cuts cannot be edited or submitted from the preview source. Please switch to the Raw Recording source.'));
       }
       const dur = (video?.duration > 0) ? video.duration : (outPointSec || 10);
       const base = isPreview ? (parseFloat(getStudioShell()?.dataset?.cutStart) || 0) : 0;
@@ -1252,7 +1371,7 @@ window.approveTalk = async function(id) {
         });
         if (!res.ok) {
           const err = await res.json().catch(() => ({}));
-          throw new Error(err.detail || `Failed to upload custom ${type} bumper`);
+          throw new Error(err.detail || (type === 'intro' ? t('Failed to upload custom intro bumper') : t('Failed to upload custom outro bumper')));
         }
         return (await res.json()).path;
       }
@@ -1280,12 +1399,12 @@ window.approveTalk = async function(id) {
     }
     if (progressFill) progressFill.style.width = '100%';
     if (progressPct) progressPct.textContent = '100%';
-    if (progressDesc) progressDesc.textContent = 'Pipeline complete! Reloading studio...';
+    if (progressDesc) progressDesc.textContent = t('Pipeline complete! Reloading studio...');
     setTimeout(() => location.reload(), 400);
   } catch (err) {
     await Modal.alert({
-      title: 'Pipeline Action Failed',
-      message: `Pipeline action failed: ${err.message}`,
+      title: t('Pipeline Action Failed'),
+      message: t('Pipeline action failed: %(error)s', { error: err.message }),
       variant: 'danger',
     });
     if (progressWrap) progressWrap.style.display = 'none';
@@ -1306,11 +1425,11 @@ function initHandoffCooldown() {
     const remaining = 60 - elapsedSec;
     if (remaining > 0) {
       btn.disabled = true;
-      btn.textContent = `Resend Handoff Email (${remaining}s)`;
+      btn.textContent = t('Resend Handoff Email (%(seconds)ds)', { seconds: remaining });
       setTimeout(update, 1000);
     } else {
       btn.disabled = false;
-      btn.textContent = 'Resend Handoff Email';
+      btn.textContent = t('Resend Handoff Email');
     }
   }
   update();
@@ -1320,7 +1439,7 @@ window.resendHandoffEmail = async function(id) {
   if (isStudioViewOnly()) return;
   const btn = document.getElementById('btn-resend-handoff');
   if (btn && btn.disabled) return;
-  setBtnBusy(btn, true, 'Sending...');
+  setBtnBusy(btn, true, t('Sending...'));
   try {
     await postAPI(`/talks/${id}/handoff`, {
       include_intro: false,
@@ -1329,7 +1448,7 @@ window.resendHandoffEmail = async function(id) {
     });
     location.reload();
   } catch (err) {
-    await Modal.alert({ title: 'Resend Failed', message: `Resend failed: ${err.message}`, variant: 'danger' });
+    await Modal.alert({ title: t('Resend Failed'), message: t('Resend failed: %(error)s', { error: err.message }), variant: 'danger' });
     setBtnBusy(btn, false);
   }
 };
@@ -1354,12 +1473,12 @@ window.confirmAbortTalk = async function() {
   if (!modal) return;
   const id = modal.dataset.talkId;
   const btn = document.getElementById('btn-confirm-abort');
-  setBtnBusy(btn, true, 'Aborting...');
+  setBtnBusy(btn, true, t('Aborting...'));
   try {
     await postAPI(`/talks/${id}/abort`);
     location.reload();
   } catch (err) {
-    await Modal.alert({ title: 'Abort Failed', message: `Abort failed: ${err.message}`, variant: 'danger' });
+    await Modal.alert({ title: t('Abort Failed'), message: t('Abort failed: %(error)s', { error: err.message }), variant: 'danger' });
     setBtnBusy(btn, false);
     Modal.close(modal);
   }
@@ -1385,7 +1504,7 @@ window.confirmResetRawTalk = async function() {
   if (!modal) return;
   const id = modal.dataset.talkId || getTalkId();
   const btn = document.getElementById('btn-confirm-reset-raw');
-  setBtnBusy(btn, true, 'Resetting...');
+  setBtnBusy(btn, true, t('Resetting...'));
   const notes = (document.getElementById('review-notes-input') || {}).value || '';
   try {
     await postAPI(`/talks/${id}/review`, {
@@ -1394,7 +1513,7 @@ window.confirmResetRawTalk = async function() {
     });
     location.reload();
   } catch (err) {
-    await Modal.alert({ title: 'Reset Failed', message: `Reset failed: ${err.message}`, variant: 'danger' });
+    await Modal.alert({ title: t('Reset Failed'), message: t('Reset failed: %(error)s', { error: err.message }), variant: 'danger' });
     setBtnBusy(btn, false);
     Modal.close(modal);
   }
@@ -1410,14 +1529,14 @@ window.rejectTalk = async function(id) {
   }
   const notes = (document.getElementById('review-notes-input') || {}).value || '';
   const confirmed = await Modal.confirm({
-    title: 'Reject Talk',
-    message: 'Reject this talk?',
-    confirmText: 'Reject',
+    title: t('Reject Talk'),
+    message: t('Reject this talk?'),
+    confirmText: t('Reject'),
     variant: 'danger',
   });
   if (!confirmed) return;
   const btn = document.getElementById('btn-reject');
-  setBtnBusy(btn, true, 'Rejecting...');
+  setBtnBusy(btn, true, t('Rejecting...'));
   try {
     if (talkStatus === 'pending_approval') {
       await postAPI(`/talks/${id}/approve`, { decision: 'reject' });
@@ -1426,7 +1545,7 @@ window.rejectTalk = async function(id) {
     }
     location.reload();
   } catch (err) {
-    await Modal.alert({ title: 'Reject Failed', message: `Reject failed: ${err.message}`, variant: 'danger' });
+    await Modal.alert({ title: t('Reject Failed'), message: t('Reject failed: %(error)s', { error: err.message }), variant: 'danger' });
     setBtnBusy(btn, false);
   }
 };
@@ -1436,12 +1555,12 @@ window.requestChangesTalk = async function(id) {
   if (!id || typeof id !== 'number') id = getTalkId();
   const notes = (document.getElementById('review-notes-input') || {}).value || '';
   const btn = document.getElementById('btn-needs-work');
-  setBtnBusy(btn, true, 'Opening editor...');
+  setBtnBusy(btn, true, t('Opening editor...'));
   try {
     await postAPI(`/talks/${id}/review`, { decision: 'needs_work', note: notes || 'Edit video' });
     location.reload();
   } catch (err) {
-    await Modal.alert({ title: 'Edit Video Failed', message: `Edit video failed: ${err.message}`, variant: 'danger' });
+    await Modal.alert({ title: t('Edit Video Failed'), message: t('Edit video failed: %(error)s', { error: err.message }), variant: 'danger' });
     setBtnBusy(btn, false);
   }
 };
@@ -1450,12 +1569,12 @@ window.retryTalk = async function(id) {
   if (isStudioViewOnly()) return;
   if (!id || typeof id !== 'number') id = getTalkId();
   const btn = document.getElementById('btn-retry');
-  setBtnBusy(btn, true, 'Resetting...');
+  setBtnBusy(btn, true, t('Resetting...'));
   try {
     await postAPI(`/talks/${id}/abort`);
     location.reload();
   } catch (err) {
-    await Modal.alert({ title: 'Reset Failed', message: `Reset failed: ${err.message}`, variant: 'danger' });
+    await Modal.alert({ title: t('Reset Failed'), message: t('Reset failed: %(error)s', { error: err.message }), variant: 'danger' });
     setBtnBusy(btn, false);
   }
 };
@@ -1498,8 +1617,15 @@ window.handleVideoFileUpload = async function(e, talkId) {
             return h > 0 ? `${h}h ${m}m ${sec}s` : `${m}m ${sec}s`;
           };
           await Modal.alert({
-            title: 'Video Exceeds Allowed Duration',
-            message: `The selected video duration (${fmt(measuredDuration)}) significantly exceeds the scheduled session length (${fmt(scheduledDuration)}, maximum allowed: ${fmt(maxAllowed)}).\n\nIf this is a continuous multi-talk room recording, please attach it via "Attach Room Recording" instead of uploading directly to a single talk.`,
+            title: t('Video Exceeds Allowed Duration'),
+            message: t(
+              'The selected video duration (%(measured)s) significantly exceeds the scheduled session length (%(scheduled)s, maximum allowed: %(max)s).\n\nIf this is a continuous multi-talk room recording, please attach it via "Attach Room Recording" instead of uploading directly to a single talk.',
+              {
+                measured: fmt(measuredDuration),
+                scheduled: fmt(scheduledDuration),
+                max: fmt(maxAllowed),
+              },
+            ),
             variant: 'warning',
           });
           return;
@@ -1512,7 +1638,7 @@ window.handleVideoFileUpload = async function(e, talkId) {
   const progressText = document.getElementById('upload-progress-text');
   const browseBtn = document.getElementById('btn-browse-file');
   if (progressWrap) progressWrap.style.display = 'block';
-  if (progressText) progressText.textContent = `Uploading "${file.name}"...`;
+  if (progressText) progressText.textContent = t('Uploading "%(filename)s"...', { filename: file.name });
   if (browseBtn) browseBtn.disabled = true;
 
   try {
@@ -1526,10 +1652,10 @@ window.handleVideoFileUpload = async function(e, talkId) {
 
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
-      throw new Error(err.detail || `Upload failed with status ${res.status}`);
+      throw new Error(err.detail || t('Upload failed with status %(status)s', { status: res.status }));
     }
 
-    if (progressText) progressText.textContent = 'Uploaded! Ingesting & validating video streams...';
+    if (progressText) progressText.textContent = t('Uploaded! Ingesting & validating video streams...');
 
     const pollIngest = setInterval(async () => {
       try {
@@ -1544,7 +1670,11 @@ window.handleVideoFileUpload = async function(e, talkId) {
       } catch (_) {}
     }, 1000);
   } catch (err) {
-    await Modal.alert({ title: 'Upload Failed', message: `Video upload failed: ${err.message}`, variant: 'danger' });
+    await Modal.alert({
+      title: t('Upload Failed'),
+      message: t('Video upload failed: %(error)s', { error: err.message }),
+      variant: 'danger',
+    });
     if (progressWrap) progressWrap.style.display = 'none';
     if (browseBtn) browseBtn.disabled = false;
   }
@@ -1573,20 +1703,29 @@ function initAdminViewOnlyMode() {
     if (banner) banner.classList.toggle('is-edit-active', unlocked);
     if (badge) {
       badge.className = unlocked ? 'badge badge-success' : 'badge badge-warning';
-      badge.textContent = unlocked ? 'Edit Mode Active' : 'View Only';
+      badge.textContent = unlocked ? t('Edit Mode Active') : t('View Only');
     }
     if (desc) {
       if (unlocked) {
         desc.textContent =
-          'Edit mode enabled. You can now modify cut bounds, upload recordings, and execute pipeline actions.';
+          t('Edit mode enabled. You can now modify cut bounds, upload recordings, and execute pipeline actions.');
       } else if (desc.dataset.defaultText) {
         const eventName = desc.dataset.eventName;
         if (eventName) {
-          desc.textContent = "Viewing another organizer's talk (";
+          const marker = '__VEDITOR_EVENT_NAME__';
+          const formatted = t(
+            "Viewing another organizer's talk (%(event)s). Editing and pipeline actions are locked.",
+            { event: marker },
+          );
+          const parts = formatted.split(marker);
+          desc.textContent = '';
+          desc.appendChild(document.createTextNode(parts[0] || ''));
           const strong = document.createElement('strong');
           strong.textContent = eventName;
           desc.appendChild(strong);
-          desc.appendChild(document.createTextNode('). Editing and pipeline actions are locked.'));
+          if (parts.length > 1) {
+            desc.appendChild(document.createTextNode(parts.slice(1).join(marker)));
+          }
         } else {
           desc.textContent = desc.dataset.defaultText;
         }
@@ -1594,9 +1733,14 @@ function initAdminViewOnlyMode() {
     }
     if (toggleBtn) {
       toggleBtn.className = unlocked ? 'btn btn-ghost btn-sm' : 'btn btn-warning btn-sm';
-      toggleBtn.innerHTML = unlocked
-        ? '<svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> <span>Lock (View Only)</span>'
-        : '<svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg> <span>Enable Edit Mode</span>';
+      const toggleLabel = unlocked ? t('Lock (View Only)') : t('Enable Edit Mode');
+      const toggleSvg = unlocked
+        ? '<svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> '
+        : '<svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg> ';
+      toggleBtn.innerHTML = toggleSvg;
+      const span = document.createElement('span');
+      span.textContent = toggleLabel;
+      toggleBtn.appendChild(span);
     }
     const editControlsSelector =
       '[data-edit-control], .upload-pending-container input, .upload-pending-container button, .timeline-inputs-bar input, .timeline-inputs-bar button, .review-box input, .review-box button, .review-box textarea, .studio-panel-body input, .studio-panel-body button, .studio-panel-body textarea';
@@ -1710,7 +1854,7 @@ function renderRecentJobs(jobs) {
 
     const kindSpan = document.createElement('span');
     kindSpan.style.cssText = 'font-family:var(--v-font-mono);font-weight:600;';
-    kindSpan.textContent = job.kind || '';
+    kindSpan.textContent = (job.kind ? getJobKindTitle(job.kind) : null) || job.kind || '';
 
     const badgeGroup = document.createElement('div');
     badgeGroup.style.cssText = 'display:flex;align-items:center;gap:5px;';
@@ -1731,7 +1875,7 @@ function renderRecentJobs(jobs) {
       spinner.className = 'spinner spinner-sm';
       statusBadge.appendChild(spinner);
     }
-    statusBadge.appendChild(document.createTextNode(job.status || ''));
+    statusBadge.appendChild(document.createTextNode(getJobStatusLabel(job.status)));
     badgeGroup.appendChild(statusBadge);
 
     header.appendChild(kindSpan);
@@ -1755,16 +1899,16 @@ function renderRecentJobs(jobs) {
       meta.className = 'job-timing-meta';
 
       const startedSpan = document.createElement('span');
-      startedSpan.textContent = `Started ${timeStr}`;
+      startedSpan.textContent = t('Started %(time)s', { time: timeStr });
       meta.appendChild(startedSpan);
 
       if (isRunning && job.estimated_remaining !== null && job.estimated_remaining !== undefined) {
         const remSpan = document.createElement('span');
-        remSpan.textContent = `~${Math.round(job.estimated_remaining)}s remaining`;
+        remSpan.textContent = t('~%(seconds)ds remaining', { seconds: Math.round(job.estimated_remaining) });
         meta.appendChild(remSpan);
       } else if (job.elapsed_time !== null && job.elapsed_time !== undefined) {
         const elSpan = document.createElement('span');
-        elSpan.textContent = `${Math.round(job.elapsed_time)}s elapsed`;
+        elSpan.textContent = t('%(seconds)ds elapsed', { seconds: Math.round(job.elapsed_time) });
         meta.appendChild(elSpan);
       }
       card.appendChild(meta);
@@ -1832,7 +1976,7 @@ function initBumperStudio() {
       if (!selected) return;
       const uploadGen = ++currentUploadGen;
       if (fileName) {
-        fileName.textContent = `${selected.name} (Uploading...)`;
+        fileName.textContent = t('%(filename)s (Uploading...)', { filename: selected.name });
         fileName.classList.remove('is-ready');
       }
       if (path) path.value = selected.name;
@@ -2132,7 +2276,7 @@ document.addEventListener('DOMContentLoaded', () => {
       document.getElementById('edit-talk-title').value = shell.dataset.talkTitle || '';
       const roomSelect = document.getElementById('edit-talk-room');
       const currentRoom = shell.dataset.talkRoom || '';
-      roomSelect.replaceChildren(new Option('No room', ''));
+      roomSelect.replaceChildren(new Option(t('No room'), ''));
       if (shell.dataset.eventId) {
         try {
           const response = await (window.authFetch || fetch)(`/events/${shell.dataset.eventId}/rooms`);
@@ -2179,15 +2323,15 @@ document.addEventListener('DOMContentLoaded', () => {
         const origEnd = shell ? shell.dataset.talkEnd : '';
 
         if (!title) {
-          await Modal.alert({ title: 'Validation Error', message: 'Talk title is required.' });
+          await Modal.alert({ title: t('Validation Error'), message: t('Talk title is required.') });
           return;
         }
         if ((origStart && !startVal) || (origEnd && !endVal)) {
-          await Modal.alert({ title: 'Validation Error', message: 'Cannot clear scheduled talk times.' });
+          await Modal.alert({ title: t('Validation Error'), message: t('Cannot clear scheduled talk times.') });
           return;
         }
         if (startVal && endVal && new Date(endVal) <= new Date(startVal)) {
-          await Modal.alert({ title: 'Validation Error', message: 'End time must be after start time.' });
+          await Modal.alert({ title: t('Validation Error'), message: t('End time must be after start time.') });
           return;
         }
 
@@ -2197,7 +2341,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const sp = document.createElement('span');
         sp.className = 'spinner spinner-sm';
         submitBtn.appendChild(sp);
-        submitBtn.appendChild(document.createTextNode(' Saving...'));
+        submitBtn.appendChild(document.createTextNode(' ' + t('Saving...')));
 
         try {
           const payload = { title, room };
@@ -2213,13 +2357,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
           if (!res.ok) {
             const err = await res.json().catch(() => ({}));
-            throw new Error(err.detail || `Server returned ${res.status}`);
+            throw new Error(err.detail || t('Server returned %(status)s', { status: res.status }));
           }
           window.location.reload();
         } catch (err) {
           await Modal.alert({
-            title: 'Update Failed',
-            message: `Failed to update talk: ${err.message}`,
+            title: t('Update Failed'),
+            message: t('Failed to update talk: %(error)s', { error: err.message }),
             variant: 'danger',
           });
           submitBtn.disabled = false;
@@ -2342,7 +2486,7 @@ function initOrganizerRequest() {
       const trimmedCount = getCodePoints(trimmedNote).length;
       if (trimmedCount > 0 && trimmedCount < 20) {
         if (errorEl) {
-          errorEl.textContent = 'Note must be at least 20 characters.';
+          errorEl.textContent = t('Note must be at least 20 characters.');
           errorEl.classList.remove('hidden');
         }
         return;
@@ -2350,13 +2494,13 @@ function initOrganizerRequest() {
       const rawCount = getCodePoints(noteInput ? noteInput.value : '').length;
       if (rawCount > 500) {
         if (errorEl) {
-          errorEl.textContent = 'Note must be at most 500 characters.';
+          errorEl.textContent = t('Note must be at most 500 characters.');
           errorEl.classList.remove('hidden');
         }
         return;
       }
       btnSubmit.disabled = true;
-      btnSubmit.textContent = 'Submitting…';
+      btnSubmit.textContent = t('Submitting…');
       try {
         const fetchFn = window.authFetch || fetch;
         const resp = await fetchFn('/users/request-organizer', {
@@ -2383,15 +2527,15 @@ function initOrganizerRequest() {
               </div>
               <div class="role-request-body">
                 <div class="role-request-title-row">
-                  <h3 class="role-request-title">Organizer Request Pending Review</h3>
-                  <span class="role-request-badge">Pending</span>
+                  <h3 class="role-request-title">${t('Organizer Request Pending Review')}</h3>
+                  <span class="role-request-badge">${t('Pending')}</span>
                 </div>
-                <p class="role-request-description">Your request for organizer access has been submitted and is pending administrator review.</p>
+                <p class="role-request-description">${t('Your request for organizer access has been submitted and is pending administrator review.')}</p>
               </div>
             `;
           }
         } else {
-          let msg = 'Failed to submit request. Please try again.';
+          let msg = t('Failed to submit request. Please try again.');
           if (typeof data.detail === 'string' && data.detail.trim()) {
             msg = data.detail;
           } else if (Array.isArray(data.detail) && data.detail[0]?.msg) {
@@ -2402,15 +2546,15 @@ function initOrganizerRequest() {
             errorEl.classList.remove('hidden');
           }
           btnSubmit.disabled = false;
-          btnSubmit.textContent = 'Submit Request';
+          btnSubmit.textContent = t('Submit Request');
         }
       } catch (_err) {
         if (errorEl) {
-          errorEl.textContent = 'Network error. Please try again.';
+          errorEl.textContent = t('Network error. Please try again.');
           errorEl.classList.remove('hidden');
         }
         btnSubmit.disabled = false;
-        btnSubmit.textContent = 'Submit Request';
+        btnSubmit.textContent = t('Submit Request');
       }
     });
   }

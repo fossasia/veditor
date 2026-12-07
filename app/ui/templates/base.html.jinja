@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{% block title %}VEditor{% endblock %} — Production Console</title>
-  <meta name="description" content="VEditor — Automated conference video processing pipeline">
+  <title>{% block title %}VEditor{% endblock %} — {{ _('Production Console') }}</title>
+  <meta name="description" content="{{ _('VEditor — Automated conference video processing pipeline') }}">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -164,10 +164,10 @@
 
   <!-- ── Sidebar ─────────────────────────────────────────────── -->
   {% block sidebar %}
-  <aside class="sidebar" id="app-sidebar" aria-label="Sidebar navigation">
+  <aside class="sidebar" id="app-sidebar" aria-label="{{ _('Sidebar navigation') }}">
     <div class="sidebar-header">
-      <span class="nav-label">Workspace</span>
-      <button type="button" class="btn btn-ghost btn-sm sidebar-collapse-btn" id="sidebar-collapse-btn" title="Collapse sidebar" aria-label="Collapse sidebar" aria-expanded="true" aria-controls="app-sidebar">
+      <span class="nav-label">{{ _('Workspace') }}</span>
+      <button type="button" class="btn btn-ghost btn-sm sidebar-collapse-btn" id="sidebar-collapse-btn" title="{{ _('Collapse sidebar') }}" aria-label="{{ _('Collapse sidebar') }}" aria-expanded="true" aria-controls="app-sidebar">
         <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
           <polyline points="15 18 9 12 15 6"/>
         </svg>
@@ -182,7 +182,7 @@
           <line x1="8" y1="2" x2="8" y2="6"/>
           <line x1="3" y1="10" x2="21" y2="10"/>
         </svg>
-        Events
+        {{ _('Events') }}
       </a>
       {% endif %}
       <a href="/studio" class="nav-item {% if request.url.path == '/studio' %}active{% endif %}" id="nav-talks-link">
@@ -192,7 +192,7 @@
           <rect x="14" y="14" width="7" height="7"/>
           <rect x="3" y="14" width="7" height="7"/>
         </svg>
-        Talks
+        {{ _('Talks') }}
       </a>
     </nav>
   </aside>

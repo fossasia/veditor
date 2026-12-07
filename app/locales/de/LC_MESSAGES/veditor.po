@@ -18,6 +18,2094 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.19.0\n"
 
+#: app/ui/static/js/admin_settings.js:34
+#, python-format
+msgid "%(num)d min (Default)"
+msgid_plural "%(num)d mins (Default)"
+msgstr[0] "%(num)d Min. (Standard)"
+msgstr[1] "%(num)d Min. (Standard)"
+
+#: app/ui/static/js/admin_settings.js:35
+#, python-format
+msgid "%(num)d min"
+msgid_plural "%(num)d mins"
+msgstr[0] "%(num)d Min."
+msgstr[1] "%(num)d Min."
+
+#: app/ui/static/js/admin_users.js:69
+#, python-format
+msgid "Failed to update role (%(status)s)"
+msgstr "Rolle konnte nicht aktualisiert werden (%(status)s)"
+
+#: app/ui/static/js/admin_users.js:96
+#, python-format
+msgid "User #%(id)s role updated to %(role)s"
+msgstr "Rolle von Benutzer #%(id)s auf %(role)s aktualisiert"
+
+#: app/ui/static/js/admin_users.js:98 app/ui/static/js/admin_users.js:178
+#: app/ui/static/js/admin_users.js:273
+#, python-format
+msgid "Network error: %(message)s"
+msgstr "Netzwerkfehler: %(message)s"
+
+#: app/ui/static/js/admin_users.js:114
+msgid "Deactivate Account"
+msgstr "Konto deaktivieren"
+
+#: app/ui/static/js/admin_users.js:115
+msgid ""
+"Are you sure you want to deactivate this account? The user will be "
+"immediately logged out and prevented from signing in."
+msgstr ""
+"Möchten Sie dieses Konto wirklich deaktivieren? Der Benutzer wird sofort "
+"abgemeldet und kann sich nicht mehr anmelden."
+
+#: app/ui/static/js/admin_users.js:135
+#, python-format
+msgid "Action failed (%(status)s)"
+msgstr "Aktion fehlgeschlagen (%(status)s)"
+
+#: app/ui/static/js/admin_users.js:159
+#, python-format
+msgid "User #%(id)s account activated"
+msgstr "Konto von Benutzer #%(id)s aktiviert"
+
+#: app/ui/static/js/admin_users.js:175
+#, python-format
+msgid "User #%(id)s account deactivated"
+msgstr "Konto von Benutzer #%(id)s deaktiviert"
+
+#: app/ui/static/js/admin_users.js:213 app/ui/static/js/admin_users.js:302
+msgid "Approving…"
+msgstr "Wird genehmigt…"
+
+#: app/ui/static/js/admin_users.js:224
+#, python-format
+msgid "Failed to approve (%(status)s)"
+msgstr "Genehmigung fehlgeschlagen (%(status)s)"
+
+#: app/ui/static/js/admin_users.js:255
+#, python-format
+msgid "User #%(id)s promoted to organizer"
+msgstr "Benutzer #%(id)s zum Organisator befördert"
+
+#: app/ui/static/js/auth.js:10 app/ui/static/js/auth.js:50
+msgid "Password must be at least 8 characters long."
+msgstr "Das Passwort muss mindestens 8 Zeichen lang sein."
+
+#: app/ui/static/js/auth.js:19 app/ui/static/js/auth.js:59
+msgid "Password must not exceed 256 characters."
+msgstr "Das Passwort darf höchstens 256 Zeichen lang sein."
+
+#: app/ui/static/js/auth.js:28 app/ui/static/js/auth.js:68
+msgid "Passwords do not match."
+msgstr "Die Passwörter stimmen nicht überein."
+
+#: app/ui/static/js/dashboard.js:255
+#, python-format
+msgid " (%(size)s MB)"
+msgstr " (%(size)s MB)"
+
+#: app/ui/static/js/dashboard.js:423
+#, python-format
+msgid "Select Day (%(num)d day found)"
+msgid_plural "Select Day (%(num)d days found)"
+msgstr[0] "Tag auswählen (%(num)d Tag gefunden)"
+msgstr[1] "Tag auswählen (%(num)d Tage gefunden)"
+
+#: app/ui/static/js/dashboard.js:455
+msgid "Select Day"
+msgstr "Tag auswählen"
+
+#: app/ui/static/js/dashboard.js:521
+#, python-format
+msgid "Attach to %(day)s Sessions (%(room)s)"
+msgstr "An Sitzungen von %(day)s anhängen (%(room)s)"
+
+#: app/ui/static/js/dashboard.js:523
+msgid "Select Day to Attach Recording"
+msgstr "Tag zum Anhängen der Aufzeichnung auswählen"
+
+#: app/ui/static/js/dashboard.js:525
+#, python-format
+msgid "Attach to All Sessions in %(room)s"
+msgstr "An alle Sitzungen in %(room)s anhängen"
+
+#: app/ui/static/js/dashboard.js:577
+msgid "Please enter or select a room name."
+msgstr "Bitte geben Sie einen Raumnamen ein oder wählen Sie einen aus."
+
+#: app/ui/static/js/dashboard.js:577 app/ui/static/js/dashboard.js:587
+#: app/ui/static/js/dashboard.js:594 app/ui/static/js/dashboard.js:606
+#: app/ui/static/js/dashboard.js:614 app/ui/static/js/dashboard.js:628
+#: app/ui/static/js/dashboard.js:636 app/ui/static/js/dashboard.js:645
+#: app/ui/static/js/dashboard.js:654 app/ui/static/js/dashboard.js:665
+#: app/ui/static/js/dashboard.js:677 app/ui/static/js/dashboard.js:681
+#: app/ui/static/js/dashboard.js:985 app/ui/static/js/dashboard.js:993
+#: app/ui/static/js/dashboard.js:999 app/ui/static/js/studio.js:2326
+#: app/ui/static/js/studio.js:2330 app/ui/static/js/studio.js:2334
+msgid "Validation Error"
+msgstr "Validierungsfehler"
+
+#: app/ui/static/js/dashboard.js:588
+msgid "Loading schedule for this room. Please wait a moment."
+msgstr "Zeitplan für diesen Raum wird geladen. Bitte warten Sie einen Moment."
+
+#: app/ui/static/js/dashboard.js:595 app/ui/static/js/dashboard.js:637
+msgid "Failed to load schedule for this room. Please re-select the room."
+msgstr ""
+"Zeitplan für diesen Raum konnte nicht geladen werden. Bitte wählen Sie "
+"den Raum erneut aus."
+
+#: app/ui/static/js/dashboard.js:607 app/ui/static/js/dashboard.js:646
+msgid ""
+"The previously selected target date was removed from the schedule. Please"
+" select and confirm a new target date."
+msgstr ""
+"Das zuvor ausgewählte Zieldatum wurde aus dem Zeitplan entfernt. Bitte "
+"wählen und bestätigen Sie ein neues Zieldatum."
+
+#: app/ui/static/js/dashboard.js:615 app/ui/static/js/dashboard.js:666
+msgid "Please select a target day for this multi-day room recording."
+msgstr "Bitte wählen Sie einen Zieltag für diese mehrtägige Raumaufzeichnung aus."
+
+#: app/ui/static/js/dashboard.js:629
+msgid ""
+"The selected event or room was changed during validation. Please review "
+"your selection and submit again."
+msgstr ""
+"Das ausgewählte Ereignis oder der Raum wurde während der Validierung "
+"geändert. Bitte überprüfen Sie Ihre Auswahl und senden Sie erneut ab."
+
+#: app/ui/static/js/dashboard.js:655
+msgid ""
+"The target date was changed during validation. Please review your "
+"selection and submit again."
+msgstr ""
+"Das Zieldatum wurde während der Validierung geändert. Bitte überprüfen "
+"Sie Ihre Auswahl und senden Sie erneut ab."
+
+#: app/ui/static/js/dashboard.js:677
+msgid "Please choose or drop a video file to upload."
+msgstr ""
+"Bitte wählen Sie eine Videodatei zum Hochladen aus oder ziehen Sie sie "
+"hierher."
+
+#: app/ui/static/js/dashboard.js:681
+msgid "Please provide a valid video recording URL."
+msgstr "Bitte geben Sie eine gültige Videoaufzeichnungs-URL an."
+
+#: app/ui/static/js/dashboard.js:685
+msgid "Attaching Recording..."
+msgstr "Aufzeichnung wird angehängt..."
+
+#: app/ui/static/js/dashboard.js:710 app/ui/static/js/dashboard.js:928
+#: app/ui/static/js/dashboard.js:1032 app/ui/static/js/dashboard.js:1093
+#: app/ui/static/js/dashboard.js:1181 app/ui/static/js/studio.js:2360
+#, python-format
+msgid "Server returned %(status)s"
+msgstr "Server antwortete mit %(status)s"
+
+#: app/ui/static/js/dashboard.js:715
+msgid "Attachment Successful"
+msgstr "Anhängen erfolgreich"
+
+#: app/ui/static/js/dashboard.js:716
+#, python-format
+msgid "Successfully attached video to %(num)d session in \"%(room)s\"!"
+msgid_plural "Successfully attached video to %(num)d sessions in \"%(room)s\"!"
+msgstr[0] "Video erfolgreich an %(num)d Sitzung in „%(room)s“ angehängt!"
+msgstr[1] "Video erfolgreich an %(num)d Sitzungen in „%(room)s“ angehängt!"
+
+#: app/ui/static/js/dashboard.js:726
+msgid "Attachment Failed"
+msgstr "Anhängen fehlgeschlagen"
+
+#: app/ui/static/js/dashboard.js:727
+#, python-format
+msgid "Attachment failed: %(error)s"
+msgstr "Anhängen fehlgeschlagen: %(error)s"
+
+#: app/ui/static/js/dashboard.js:825 app/ui/static/js/dashboard.js:1263
+#: app/ui/static/js/events.js:20
+msgid "Loading rooms..."
+msgstr "Räume werden geladen..."
+
+#: app/ui/static/js/dashboard.js:855
+msgid "Select an event before adding a room."
+msgstr "Wählen Sie ein Ereignis aus, bevor Sie einen Raum hinzufügen."
+
+#: app/ui/static/js/dashboard.js:871 app/ui/static/js/dashboard.js:878
+#: app/ui/static/js/events.js:117 app/ui/static/js/events.js:125
+msgid "Unable to add room."
+msgstr "Raum konnte nicht hinzugefügt werden."
+
+#: app/ui/static/js/dashboard.js:893 app/ui/static/js/studio.js:1273
+msgid "Submit"
+msgstr "Absenden"
+
+#: app/ui/static/js/dashboard.js:902
+msgid "Importing..."
+msgstr "Wird importiert..."
+
+#: app/ui/static/js/dashboard.js:915
+msgid "Invalid JSON format"
+msgstr "Ungültiges JSON-Format"
+
+#: app/ui/static/js/dashboard.js:923
+msgid "Please select a JSON file or paste JSON content"
+msgstr "Bitte wählen Sie eine JSON-Datei aus oder fügen Sie JSON-Inhalt ein"
+
+#: app/ui/static/js/dashboard.js:933
+msgid "Import Successful"
+msgstr "Import erfolgreich"
+
+#: app/ui/static/js/dashboard.js:934
+#, python-format
+msgid "Successfully imported %(num)d session into \"%(event)s\"!"
+msgid_plural "Successfully imported %(num)d sessions into \"%(event)s\"!"
+msgstr[0] "%(num)d Sitzung erfolgreich in „%(event)s“ importiert!"
+msgstr[1] "%(num)d Sitzungen erfolgreich in „%(event)s“ importiert!"
+
+#: app/ui/static/js/dashboard.js:948
+msgid "Import Failed"
+msgstr "Import fehlgeschlagen"
+
+#: app/ui/static/js/dashboard.js:949
+#, python-format
+msgid "Import failed: %(error)s"
+msgstr "Import fehlgeschlagen: %(error)s"
+
+#: app/ui/static/js/dashboard.js:985
+msgid "Please enter a talk title."
+msgstr "Bitte geben Sie einen Vortragstitel ein."
+
+#: app/ui/static/js/dashboard.js:993 app/ui/static/js/studio.js:2330
+msgid "Cannot clear scheduled talk times."
+msgstr "Geplante Vortragszeiten können nicht geleert werden."
+
+#: app/ui/static/js/dashboard.js:999 app/ui/static/js/studio.js:2334
+msgid "End time must be after start time."
+msgstr "Die Endzeit muss nach der Startzeit liegen."
+
+#: app/ui/static/js/dashboard.js:1003
+msgid "Creating..."
+msgstr "Wird erstellt..."
+
+#: app/ui/static/js/dashboard.js:1003 app/ui/static/js/events.js:711
+#: app/ui/static/js/studio.js:2344
+msgid "Saving..."
+msgstr "Wird gespeichert..."
+
+#: app/ui/static/js/dashboard.js:1057
+msgid "Operation Failed"
+msgstr "Vorgang fehlgeschlagen"
+
+#: app/ui/static/js/dashboard.js:1059
+#, python-format
+msgid "Failed to edit talk: %(error)s"
+msgstr "Vortrag konnte nicht bearbeitet werden: %(error)s"
+
+#: app/ui/static/js/dashboard.js:1060
+#, python-format
+msgid "Failed to create talk: %(error)s"
+msgstr "Vortrag konnte nicht erstellt werden: %(error)s"
+
+#: app/ui/static/js/dashboard.js:1071
+#, python-format
+msgid "Talk #%(id)s"
+msgstr "Vortrag #%(id)s"
+
+#: app/ui/static/js/dashboard.js:1078
+#, python-format
+msgid ""
+"Are you sure you want to delete talk #%(id)s: \"%(title)s\"?\n"
+"This will permanently delete all associated recording and media files."
+msgstr ""
+"Möchten Sie den Vortrag #%(id)s: „%(title)s“ wirklich löschen?\n"
+"Dadurch werden alle zugehörigen Aufzeichnungs- und Mediendateien "
+"dauerhaft gelöscht."
+
+#: app/ui/static/js/dashboard.js:1098
+msgid "Delete Failed"
+msgstr "Löschen fehlgeschlagen"
+
+#: app/ui/static/js/dashboard.js:1099
+#, python-format
+msgid "Delete failed: %(error)s"
+msgstr "Löschen fehlgeschlagen: %(error)s"
+
+#: app/ui/static/js/dashboard.js:1156
+msgid "Delete Talks"
+msgstr "Vorträge löschen"
+
+#: app/ui/static/js/dashboard.js:1157
+#, python-format
+msgid ""
+"Are you sure you want to delete %(num)d selected talk?\n"
+"This will permanently delete all associated video and audio artifacts."
+msgid_plural ""
+"Are you sure you want to delete %(num)d selected talks?\n"
+"This will permanently delete all associated video and audio artifacts."
+msgstr[0] ""
+"Möchten Sie %(num)d ausgewählten Vortrag wirklich löschen?\n"
+"Dadurch werden alle zugehörigen Video- und Audio-Artefakte dauerhaft "
+"gelöscht."
+msgstr[1] ""
+"Möchten Sie %(num)d ausgewählte Vorträge wirklich löschen?\n"
+"Dadurch werden alle zugehörigen Video- und Audio-Artefakte dauerhaft "
+"gelöscht."
+
+#: app/ui/static/js/dashboard.js:1162
+msgid "Delete All"
+msgstr "Alle löschen"
+
+#: app/ui/static/js/dashboard.js:1170
+msgid "Deleting..."
+msgstr "Wird gelöscht..."
+
+#: app/ui/static/js/dashboard.js:1186
+msgid "Delete Successful"
+msgstr "Löschen erfolgreich"
+
+#: app/ui/static/js/dashboard.js:1187
+#, python-format
+msgid "Successfully deleted %(num)d talk."
+msgid_plural "Successfully deleted %(num)d talks."
+msgstr[0] "%(num)d Vortrag erfolgreich gelöscht."
+msgstr[1] "%(num)d Vorträge erfolgreich gelöscht."
+
+#: app/ui/static/js/dashboard.js:1196
+msgid "Bulk Delete Failed"
+msgstr "Massenlöschung fehlgeschlagen"
+
+#: app/ui/static/js/dashboard.js:1197
+#, python-format
+msgid "Bulk delete failed: %(error)s"
+msgstr "Massenlöschung fehlgeschlagen: %(error)s"
+
+#: app/ui/static/js/dashboard.js:1509 app/ui/static/js/studio.js:2489
+msgid "Note must be at least 20 characters."
+msgstr "Die Notiz muss mindestens 20 Zeichen lang sein."
+
+#: app/ui/static/js/dashboard.js:1517 app/ui/static/js/studio.js:2497
+msgid "Note must be at most 500 characters."
+msgstr "Die Notiz darf höchstens 500 Zeichen lang sein."
+
+#: app/ui/static/js/dashboard.js:1523 app/ui/static/js/studio.js:2503
+msgid "Submitting…"
+msgstr "Wird gesendet…"
+
+#: app/ui/static/js/dashboard.js:1557 app/ui/static/js/studio.js:2538
+msgid "Failed to submit request. Please try again."
+msgstr "Anfrage konnte nicht gesendet werden. Bitte versuchen Sie es erneut."
+
+#: app/ui/static/js/dashboard.js:1572 app/ui/static/js/studio.js:2553
+msgid "Network error. Please try again."
+msgstr "Netzwerkfehler. Bitte versuchen Sie es erneut."
+
+#: app/ui/static/js/events.js:22
+#, python-format
+msgid "Failed to load rooms (%(status)s)"
+msgstr "Räume konnten nicht geladen werden (%(status)s)"
+
+#: app/ui/static/js/events.js:26
+msgid "No rooms configured."
+msgstr "Keine Räume konfiguriert."
+
+#: app/ui/static/js/events.js:35
+msgid "Unknown date"
+msgstr "Unbekanntes Datum"
+
+#: app/ui/static/js/events.js:36
+msgid "No description"
+msgstr "Keine Beschreibung"
+
+#: app/ui/static/js/events.js:38
+#, python-format
+msgid "Created %(date)s"
+msgstr "Erstellt am %(date)s"
+
+#: app/ui/static/js/events.js:48
+msgid "Save Room"
+msgstr "Raum speichern"
+
+#: app/ui/static/js/events.js:58 app/ui/static/js/events.js:71
+msgid "Delete room"
+msgstr "Raum löschen"
+
+#: app/ui/static/js/events.js:59
+#, python-format
+msgid ""
+"Delete “%(name)s”? Talks will keep their records but lose this room "
+"assignment."
+msgstr ""
+"„%(name)s“ löschen? Vorträge bleiben erhalten, verlieren jedoch diese "
+"Raumzuweisung."
+
+#: app/ui/static/js/events.js:68
+msgid "Unable to delete room."
+msgstr "Raum konnte nicht gelöscht werden."
+
+#: app/ui/static/js/events.js:117 app/ui/static/js/events.js:125
+msgid "Add room"
+msgstr "Raum hinzufügen"
+
+#: app/ui/static/js/events.js:186
+#, python-format
+msgid "Custom (%(num)d hour)"
+msgid_plural "Custom (%(num)d hours)"
+msgstr[0] "Benutzerdefiniert (%(num)d Stunde)"
+msgstr[1] "Benutzerdefiniert (%(num)d Stunden)"
+
+#: app/ui/static/js/events.js:209
+msgid "this event"
+msgstr "dieses Ereignis"
+
+#: app/ui/static/js/events.js:300
+msgid "Loading API keys..."
+msgstr "API-Schlüssel werden geladen..."
+
+#: app/ui/static/js/events.js:306
+#, python-format
+msgid "Failed to load keys (%(status)s)"
+msgstr "Schlüssel konnten nicht geladen werden (%(status)s)"
+
+#: app/ui/static/js/events.js:323 app/ui/static/js/events.js:580
+msgid "↻ Regenerate Key"
+msgstr "↻ Schlüssel neu generieren"
+
+#: app/ui/static/js/events.js:343
+msgid "Never"
+msgstr "Nie"
+
+#: app/ui/static/js/events.js:352
+msgid "API Key"
+msgstr "API-Schlüssel"
+
+#: app/ui/static/js/events.js:380 app/ui/static/js/events.js:395
+#: app/ui/static/js/events.js:412 app/ui/static/js/events.js:417
+msgid "Revoke"
+msgstr "Widerrufen"
+
+#: app/ui/static/js/events.js:392 app/ui/static/js/events.js:410
+#: app/ui/static/js/events.js:415
+msgid "Revoke API Key"
+msgstr "API-Schlüssel widerrufen"
+
+#: app/ui/static/js/events.js:394
+msgid ""
+"Are you sure you want to revoke this API key? External integrations using"
+" this key will stop working."
+msgstr ""
+"Möchten Sie diesen API-Schlüssel wirklich widerrufen? Externe "
+"Integrationen, die diesen Schlüssel verwenden, funktionieren dann nicht "
+"mehr."
+
+#: app/ui/static/js/events.js:402
+msgid "Revoking..."
+msgstr "Wird widerrufen..."
+
+#: app/ui/static/js/events.js:410
+msgid "Failed to revoke key"
+msgstr "Schlüssel konnte nicht widerrufen werden"
+
+#: app/ui/static/js/events.js:415
+#, python-format
+msgid "Error revoking key: %(error)s"
+msgstr "Fehler beim Widerrufen des Schlüssels: %(error)s"
+
+#: app/ui/static/js/events.js:422
+#, python-format
+msgid "Error loading keys: %(error)s"
+msgstr "Fehler beim Laden der Schlüssel: %(error)s"
+
+#: app/ui/static/js/events.js:457 app/ui/static/js/events.js:494
+#: app/ui/static/js/modal.js:53 app/ui/static/js/studio.js:376
+msgid "Error"
+msgstr "Fehler"
+
+#: app/ui/static/js/events.js:467
+#, python-format
+msgid "Configured (%(secret)s)"
+msgstr "Konfiguriert (%(secret)s)"
+
+#: app/ui/static/js/events.js:471
+#, python-format
+msgid "Secret is configured (%(secret)s). Enter a new secret to rotate it."
+msgstr ""
+"Geheimnis ist konfiguriert (%(secret)s). Geben Sie ein neues Geheimnis "
+"ein, um es zu rotieren."
+
+#: app/ui/static/js/events.js:478
+msgid "No secret configured. Generate or enter one to sign payloads."
+msgstr ""
+"Kein Geheimnis konfiguriert. Generieren oder geben Sie eines ein, um "
+"Nutzdaten zu signieren."
+
+#: app/ui/static/js/events.js:548
+msgid "Regenerate API Key"
+msgstr "API-Schlüssel neu generieren"
+
+#: app/ui/static/js/events.js:550
+msgid ""
+"An active API key already exists for this event. Regenerating will revoke"
+" the current key immediately. Are you sure you want to proceed?"
+msgstr ""
+"Für dieses Ereignis existiert bereits ein aktiver API-Schlüssel. Beim "
+"Neugenerieren wird der aktuelle Schlüssel sofort widerrufen. Möchten Sie "
+"wirklich fortfahren?"
+
+#: app/ui/static/js/events.js:551
+msgid "Regenerate"
+msgstr "Neu generieren"
+
+#: app/ui/static/js/events.js:559
+msgid "Regenerating..."
+msgstr "Wird neu generiert..."
+
+#: app/ui/static/js/events.js:559
+msgid "Generating..."
+msgstr "Wird generiert..."
+
+#: app/ui/static/js/events.js:573
+msgid "Failed to generate key"
+msgstr "Schlüssel konnte nicht generiert werden"
+
+#: app/ui/static/js/events.js:573 app/ui/static/js/events.js:576
+msgid "Generate API Key"
+msgstr "API-Schlüssel generieren"
+
+#: app/ui/static/js/events.js:576
+#, python-format
+msgid "Error generating key: %(error)s"
+msgstr "Fehler beim Generieren des Schlüssels: %(error)s"
+
+#: app/ui/static/js/events.js:590 app/ui/static/js/events.js:603
+#: app/ui/static/js/events.js:646
+msgid "Copied!"
+msgstr "Kopiert!"
+
+#: app/ui/static/js/events.js:629
+msgid "New secret generated. Click \"Save Webhook\" to apply."
+msgstr ""
+"Neues Geheimnis generiert. Klicken Sie auf „Webhook speichern“, um es zu "
+"übernehmen."
+
+#: app/ui/static/js/events.js:630
+msgid "Generated new secret. Remember to save your settings."
+msgstr ""
+"Neues Geheimnis generiert. Denken Sie daran, Ihre Einstellungen zu "
+"speichern."
+
+#: app/ui/static/js/events.js:639
+msgid ""
+"No visible secret to copy. If already configured, generate or type a new "
+"secret to view/copy."
+msgstr ""
+"Kein sichtbares Geheimnis zum Kopieren. Falls bereits konfiguriert, "
+"generieren oder geben Sie ein neues Geheimnis ein, um es anzuzeigen/zu "
+"kopieren."
+
+#: app/ui/static/js/events.js:651
+msgid "Failed to copy secret to clipboard. Please copy it manually."
+msgstr ""
+"Geheimnis konnte nicht in die Zwischenablage kopiert werden. Bitte "
+"kopieren Sie es manuell."
+
+#: app/ui/static/js/events.js:665
+msgid "Please enter an endpoint URL before testing."
+msgstr "Bitte geben Sie vor dem Testen eine Endpunkt-URL ein."
+
+#: app/ui/static/js/events.js:670
+msgid "Testing..."
+msgstr "Wird getestet..."
+
+#: app/ui/static/js/events.js:684
+msgid "Webhook ping delivered successfully!"
+msgstr "Webhook-Ping erfolgreich zugestellt!"
+
+#: app/ui/static/js/events.js:686
+msgid "Test ping failed."
+msgstr "Test-Ping fehlgeschlagen."
+
+#: app/ui/static/js/events.js:689
+#, python-format
+msgid "✕ Error dispatching test webhook: %(error)s"
+msgstr "✕ Fehler beim Senden des Test-Webhooks: %(error)s"
+
+#: app/ui/static/js/events.js:706
+msgid "Endpoint URL is required to configure webhooks."
+msgstr "Eine Endpunkt-URL ist erforderlich, um Webhooks zu konfigurieren."
+
+#: app/ui/static/js/events.js:724
+msgid "✓ Webhook configuration saved successfully."
+msgstr "✓ Webhook-Konfiguration erfolgreich gespeichert."
+
+#: app/ui/static/js/events.js:731
+msgid "Failed to save webhook"
+msgstr "Webhook konnte nicht gespeichert werden"
+
+#: app/ui/static/js/events.js:735
+#, python-format
+msgid "✕ Error saving webhook: %(error)s"
+msgstr "✕ Fehler beim Speichern des Webhooks: %(error)s"
+
+#: app/ui/static/js/events.js:747
+msgid "Remove Webhook"
+msgstr "Webhook entfernen"
+
+#: app/ui/static/js/events.js:748
+msgid ""
+"Are you sure you want to remove the outbound webhook configuration for "
+"this event?"
+msgstr ""
+"Möchten Sie die ausgehende Webhook-Konfiguration für dieses Ereignis "
+"wirklich entfernen?"
+
+#: app/ui/static/js/events.js:749
+msgid "Remove"
+msgstr "Entfernen"
+
+#: app/ui/static/js/events.js:757
+msgid "Clearing..."
+msgstr "Wird gelöscht..."
+
+#: app/ui/static/js/events.js:764
+msgid "Webhook settings cleared."
+msgstr "Webhook-Einstellungen gelöscht."
+
+#: app/ui/static/js/events.js:767
+msgid "✕ Failed to clear webhook settings."
+msgstr "✕ Webhook-Einstellungen konnten nicht gelöscht werden."
+
+#: app/ui/static/js/events.js:770
+#, python-format
+msgid "✕ Error clearing webhook: %(error)s"
+msgstr "✕ Fehler beim Löschen des Webhooks: %(error)s"
+
+#: app/ui/static/js/modal.js:53
+msgid "Notice"
+msgstr "Hinweis"
+
+#: app/ui/static/js/modal.js:55
+msgid "OK"
+msgstr "OK"
+
+#: app/ui/static/js/modal.js:130
+msgid "Confirm Action"
+msgstr "Aktion bestätigen"
+
+#: app/ui/static/js/modal.js:131
+msgid "Are you sure you want to proceed?"
+msgstr "Möchten Sie wirklich fortfahren?"
+
+#: app/ui/static/js/modal.js:132
+msgid "Confirm"
+msgstr "Bestätigen"
+
+#: app/ui/static/js/studio.js:342
+msgid "Ingesting Video Recording"
+msgstr "Videoaufzeichnung wird eingelesen"
+
+#: app/ui/static/js/studio.js:348
+msgid "Normalizing Audio Loudness"
+msgstr "Audiolautheit wird normalisiert"
+
+#: app/ui/static/js/studio.js:350
+msgid "Generating Intro Bumper"
+msgstr "Intro-Bumper wird erstellt"
+
+#: app/ui/static/js/studio.js:352
+msgid "Generating Outro Bumper"
+msgstr "Outro-Bumper wird erstellt"
+
+#: app/ui/static/js/studio.js:354
+msgid "Concatenating Video Segments"
+msgstr "Videosegmente werden zusammengefügt"
+
+#: app/ui/static/js/studio.js:368
+msgid "Queued"
+msgstr "In Warteschlange"
+
+#: app/ui/static/js/studio.js:370
+msgid "Running"
+msgstr "Läuft"
+
+#: app/ui/static/js/studio.js:377 app/ui/static/js/studio.js:378
+msgid "Cancelled"
+msgstr "Abgebrochen"
+
+#: app/ui/static/js/studio.js:607
+#, python-format
+msgid "Drag Start Point (Cut %(index)d) (or press I)"
+msgstr "Startpunkt ziehen (Schnitt %(index)d) (oder I drücken)"
+
+#: app/ui/static/js/studio.js:611
+#, python-format
+msgid "Drag End Point (Cut %(index)d) (or press O)"
+msgstr "Endpunkt ziehen (Schnitt %(index)d) (oder O drücken)"
+
+#: app/ui/static/js/studio.js:613
+#, python-format
+msgid "Set In-Point for Cut %(index)d (I)"
+msgstr "Startpunkt für Schnitt %(index)d setzen (I)"
+
+#: app/ui/static/js/studio.js:614
+#, python-format
+msgid "Set Out-Point for Cut %(index)d (O)"
+msgstr "Endpunkt für Schnitt %(index)d setzen (O)"
+
+#: app/ui/static/js/studio.js:635
+#, python-format
+msgid "Cut %(index)d: %(start)s - %(end)s"
+msgstr "Schnitt %(index)d: %(start)s - %(end)s"
+
+#: app/ui/static/js/studio.js:662
+#, python-format
+msgid "Cut %(index)d (%(duration)s)"
+msgstr "Schnitt %(index)d (%(duration)s)"
+
+#: app/ui/static/js/studio.js:690 app/ui/static/js/studio.js:691
+#, python-format
+msgid "Delete Cut %(index)d"
+msgstr "Schnitt %(index)d löschen"
+
+#: app/ui/static/js/studio.js:705
+msgid "Use \"Add Cut\" or press S to split cuts"
+msgstr "Verwenden Sie „Schnitt hinzufügen“ oder drücken Sie S zum Teilen"
+
+#: app/ui/static/js/studio.js:730
+#, python-format
+msgid "Cut %(index)d In"
+msgstr "Schnitt %(index)d Start"
+
+#: app/ui/static/js/studio.js:742
+#, python-format
+msgid "Cut %(index)d Out"
+msgstr "Schnitt %(index)d Ende"
+
+#: app/ui/static/js/studio.js:761
+#, python-format
+msgid "Total Cut Duration (%(num)d cut):"
+msgid_plural "Total Cut Duration (%(num)d cuts):"
+msgstr[0] "Gesamte Schnittdauer (%(num)d Schnitt):"
+msgstr[1] "Gesamte Schnittdauer (%(num)d Schnitte):"
+
+#: app/ui/static/js/studio.js:772
+#, python-format
+msgid "Total Cut (%(num)d cut): %(duration)s"
+msgid_plural "Total Cut (%(num)d cuts): %(duration)s"
+msgstr[0] "Gesamtschnitt (%(num)d Schnitt): %(duration)s"
+msgstr[1] "Gesamtschnitt (%(num)d Schnitte): %(duration)s"
+
+#: app/ui/static/js/studio.js:787 app/ui/static/js/studio.js:797
+#, python-format
+msgid "Maximum limit of %(num)d cut segment reached"
+msgid_plural "Maximum limit of %(num)d cut segments reached"
+msgstr[0] "Maximales Limit von %(num)d Schnittsegment erreicht"
+msgstr[1] "Maximales Limit von %(num)d Schnittsegmenten erreicht"
+
+#: app/ui/static/js/studio.js:839 app/ui/static/js/studio.js:909
+msgid "Segment Limit Reached"
+msgstr "Segmentlimit erreicht"
+
+#: app/ui/static/js/studio.js:840
+#, python-format
+msgid ""
+"A talk can have at most %(num)d cut segment. Please remove or merge "
+"segments before adding another."
+msgid_plural ""
+"A talk can have at most %(num)d cut segments. Please remove or merge "
+"segments before adding another."
+msgstr[0] ""
+"Ein Vortrag darf höchstens %(num)d Schnittsegment haben. Bitte entfernen "
+"oder verbinden Sie Segmente, bevor Sie ein weiteres hinzufügen."
+msgstr[1] ""
+"Ein Vortrag darf höchstens %(num)d Schnittsegmente haben. Bitte entfernen"
+" oder verbinden Sie Segmente, bevor Sie ein weiteres hinzufügen."
+
+#: app/ui/static/js/studio.js:888
+msgid "No Available Space"
+msgstr "Kein freier Platz verfügbar"
+
+#: app/ui/static/js/studio.js:889
+msgid ""
+"No gap remaining on timeline to add a new cut segment. Adjust or split "
+"existing cuts."
+msgstr ""
+"Auf der Zeitleiste ist keine Lücke mehr frei, um ein neues Schnittsegment"
+" hinzuzufügen. Passen Sie bestehende Schnitte an oder teilen Sie sie."
+
+#: app/ui/static/js/studio.js:910
+#, python-format
+msgid ""
+"A talk can have at most %(num)d cut segment. Please remove or merge "
+"segments before splitting."
+msgid_plural ""
+"A talk can have at most %(num)d cut segments. Please remove or merge "
+"segments before splitting."
+msgstr[0] ""
+"Ein Vortrag darf höchstens %(num)d Schnittsegment haben. Bitte entfernen "
+"oder verbinden Sie Segmente vor dem Teilen."
+msgstr[1] ""
+"Ein Vortrag darf höchstens %(num)d Schnittsegmente haben. Bitte entfernen"
+" oder verbinden Sie Segmente vor dem Teilen."
+
+#: app/ui/static/js/studio.js:926
+msgid "Cannot Split Here"
+msgstr "Hier kann nicht geteilt werden"
+
+#: app/ui/static/js/studio.js:927
+msgid ""
+"Move the playhead inside the active cut segment (at least 0.5s from "
+"start/end) to split it."
+msgstr ""
+"Bewegen Sie den Abspielkopf innerhalb des aktiven Schnittsegments "
+"(mindestens 0,5 s von Start/Ende entfernt), um es zu teilen."
+
+#: app/ui/static/js/studio.js:1219
+msgid "Unmute (M)"
+msgstr "Ton einschalten (M)"
+
+#: app/ui/static/js/studio.js:1219
+msgid "Mute (M)"
+msgstr "Stummschalten (M)"
+
+#: app/ui/static/js/studio.js:1261
+#, python-format
+msgid "Server responded with %(status)s"
+msgstr "Server antwortete mit %(status)s"
+
+#: app/ui/static/js/studio.js:1266 app/ui/static/js/studio.js:1301
+msgid "Processing..."
+msgstr "Wird verarbeitet..."
+
+#: app/ui/static/js/studio.js:1286
+msgid "Processing in Background"
+msgstr "Verarbeitung im Hintergrund"
+
+#: app/ui/static/js/studio.js:1288
+#, python-format
+msgid ""
+"Talk is currently processing in background (%(status)s). Please wait for "
+"this stage to finish."
+msgstr ""
+"Der Vortrag wird derzeit im Hintergrund verarbeitet (%(status)s). Bitte "
+"warten Sie, bis dieser Schritt abgeschlossen ist."
+
+#: app/ui/static/js/studio.js:1295
+msgid "Video Recording Required"
+msgstr "Videoaufzeichnung erforderlich"
+
+#: app/ui/static/js/studio.js:1296
+msgid "Please upload a video recording before approving."
+msgstr "Bitte laden Sie vor der Freigabe eine Videoaufzeichnung hoch."
+
+#: app/ui/static/js/studio.js:1321
+msgid "Executing processing pipeline..."
+msgstr "Verarbeitungs-Pipeline wird ausgeführt..."
+
+#: app/ui/static/js/studio.js:1329
+msgid ""
+"Multi-segment cuts cannot be edited or submitted from the preview source."
+" Please switch to the Raw Recording source."
+msgstr ""
+"Schnitte mit mehreren Segmenten können in der Vorschauquelle nicht "
+"bearbeitet oder übermittelt werden. Bitte wechseln Sie zur "
+"Rohaufzeichnungsquelle."
+
+#: app/ui/static/js/studio.js:1374
+msgid "Failed to upload custom intro bumper"
+msgstr "Benutzerdefinierter Intro-Bumper konnte nicht hochgeladen werden"
+
+#: app/ui/static/js/studio.js:1374
+msgid "Failed to upload custom outro bumper"
+msgstr "Benutzerdefinierter Outro-Bumper konnte nicht hochgeladen werden"
+
+#: app/ui/static/js/studio.js:1402
+msgid "Pipeline complete! Reloading studio..."
+msgstr "Pipeline abgeschlossen! Studio wird neu geladen..."
+
+#: app/ui/static/js/studio.js:1406
+msgid "Pipeline Action Failed"
+msgstr "Pipeline-Aktion fehlgeschlagen"
+
+#: app/ui/static/js/studio.js:1407
+#, python-format
+msgid "Pipeline action failed: %(error)s"
+msgstr "Pipeline-Aktion fehlgeschlagen: %(error)s"
+
+#: app/ui/static/js/studio.js:1428
+#, python-format
+msgid "Resend Handoff Email (%(seconds)ds)"
+msgstr "Übergabe-E-Mail erneut senden (%(seconds)ds)"
+
+#: app/ui/static/js/studio.js:1442
+msgid "Sending..."
+msgstr "Wird gesendet..."
+
+#: app/ui/static/js/studio.js:1451
+msgid "Resend Failed"
+msgstr "Erneutes Senden fehlgeschlagen"
+
+#: app/ui/static/js/studio.js:1451
+#, python-format
+msgid "Resend failed: %(error)s"
+msgstr "Erneutes Senden fehlgeschlagen: %(error)s"
+
+#: app/ui/static/js/studio.js:1476
+msgid "Aborting..."
+msgstr "Wird abgebrochen..."
+
+#: app/ui/static/js/studio.js:1481
+msgid "Abort Failed"
+msgstr "Abbruch fehlgeschlagen"
+
+#: app/ui/static/js/studio.js:1481
+#, python-format
+msgid "Abort failed: %(error)s"
+msgstr "Abbruch fehlgeschlagen: %(error)s"
+
+#: app/ui/static/js/studio.js:1507 app/ui/static/js/studio.js:1572
+msgid "Resetting..."
+msgstr "Wird zurückgesetzt..."
+
+#: app/ui/static/js/studio.js:1516 app/ui/static/js/studio.js:1577
+#, python-format
+msgid "Reset failed: %(error)s"
+msgstr "Zurücksetzen fehlgeschlagen: %(error)s"
+
+#: app/ui/static/js/studio.js:1532
+msgid "Reject Talk"
+msgstr "Vortrag ablehnen"
+
+#: app/ui/static/js/studio.js:1533
+msgid "Reject this talk?"
+msgstr "Diesen Vortrag ablehnen?"
+
+#: app/ui/static/js/studio.js:1534
+msgid "Reject"
+msgstr "Ablehnen"
+
+#: app/ui/static/js/studio.js:1539
+msgid "Rejecting..."
+msgstr "Wird abgelehnt..."
+
+#: app/ui/static/js/studio.js:1548
+msgid "Reject Failed"
+msgstr "Ablehnung fehlgeschlagen"
+
+#: app/ui/static/js/studio.js:1548
+#, python-format
+msgid "Reject failed: %(error)s"
+msgstr "Ablehnung fehlgeschlagen: %(error)s"
+
+#: app/ui/static/js/studio.js:1558
+msgid "Opening editor..."
+msgstr "Editor wird geöffnet..."
+
+#: app/ui/static/js/studio.js:1563
+msgid "Edit Video Failed"
+msgstr "Videobearbeitung fehlgeschlagen"
+
+#: app/ui/static/js/studio.js:1563
+#, python-format
+msgid "Edit video failed: %(error)s"
+msgstr "Videobearbeitung fehlgeschlagen: %(error)s"
+
+#: app/ui/static/js/studio.js:1620
+msgid "Video Exceeds Allowed Duration"
+msgstr "Video überschreitet zulässige Dauer"
+
+#: app/ui/static/js/studio.js:1626
+#, python-format
+msgid ""
+"The selected video duration (%(measured)s) significantly exceeds the "
+"scheduled session length (%(scheduled)s, maximum allowed: %(max)s).\n"
+"\n"
+"If this is a continuous multi-talk room recording, please attach it via "
+"\"Attach Room Recording\" instead of uploading directly to a single talk."
+msgstr ""
+"Die ausgewählte Videodauer (%(measured)s) überschreitet die geplante "
+"Sitzungslänge (%(scheduled)s, maximal zulässig: %(max)s) deutlich.\n"
+"\n"
+"Falls es sich um eine durchgehende Raumaufzeichnung mehrerer Vorträge "
+"handelt, hängen Sie sie bitte über „Raumaufzeichnung anhängen“ an, statt "
+"sie direkt zu einem einzelnen Vortrag hochzuladen."
+
+#: app/ui/static/js/studio.js:1641
+#, python-format
+msgid "Uploading \"%(filename)s\"..."
+msgstr "„%(filename)s“ wird hochgeladen..."
+
+#: app/ui/static/js/studio.js:1655
+#, python-format
+msgid "Upload failed with status %(status)s"
+msgstr "Upload fehlgeschlagen mit Status %(status)s"
+
+#: app/ui/static/js/studio.js:1658
+msgid "Uploaded! Ingesting & validating video streams..."
+msgstr "Hochgeladen! Videostreams werden eingelesen und validiert..."
+
+#: app/ui/static/js/studio.js:1674
+msgid "Upload Failed"
+msgstr "Upload fehlgeschlagen"
+
+#: app/ui/static/js/studio.js:1675
+#, python-format
+msgid "Video upload failed: %(error)s"
+msgstr "Video-Upload fehlgeschlagen: %(error)s"
+
+#: app/ui/static/js/studio.js:1706
+msgid "Edit Mode Active"
+msgstr "Bearbeitungsmodus aktiv"
+
+#: app/ui/static/js/studio.js:1711
+msgid ""
+"Edit mode enabled. You can now modify cut bounds, upload recordings, and "
+"execute pipeline actions."
+msgstr ""
+"Bearbeitungsmodus aktiviert. Sie können nun Schnittgrenzen ändern, "
+"Aufzeichnungen hochladen und Pipeline-Aktionen ausführen."
+
+#: app/ui/static/js/studio.js:1736
+msgid "Lock (View Only)"
+msgstr "Sperren (Nur-Lese-Modus)"
+
+#: app/ui/static/js/studio.js:1902
+#, python-format
+msgid "Started %(time)s"
+msgstr "Gestartet %(time)s"
+
+#: app/ui/static/js/studio.js:1907
+#, python-format
+msgid "~%(seconds)ds remaining"
+msgstr "~%(seconds)ds verbleibend"
+
+#: app/ui/static/js/studio.js:1911
+#, python-format
+msgid "%(seconds)ds elapsed"
+msgstr "%(seconds)ds vergangen"
+
+#: app/ui/static/js/studio.js:1979
+#, python-format
+msgid "%(filename)s (Uploading...)"
+msgstr "%(filename)s (Wird hochgeladen...)"
+
+#: app/ui/static/js/studio.js:2326
+msgid "Talk title is required."
+msgstr "Ein Vortragstitel ist erforderlich."
+
+#: app/ui/static/js/studio.js:2365
+msgid "Update Failed"
+msgstr "Aktualisierung fehlgeschlagen"
+
+#: app/ui/static/js/studio.js:2366
+#, python-format
+msgid "Failed to update talk: %(error)s"
+msgstr "Vortrag konnte nicht aktualisiert werden: %(error)s"
+
+#: app/ui/templates/404.html.jinja:6
+msgid "Page Not Found — VEditor"
+msgstr "Seite nicht gefunden — VEditor"
+
+#: app/ui/templates/404.html.jinja:17
+msgid "Page not found"
+msgstr "Seite nicht gefunden"
+
+#: app/ui/templates/404.html.jinja:18
+msgid ""
+"The page you are looking for may have been removed, renamed, or the URL "
+"may be incorrect."
+msgstr ""
+"Die gesuchte Seite wurde möglicherweise entfernt, umbenannt oder die URL "
+"ist fehlerhaft."
+
+#: app/ui/templates/404.html.jinja:19
+msgid "Go to Homepage"
+msgstr "Zur Startseite"
+
+#: app/ui/templates/admin_base.html.jinja:2
+#: app/ui/templates/admin_base.html.jinja:10
+#: app/ui/templates/admin_event_detail.html.jinja:39
+#: app/ui/templates/admin_events.html.jinja:5
+#: app/ui/templates/admin_settings.html.jinja:9
+#: app/ui/templates/admin_users.html.jinja:5
+#: app/ui/templates/base.html.jinja:126 app/ui/templates/studio.html.jinja:45
+msgid "Admin Console"
+msgstr "Admin-Konsole"
+
+#: app/ui/templates/admin_base.html.jinja:14
+#: app/ui/templates/base.html.jinja:167
+msgid "Sidebar navigation"
+msgstr "Seitenleisten-Navigation"
+
+#: app/ui/templates/admin_base.html.jinja:16
+msgid "Administration"
+msgstr "Administration"
+
+#: app/ui/templates/admin_base.html.jinja:17
+#: app/ui/templates/base.html.jinja:170
+msgid "Collapse sidebar"
+msgstr "Seitenleiste einklappen"
+
+#: app/ui/templates/admin_base.html.jinja:31
+#: app/ui/templates/admin_dashboard.html.jinja:9
+msgid "Overview"
+msgstr "Übersicht"
+
+#: app/ui/templates/admin_base.html.jinja:38
+#: app/ui/templates/admin_settings.html.jinja:11
+msgid "Settings"
+msgstr "Einstellungen"
+
+#: app/ui/templates/admin_base.html.jinja:47
+#: app/ui/templates/admin_event_detail.html.jinja:41
+#: app/ui/templates/admin_events.html.jinja:7
+#: app/ui/templates/base.html.jinja:185
+#: app/ui/templates/dashboard.html.jinja:287
+#: app/ui/templates/events.html.jinja:10 app/ui/templates/events.html.jinja:96
+#: app/ui/templates/studio.html.jinja:47
+msgid "Events"
+msgstr "Ereignisse"
+
+#: app/ui/templates/admin_base.html.jinja:56
+#: app/ui/templates/admin_users.html.jinja:7
+msgid "Users"
+msgstr "Benutzer"
+
+#: app/ui/templates/admin_base.html.jinja:64
+msgid "Exit Admin"
+msgstr "Admin-Bereich verlassen"
+
+#: app/ui/templates/admin_dashboard.html.jinja:2
+msgid "Admin Dashboard"
+msgstr "Admin-Dashboard"
+
+#: app/ui/templates/admin_dashboard.html.jinja:14
+msgid "Healthy"
+msgstr "Fehlerfrei"
+
+#: app/ui/templates/admin_dashboard.html.jinja:15
+msgid "Down"
+msgstr "Ausgefallen"
+
+#: app/ui/templates/admin_dashboard.html.jinja:16
+#: app/ui/templates/admin_dashboard.html.jinja:47
+msgid "Unavailable"
+msgstr "Nicht verfügbar"
+
+#: app/ui/templates/admin_dashboard.html.jinja:45
+msgid "Disk Storage"
+msgstr "Festplattenspeicher"
+
+#: app/ui/templates/admin_dashboard.html.jinja:52
+#, python-format
+msgid "%(used)s / %(total)s GB"
+msgstr "%(used)s / %(total)s GB"
+
+#: app/ui/templates/admin_dashboard.html.jinja:75
+msgid "Configuration Summary"
+msgstr "Konfigurationsübersicht"
+
+#: app/ui/templates/admin_dashboard.html.jinja:82
+msgid "Edit Settings"
+msgstr "Einstellungen bearbeiten"
+
+#: app/ui/templates/admin_dashboard.html.jinja:88
+msgid "SD (480p)"
+msgstr "SD (480p)"
+
+#: app/ui/templates/admin_dashboard.html.jinja:89
+msgid "HD (720p)"
+msgstr "HD (720p)"
+
+#: app/ui/templates/admin_dashboard.html.jinja:90
+msgid "QHD (1440p)"
+msgstr "QHD (1440p)"
+
+#: app/ui/templates/admin_dashboard.html.jinja:91
+#: app/ui/templates/admin_dashboard.html.jinja:127
+msgid "Full HD (1080p)"
+msgstr "Full HD (1080p)"
+
+#: app/ui/static/js/admin_settings.js:40 app/ui/static/js/admin_settings.js:72
+#: app/ui/templates/admin_dashboard.html.jinja:110
+#: app/ui/templates/admin_settings.html.jinja:119
+msgid "Custom Override"
+msgstr "Benutzerdefiniert"
+
+#: app/ui/static/js/admin_settings.js:40 app/ui/static/js/admin_settings.js:72
+#: app/ui/templates/admin_dashboard.html.jinja:110
+#: app/ui/templates/admin_settings.html.jinja:119
+msgid "System Default"
+msgstr "Systemstandard"
+
+#: app/ui/templates/admin_dashboard.html.jinja:115
+msgid "Schedule Margin"
+msgstr "Zeitplan-Toleranz"
+
+#: app/ui/templates/admin_dashboard.html.jinja:116
+msgid "Speech Volume"
+msgstr "Sprachlautstärke"
+
+#: app/ui/templates/admin_dashboard.html.jinja:117
+msgid "Draft Preview"
+msgstr "Entwurfsvorschau"
+
+#: app/ui/templates/admin_dashboard.html.jinja:118
+msgid "Final Transcode"
+msgstr "Finale Transkodierung"
+
+#: app/ui/templates/admin_dashboard.html.jinja:124
+#, python-format
+msgid "±%(num)d min"
+msgid_plural "±%(num)d mins"
+msgstr[0] "±%(num)d Min."
+msgstr[1] "±%(num)d Min."
+
+#: app/ui/templates/admin_dashboard.html.jinja:125
+#, python-format
+msgid "%(lufs)s LUFS"
+msgstr "%(lufs)s LUFS"
+
+#: app/ui/templates/admin_dashboard.html.jinja:126
+msgid "High Detail (640x360)"
+msgstr "Hohe Details (640x360)"
+
+#: app/ui/templates/admin_dashboard.html.jinja:126
+msgid "Standard (320x180)"
+msgstr "Standard (320x180)"
+
+#: app/ui/static/js/dashboard.js:45 app/ui/static/js/studio.js:388
+#: app/ui/templates/admin_event_detail.html.jinja:5
+#: app/ui/templates/dashboard.html.jinja:30
+#: app/ui/templates/dashboard.html.jinja:169
+#: app/ui/templates/studio.html.jinja:10 app/ui/templates/studio.html.jinja:124
+msgid "Cutting"
+msgstr "Wird geschnitten"
+
+#: app/ui/static/js/dashboard.js:47 app/ui/static/js/studio.js:390
+#: app/ui/templates/admin_event_detail.html.jinja:6
+#: app/ui/templates/dashboard.html.jinja:31
+#: app/ui/templates/dashboard.html.jinja:170
+#: app/ui/templates/studio.html.jinja:11 app/ui/templates/studio.html.jinja:125
+msgid "Generating Previews"
+msgstr "Vorschauen werden erstellt"
+
+#: app/ui/static/js/dashboard.js:51 app/ui/static/js/studio.js:392
+#: app/ui/templates/admin_event_detail.html.jinja:7
+#: app/ui/templates/dashboard.html.jinja:32
+#: app/ui/templates/dashboard.html.jinja:172
+#: app/ui/templates/studio.html.jinja:12 app/ui/templates/studio.html.jinja:126
+msgid "Assembling"
+msgstr "Wird zusammengestellt"
+
+#: app/ui/static/js/dashboard.js:55 app/ui/static/js/studio.js:394
+#: app/ui/templates/admin_event_detail.html.jinja:8
+#: app/ui/templates/dashboard.html.jinja:33
+#: app/ui/templates/dashboard.html.jinja:174
+#: app/ui/templates/studio.html.jinja:13 app/ui/templates/studio.html.jinja:127
+msgid "Transcoding"
+msgstr "Wird transkodiert"
+
+#: app/ui/static/js/dashboard.js:57 app/ui/static/js/studio.js:396
+#: app/ui/templates/admin_event_detail.html.jinja:9
+#: app/ui/templates/dashboard.html.jinja:34
+#: app/ui/templates/dashboard.html.jinja:175
+#: app/ui/templates/studio.html.jinja:14 app/ui/templates/studio.html.jinja:128
+msgid "Uploading"
+msgstr "Wird hochgeladen"
+
+#: app/ui/static/js/dashboard.js:65
+#: app/ui/templates/admin_event_detail.html.jinja:12
+#: app/ui/templates/dashboard.html.jinja:37
+#: app/ui/templates/dashboard.html.jinja:180
+#: app/ui/templates/studio.html.jinja:17
+msgid "Rejected"
+msgstr "Abgelehnt"
+
+#: app/ui/static/js/dashboard.js:69
+#: app/ui/templates/admin_event_detail.html.jinja:13
+#: app/ui/templates/dashboard.html.jinja:38
+#: app/ui/templates/dashboard.html.jinja:182
+#: app/ui/templates/studio.html.jinja:18
+msgid "Broken"
+msgstr "Fehlerhaft"
+
+#: app/ui/static/js/dashboard.js:32
+#: app/ui/templates/admin_event_detail.html.jinja:16
+#: app/ui/templates/dashboard.html.jinja:41
+#: app/ui/templates/dashboard.html.jinja:163
+#: app/ui/templates/studio.html.jinja:21
+msgid "Waiting for files"
+msgstr "Warten auf Dateien"
+
+#: app/ui/static/js/dashboard.js:34 app/ui/static/js/studio.js:386
+#: app/ui/templates/admin_event_detail.html.jinja:18
+#: app/ui/templates/dashboard.html.jinja:43
+#: app/ui/templates/dashboard.html.jinja:164
+#: app/ui/templates/studio.html.jinja:23 app/ui/templates/studio.html.jinja:123
+msgid "Detecting"
+msgstr "Wird erkannt"
+
+#: app/ui/static/js/dashboard.js:37
+#: app/ui/templates/admin_event_detail.html.jinja:20
+#: app/ui/templates/dashboard.html.jinja:47
+#: app/ui/templates/dashboard.html.jinja:144
+#: app/ui/templates/dashboard.html.jinja:168
+#: app/ui/templates/studio.html.jinja:25
+msgid "Pending Review"
+msgstr "Prüfung ausstehend"
+
+#: app/ui/static/js/dashboard.js:59
+#: app/ui/templates/admin_event_detail.html.jinja:24
+#: app/ui/templates/admin_event_detail.html.jinja:93
+#: app/ui/templates/admin_events.html.jinja:99
+#: app/ui/templates/dashboard.html.jinja:51
+#: app/ui/templates/dashboard.html.jinja:152
+#: app/ui/templates/dashboard.html.jinja:176
+#: app/ui/templates/studio.html.jinja:31
+msgid "Preview Ready"
+msgstr "Vorschau bereit"
+
+#: app/ui/static/js/dashboard.js:43
+#: app/ui/templates/admin_event_detail.html.jinja:26
+#: app/ui/templates/dashboard.html.jinja:53
+#: app/ui/templates/dashboard.html.jinja:178
+#: app/ui/templates/studio.html.jinja:33
+msgid "Needs Work"
+msgstr "Überarbeitung nötig"
+
+#: app/ui/static/js/dashboard.js:63
+#: app/ui/templates/admin_event_detail.html.jinja:28
+#: app/ui/templates/dashboard.html.jinja:55
+#: app/ui/templates/dashboard.html.jinja:156
+#: app/ui/templates/dashboard.html.jinja:179
+#: app/ui/templates/studio.html.jinja:35
+msgid "Finished"
+msgstr "Fertiggestellt"
+
+#: app/ui/templates/admin_event_detail.html.jinja:36
+#, python-format
+msgid "%(name)s — Talks Detail — Admin Console"
+msgstr "%(name)s — Vortragsdetails — Admin-Konsole"
+
+#: app/ui/templates/admin_event_detail.html.jinja:54
+#, python-format
+msgid "Event ID: <strong>#%(id)s</strong>"
+msgstr "Veranstaltungs-ID: <strong>#%(id)s</strong>"
+
+#: app/ui/templates/admin_event_detail.html.jinja:57
+msgid "Organizer:"
+msgstr "Organisator:"
+
+#: app/ui/static/js/admin_users.js:282
+#: app/ui/templates/admin_event_detail.html.jinja:61
+#: app/ui/templates/admin_events.html.jinja:76
+#: app/ui/templates/events.html.jinja:149
+#, python-format
+msgid "User #%(id)s"
+msgstr "Benutzer #%(id)s"
+
+#: app/ui/templates/admin_event_detail.html.jinja:70
+#, python-format
+msgid "%(pct)s%% Done"
+msgstr "%(pct)s%% fertig"
+
+#: app/ui/templates/admin_event_detail.html.jinja:77
+#: app/ui/templates/admin_events.html.jinja:20
+#: app/ui/templates/dashboard.html.jinja:140
+msgid "Total Talks"
+msgstr "Vorträge gesamt"
+
+#: app/ui/static/js/studio.js:372 app/ui/static/js/studio.js:373
+#: app/ui/templates/admin_event_detail.html.jinja:81
+#: app/ui/templates/studio.html.jinja:830
+#: app/ui/templates/studio.html.jinja:863
+msgid "Done"
+msgstr "Erledigt"
+
+#: app/ui/static/js/studio.js:371 app/ui/static/js/studio.js:398
+#: app/ui/static/js/studio.js:1320
+#: app/ui/templates/admin_event_detail.html.jinja:85
+#: app/ui/templates/dashboard.html.jinja:148
+msgid "Processing"
+msgstr "In Bearbeitung"
+
+#: app/ui/static/js/dashboard.js:1540 app/ui/static/js/studio.js:369
+#: app/ui/static/js/studio.js:2521
+#: app/ui/templates/admin_event_detail.html.jinja:89
+#: app/ui/templates/dashboard.html.jinja:86
+#: app/ui/templates/studio.html.jinja:184
+#: app/ui/templates/studio.html.jinja:833
+#: app/ui/templates/studio.html.jinja:869
+msgid "Pending"
+msgstr "Ausstehend"
+
+#: app/ui/templates/admin_event_detail.html.jinja:97
+msgid "Issues"
+msgstr "Probleme"
+
+#: app/ui/templates/admin_event_detail.html.jinja:106
+#, python-format
+msgid "Talks in %(name)s"
+msgstr "Vorträge in %(name)s"
+
+#: app/ui/static/js/events.js:37
+#: app/ui/templates/admin_event_detail.html.jinja:107
+#, python-format
+msgid "%(num)d talk"
+msgid_plural "%(num)d talks"
+msgstr[0] "%(num)d Vortrag"
+msgstr[1] "%(num)d Vorträge"
+
+#: app/ui/templates/admin_event_detail.html.jinja:111
+msgid "Back to Events"
+msgstr "Zurück zu den Veranstaltungen"
+
+#: app/ui/templates/admin_event_detail.html.jinja:120
+#: app/ui/templates/admin_events.html.jinja:54
+#: app/ui/templates/admin_users.html.jinja:127
+#: app/ui/templates/events.html.jinja:105
+#: app/ui/templates/events.html.jinja:343
+msgid "ID"
+msgstr "ID"
+
+#: app/ui/templates/admin_event_detail.html.jinja:121
+#: app/ui/templates/dashboard.html.jinja:318
+#: app/ui/templates/dashboard.html.jinja:570
+#: app/ui/templates/studio.html.jinja:961
+msgid "Talk Title"
+msgstr "Vortragstitel"
+
+#: app/ui/templates/admin_event_detail.html.jinja:122
+#: app/ui/templates/dashboard.html.jinja:273
+#: app/ui/templates/dashboard.html.jinja:319
+#: app/ui/templates/dashboard.html.jinja:575
+#: app/ui/templates/studio.html.jinja:965
+msgid "Room"
+msgstr "Raum"
+
+#: app/ui/templates/admin_event_detail.html.jinja:123
+msgid "Scheduled Start"
+msgstr "Geplanter Beginn"
+
+#: app/ui/templates/admin_event_detail.html.jinja:124
+#: app/ui/templates/dashboard.html.jinja:321
+msgid "Duration"
+msgstr "Dauer"
+
+#: app/ui/templates/admin_event_detail.html.jinja:125
+#: app/ui/templates/admin_users.html.jinja:130
+#: app/ui/templates/dashboard.html.jinja:322
+msgid "Status"
+msgstr "Status"
+
+#: app/ui/templates/admin_event_detail.html.jinja:126
+#: app/ui/templates/admin_events.html.jinja:59
+#: app/ui/templates/admin_users.html.jinja:132
+#: app/ui/templates/dashboard.html.jinja:323
+#: app/ui/templates/events.html.jinja:110
+msgid "Actions"
+msgstr "Aktionen"
+
+#: app/ui/templates/admin_event_detail.html.jinja:152
+msgid "Open Studio Editor"
+msgstr "Studio-Editor öffnen"
+
+#: app/ui/templates/admin_event_detail.html.jinja:153
+msgid "Open in Studio"
+msgstr "Im Studio öffnen"
+
+#: app/ui/templates/admin_event_detail.html.jinja:162
+msgid "No talks found"
+msgstr "Keine Vorträge gefunden"
+
+#: app/ui/templates/admin_event_detail.html.jinja:163
+msgid "This event does not have any talks scheduled or imported yet."
+msgstr ""
+"Für diese Veranstaltung wurden noch keine Vorträge geplant oder "
+"importiert."
+
+#: app/ui/templates/admin_events.html.jinja:2
+msgid "Events Overview — Admin Console"
+msgstr "Veranstaltungsübersicht — Admin-Konsole"
+
+#: app/ui/templates/admin_events.html.jinja:16
+msgid "Total Events"
+msgstr "Veranstaltungen gesamt"
+
+#: app/ui/static/js/studio.js:374 app/ui/templates/admin_events.html.jinja:24
+#: app/ui/templates/studio.html.jinja:746
+msgid "Completed"
+msgstr "Abgeschlossen"
+
+#: app/ui/templates/admin_events.html.jinja:28
+#: app/ui/templates/studio.html.jinja:831
+#: app/ui/templates/studio.html.jinja:865
+msgid "In Progress"
+msgstr "In Bearbeitung"
+
+#: app/ui/templates/admin_events.html.jinja:32
+msgid "Issues / Broken"
+msgstr "Probleme / Fehlerhaft"
+
+#: app/ui/templates/admin_events.html.jinja:41
+msgid "Platform Events"
+msgstr "Plattform-Veranstaltungen"
+
+#: app/ui/templates/admin_events.html.jinja:43
+#, python-format
+msgid "Showing %(start)d–%(end)d of %(num)d event"
+msgid_plural "Showing %(start)d–%(end)d of %(num)d events"
+msgstr[0] "%(start)d–%(end)d von %(num)d Veranstaltung angezeigt"
+msgstr[1] "%(start)d–%(end)d von %(num)d Veranstaltungen angezeigt"
+
+#: app/ui/templates/admin_events.html.jinja:45
+msgid "0 events"
+msgstr "0 Veranstaltungen"
+
+#: app/ui/templates/admin_events.html.jinja:55
+#: app/ui/templates/dashboard.html.jinja:557
+#: app/ui/templates/events.html.jinja:28 app/ui/templates/events.html.jinja:106
+#: app/ui/templates/events.html.jinja:205
+msgid "Event Name"
+msgstr "Ereignisname"
+
+#: app/ui/templates/admin_events.html.jinja:56
+msgid "Owner / Creator"
+msgstr "Eigentümer / Ersteller"
+
+#: app/ui/templates/admin_events.html.jinja:57
+msgid "Progress"
+msgstr "Fortschritt"
+
+#: app/ui/templates/admin_events.html.jinja:58
+msgid "Talk Status Breakdown"
+msgstr "Vortragsstatus-Übersicht"
+
+#: app/ui/templates/admin_events.html.jinja:70
+#, python-format
+msgid "%(num)d talk registered"
+msgid_plural "%(num)d talks registered"
+msgstr[0] "%(num)d Vortrag registriert"
+msgstr[1] "%(num)d Vorträge registriert"
+
+#: app/ui/templates/admin_events.html.jinja:90
+msgid "Done / Finished"
+msgstr "Fertig / Abgeschlossen"
+
+#: app/ui/templates/admin_events.html.jinja:90
+#, python-format
+msgid "%(count)d Done"
+msgstr "%(count)d fertig"
+
+#: app/ui/templates/admin_events.html.jinja:93
+msgid "Currently Processing"
+msgstr "Wird derzeit verarbeitet"
+
+#: app/ui/templates/admin_events.html.jinja:93
+#, python-format
+msgid "%(count)d Processing"
+msgstr "%(count)d in Verarbeitung"
+
+#: app/ui/templates/admin_events.html.jinja:96
+msgid "Pending Review / Bounds"
+msgstr "Prüfung / Grenzen ausstehend"
+
+#: app/ui/templates/admin_events.html.jinja:96
+#, python-format
+msgid "%(count)d Pending"
+msgstr "%(count)d ausstehend"
+
+#: app/ui/templates/admin_events.html.jinja:99
+#, python-format
+msgid "%(count)d Preview"
+msgstr "%(count)d Vorschau"
+
+#: app/ui/templates/admin_events.html.jinja:102
+msgid "Broken or Rejected"
+msgstr "Fehlerhaft oder abgelehnt"
+
+#: app/ui/templates/admin_events.html.jinja:102
+#, python-format
+msgid "%(count)d Broken"
+msgstr "%(count)d fehlerhaft"
+
+#: app/ui/templates/admin_events.html.jinja:105
+msgid "Waiting for Files"
+msgstr "Wartet auf Dateien"
+
+#: app/ui/templates/admin_events.html.jinja:105
+#, python-format
+msgid "%(count)d Waiting"
+msgstr "%(count)d wartend"
+
+#: app/ui/templates/admin_events.html.jinja:108
+msgid "No talks"
+msgstr "Keine Vorträge"
+
+#: app/ui/templates/admin_events.html.jinja:114
+#: app/ui/templates/events.html.jinja:164
+msgid "View Talks"
+msgstr "Vorträge anzeigen"
+
+#: app/ui/templates/admin_events.html.jinja:124
+#, python-format
+msgid ""
+"Showing <strong>%(start)s</strong> &ndash; <strong>%(end)s</strong> of "
+"<strong>%(count)s</strong> event"
+msgid_plural ""
+"Showing <strong>%(start)s</strong> &ndash; <strong>%(end)s</strong> of "
+"<strong>%(count)s</strong> events"
+msgstr[0] ""
+"Zeige <strong>%(start)s</strong> &ndash; <strong>%(end)s</strong> von "
+"<strong>%(count)s</strong> Veranstaltung"
+msgstr[1] ""
+"Zeige <strong>%(start)s</strong> &ndash; <strong>%(end)s</strong> von "
+"<strong>%(count)s</strong> Veranstaltungen"
+
+#: app/ui/templates/admin_events.html.jinja:128
+#: app/ui/templates/admin_users.html.jinja:253
+msgid "Previous"
+msgstr "Zurück"
+
+#: app/ui/templates/admin_events.html.jinja:130
+#: app/ui/templates/admin_users.html.jinja:255
+#, python-format
+msgid "Page %(page)d of %(total)d"
+msgstr "Seite %(page)d von %(total)d"
+
+#: app/ui/templates/admin_events.html.jinja:132
+#: app/ui/templates/admin_users.html.jinja:261
+msgid "Next"
+msgstr "Weiter"
+
+#: app/ui/templates/admin_events.html.jinja:139
+#: app/ui/templates/dashboard.html.jinja:471
+#: app/ui/templates/events.html.jinja:186
+msgid "No events found"
+msgstr "Keine Ereignisse gefunden"
+
+#: app/ui/templates/admin_events.html.jinja:140
+msgid "No events have been created on the platform yet."
+msgstr "Auf der Plattform wurden noch keine Veranstaltungen erstellt."
+
+#: app/ui/templates/admin_settings.html.jinja:2
+#: app/ui/templates/admin_settings.html.jinja:32
+msgid "Platform Settings"
+msgstr "Plattform-Einstellungen"
+
+#: app/ui/templates/admin_settings.html.jinja:33
+msgid ""
+"Fine-tune automated talk boundary matching, audio loudness, and encoding "
+"profiles."
+msgstr ""
+"Automatische Vortragsgrenzen-Erkennung, Audiolautstärke und "
+"Kodierungsprofile feinabstimmen."
+
+#: app/ui/templates/admin_settings.html.jinja:38
+msgid "Runtime Overrides Active"
+msgstr "Laufzeit-Überschreibungen aktiv"
+
+#: app/ui/templates/admin_settings.html.jinja:48
+msgid "Settings saved successfully. Changes take effect on subsequent video jobs."
+msgstr ""
+"Einstellungen erfolgreich gespeichert. Änderungen gelten für nachfolgende"
+" Videoaufträge."
+
+#: app/ui/templates/admin_settings.html.jinja:58
+msgid "Platform settings have been reset to system defaults."
+msgstr "Plattform-Einstellungen wurden auf Systemstandards zurückgesetzt."
+
+#: app/ui/templates/admin_settings.html.jinja:75
+msgid "Schedule Time Margin"
+msgstr "Zeitplan-Toleranz"
+
+#: app/ui/templates/admin_settings.html.jinja:76
+msgid "Speech Volume Level"
+msgstr "Sprachlautstärke-Pegel"
+
+#: app/ui/templates/admin_settings.html.jinja:77
+msgid "Draft Video Preview Quality"
+msgstr "Vorschau-Videoqualität (Entwurf)"
+
+#: app/ui/templates/admin_settings.html.jinja:78
+msgid "Final Video Export Quality"
+msgstr "Finale Video-Exportqualität"
+
+#: app/ui/templates/admin_settings.html.jinja:154
+msgid "Quick select:"
+msgstr "Schnellauswahl:"
+
+#: app/ui/templates/admin_settings.html.jinja:155
+msgid "1m (Strict)"
+msgstr "1 Min. (Streng)"
+
+#: app/ui/templates/admin_settings.html.jinja:155
+msgid "3m"
+msgstr "3 Min."
+
+#: app/ui/templates/admin_settings.html.jinja:155
+msgid "5m (Default)"
+msgstr "5 Min. (Standard)"
+
+#: app/ui/templates/admin_settings.html.jinja:155
+msgid "10m"
+msgstr "10 Min."
+
+#: app/ui/templates/admin_settings.html.jinja:155
+msgid "15m"
+msgstr "15 Min."
+
+#: app/ui/templates/admin_settings.html.jinja:155
+msgid "30m (Max)"
+msgstr "30 Min. (Max.)"
+
+#: app/ui/templates/admin_settings.html.jinja:182
+msgid "Settings apply to new jobs"
+msgstr "Einstellungen gelten für neue Aufträge"
+
+#: app/ui/templates/admin_settings.html.jinja:193
+msgid "Reset All to Defaults"
+msgstr "Alle auf Standard zurücksetzen"
+
+#: app/ui/static/js/dashboard.js:778 app/ui/static/js/dashboard.js:779
+#: app/ui/templates/admin_settings.html.jinja:201
+#: app/ui/templates/events.html.jinja:263
+#: app/ui/templates/studio.html.jinja:983
+msgid "Save Changes"
+msgstr "Änderungen speichern"
+
+#: app/ui/templates/admin_settings.html.jinja:220
+msgid "Reset to System Defaults?"
+msgstr "Auf Systemstandards zurücksetzen?"
+
+#: app/ui/templates/admin_settings.html.jinja:222
+msgid ""
+"All runtime overrides will be cleared. Talk margin, audio loudness, and "
+"export presets will immediately revert to their system defaults."
+msgstr ""
+"Alle Laufzeit-Überschreibungen werden gelöscht. Vortragstoleranz, "
+"Audiolautstärke und Exportvoreinstellungen werden sofort auf ihre "
+"Systemstandards zurückgesetzt."
+
+#: app/ui/static/js/modal.js:133 app/ui/templates/admin_settings.html.jinja:226
+#: app/ui/templates/admin_users.html.jinja:303
+#: app/ui/templates/dashboard.html.jinja:131
+#: app/ui/templates/dashboard.html.jinja:424
+#: app/ui/templates/dashboard.html.jinja:445
+#: app/ui/templates/dashboard.html.jinja:537
+#: app/ui/templates/dashboard.html.jinja:600
+#: app/ui/templates/events.html.jinja:261
+#: app/ui/templates/events.html.jinja:284
+#: app/ui/templates/events.html.jinja:439
+#: app/ui/templates/studio.html.jinja:904
+#: app/ui/templates/studio.html.jinja:926
+#: app/ui/templates/studio.html.jinja:945
+#: app/ui/templates/studio.html.jinja:982
+#: app/ui/templates/studio.html.jinja:1007
+msgid "Cancel"
+msgstr "Abbrechen"
+
+#: app/ui/templates/admin_settings.html.jinja:228
+msgid "Reset to Defaults"
+msgstr "Auf Standard zurücksetzen"
+
+#: app/ui/templates/admin_users.html.jinja:2
+msgid "Users Overview — Admin Console"
+msgstr "Benutzerübersicht — Admin-Konsole"
+
+#: app/ui/templates/admin_users.html.jinja:16
+msgid "Total Users"
+msgstr "Benutzer gesamt"
+
+#: app/ui/templates/admin_users.html.jinja:20
+msgid "Active Accounts"
+msgstr "Aktive Konten"
+
+#: app/ui/templates/admin_users.html.jinja:24
+msgid "Inactive / Revoked"
+msgstr "Inaktiv / Gesperrt"
+
+#: app/ui/templates/admin_users.html.jinja:28
+msgid "Administrators"
+msgstr "Administratoren"
+
+#: app/ui/templates/admin_users.html.jinja:32
+msgid "Organizers"
+msgstr "Organisatoren"
+
+#: app/ui/templates/admin_users.html.jinja:35
+msgid "Filter pending organizer requests"
+msgstr "Ausstehende Organisator-Anfragen filtern"
+
+#: app/ui/templates/admin_users.html.jinja:36
+#: app/ui/templates/admin_users.html.jinja:82
+msgid "Pending Requests"
+msgstr "Ausstehende Anfragen"
+
+#: app/ui/templates/admin_users.html.jinja:44
+msgid "Close notification"
+msgstr "Benachrichtigung schließen"
+
+#: app/ui/templates/admin_users.html.jinja:51
+msgid "Platform Users"
+msgstr "Plattform-Benutzer"
+
+#: app/ui/templates/admin_users.html.jinja:54
+#, python-format
+msgid ""
+"Showing %(start)d–%(end)d of %(num)d user matching \"%(search)s\" with "
+"pending requests"
+msgid_plural ""
+"Showing %(start)d–%(end)d of %(num)d users matching \"%(search)s\" with "
+"pending requests"
+msgstr[0] ""
+"%(start)d–%(end)d von %(num)d Benutzer passend zu „%(search)s“ mit "
+"ausstehenden Anfragen"
+msgstr[1] ""
+"%(start)d–%(end)d von %(num)d Benutzern passend zu „%(search)s“ mit "
+"ausstehenden Anfragen"
+
+#: app/ui/templates/admin_users.html.jinja:56
+#, python-format
+msgid "Showing %(start)d–%(end)d of %(num)d user matching \"%(search)s\""
+msgid_plural "Showing %(start)d–%(end)d of %(num)d users matching \"%(search)s\""
+msgstr[0] "%(start)d–%(end)d von %(num)d Benutzer passend zu „%(search)s“"
+msgstr[1] "%(start)d–%(end)d von %(num)d Benutzern passend zu „%(search)s“"
+
+#: app/ui/templates/admin_users.html.jinja:58
+#, python-format
+msgid "Showing %(start)d–%(end)d of %(num)d user with pending requests"
+msgid_plural "Showing %(start)d–%(end)d of %(num)d users with pending requests"
+msgstr[0] "%(start)d–%(end)d von %(num)d Benutzer mit ausstehenden Anfragen"
+msgstr[1] "%(start)d–%(end)d von %(num)d Benutzern mit ausstehenden Anfragen"
+
+#: app/ui/templates/admin_users.html.jinja:60
+#, python-format
+msgid "Showing %(start)d–%(end)d of %(num)d user"
+msgid_plural "Showing %(start)d–%(end)d of %(num)d users"
+msgstr[0] "%(start)d–%(end)d von %(num)d Benutzer"
+msgstr[1] "%(start)d–%(end)d von %(num)d Benutzern"
+
+#: app/ui/templates/admin_users.html.jinja:64
+#, python-format
+msgid "0 users matching \"%(search)s\" with pending requests"
+msgstr "0 Benutzer passend zu „%(search)s“ mit ausstehenden Anfragen"
+
+#: app/ui/templates/admin_users.html.jinja:66
+#, python-format
+msgid "0 users matching \"%(search)s\""
+msgstr "0 Benutzer passend zu „%(search)s“"
+
+#: app/ui/templates/admin_users.html.jinja:68
+msgid "0 users with pending requests"
+msgstr "0 Benutzer mit ausstehenden Anfragen"
+
+#: app/ui/templates/admin_users.html.jinja:70
+msgid "0 users"
+msgstr "0 Benutzer"
+
+#: app/ui/templates/admin_users.html.jinja:79
+msgid "All Users"
+msgstr "Alle Benutzer"
+
+#: app/ui/templates/admin_users.html.jinja:101
+msgid "Search by email..."
+msgstr "Nach E-Mail suchen..."
+
+#: app/ui/templates/admin_users.html.jinja:106
+msgid "Search"
+msgstr "Suchen"
+
+#: app/ui/templates/admin_users.html.jinja:110
+#: app/ui/templates/dashboard.html.jinja:247
+msgid "Clear"
+msgstr "Zurücksetzen"
+
+#: app/ui/static/js/admin_users.js:15
+#: app/ui/templates/admin_users.html.jinja:119
+#: app/ui/templates/admin_users.html.jinja:193
+#: app/ui/templates/base.html.jinja:70
+msgid "Admin"
+msgstr "Admin"
+
+#: app/ui/static/js/admin_users.js:16
+#: app/ui/templates/admin_users.html.jinja:120
+#: app/ui/templates/admin_users.html.jinja:191
+#: app/ui/templates/base.html.jinja:71
+msgid "Organizer"
+msgstr "Organisator"
+
+#: app/ui/static/js/admin_users.js:17
+#: app/ui/templates/admin_users.html.jinja:121
+#: app/ui/templates/admin_users.html.jinja:196
+#: app/ui/templates/base.html.jinja:72
+msgid "Speaker"
+msgstr "Vortragende"
+
+#: app/ui/static/js/admin_users.js:18
+#: app/ui/templates/admin_users.html.jinja:122
+#: app/ui/templates/admin_users.html.jinja:190
+#: app/ui/templates/base.html.jinja:73
+msgid "User"
+msgstr "Benutzer"
+
+#: app/ui/templates/admin_users.html.jinja:128
+#: app/ui/templates/forgot_password.html.jinja:43
+#: app/ui/templates/login.html.jinja:43 app/ui/templates/signup.html.jinja:34
+msgid "Email"
+msgstr "E-Mail"
+
+#: app/ui/templates/admin_users.html.jinja:129
+msgid "Role"
+msgstr "Rolle"
+
+#: app/ui/templates/admin_users.html.jinja:131
+msgid "Created At"
+msgstr "Erstellt am"
+
+#: app/ui/templates/admin_users.html.jinja:142
+msgid "You"
+msgstr "Sie"
+
+#: app/ui/templates/admin_users.html.jinja:153
+#, python-format
+msgid "Note: %(note)s"
+msgstr "Hinweis: %(note)s"
+
+#: app/ui/templates/admin_users.html.jinja:153
+msgid "No note provided"
+msgstr "Kein Hinweis angegeben"
+
+#: app/ui/templates/admin_users.html.jinja:155
+#, python-format
+msgid "Pending organizer request: %(note)s"
+msgstr "Ausstehende Organisator-Anfrage: %(note)s"
+
+#: app/ui/templates/admin_users.html.jinja:155
+msgid "Pending organizer request"
+msgstr "Ausstehende Organisator-Anfrage"
+
+#: app/ui/templates/admin_users.html.jinja:156
+msgid "Requested Organizer"
+msgstr "Organisator angefragt"
+
+#: app/ui/static/js/admin_users.js:155 app/ui/static/js/events.js:481
+#: app/ui/templates/admin_users.html.jinja:170
+msgid "Active"
+msgstr "Aktiv"
+
+#: app/ui/static/js/admin_users.js:171
+#: app/ui/templates/admin_users.html.jinja:174
+msgid "Inactive"
+msgstr "Inaktiv"
+
+#: app/ui/templates/admin_users.html.jinja:188
+#, python-format
+msgid "Change role for %(email)s"
+msgstr "Rolle für %(email)s ändern"
+
+#: app/ui/templates/admin_users.html.jinja:207
+msgid "Approve organizer request"
+msgstr "Organisator-Anfrage genehmigen"
+
+#: app/ui/static/js/admin_users.js:200 app/ui/static/js/admin_users.js:226
+#: app/ui/static/js/admin_users.js:275
+#: app/ui/templates/admin_users.html.jinja:209
+#: app/ui/templates/admin_users.html.jinja:304
+msgid "Approve"
+msgstr "Genehmigen"
+
+#: app/ui/templates/admin_users.html.jinja:220
+msgid "Cannot deactivate your own account"
+msgstr "Eigenes Konto kann nicht deaktiviert werden"
+
+#: app/ui/static/js/admin_users.js:116 app/ui/static/js/admin_users.js:145
+#: app/ui/templates/admin_users.html.jinja:222
+msgid "Deactivate"
+msgstr "Deaktivieren"
+
+#: app/ui/static/js/admin_users.js:161
+#: app/ui/templates/admin_users.html.jinja:232
+msgid "Activate"
+msgstr "Aktivieren"
+
+#: app/ui/templates/admin_users.html.jinja:245
+#, python-format
+msgid ""
+"Showing <strong>%(start)s</strong> &ndash; <strong>%(end)s</strong> of "
+"<strong>%(count)s</strong> user"
+msgid_plural ""
+"Showing <strong>%(start)s</strong> &ndash; <strong>%(end)s</strong> of "
+"<strong>%(count)s</strong> users"
+msgstr[0] ""
+"Zeige <strong>%(start)s</strong> &ndash; <strong>%(end)s</strong> von "
+"<strong>%(count)s</strong> Benutzer"
+msgstr[1] ""
+"Zeige <strong>%(start)s</strong> &ndash; <strong>%(end)s</strong> von "
+"<strong>%(count)s</strong> Benutzern"
+
+#: app/ui/templates/admin_users.html.jinja:270
+#, python-format
+msgid "No users found matching \"%(search)s\""
+msgstr "Keine Benutzer passend zu „%(search)s“ gefunden"
+
+#: app/ui/templates/admin_users.html.jinja:271
+msgid "Check the spelling or try searching for another email."
+msgstr ""
+"Überprüfen Sie die Schreibweise oder suchen Sie nach einer anderen E"
+"-Mail-Adresse."
+
+#: app/ui/templates/admin_users.html.jinja:272
+msgid "Clear search filter"
+msgstr "Suchfilter zurücksetzen"
+
+#: app/ui/templates/admin_users.html.jinja:274
+msgid "No pending organizer requests"
+msgstr "Keine ausstehenden Organisator-Anfragen"
+
+#: app/ui/templates/admin_users.html.jinja:275
+msgid "All user access requests have been reviewed."
+msgstr "Alle Zugriffsanfragen wurden geprüft."
+
+#: app/ui/templates/admin_users.html.jinja:276
+msgid "View all users"
+msgstr "Alle Benutzer anzeigen"
+
+#: app/ui/templates/admin_users.html.jinja:278
+msgid "No users found"
+msgstr "Keine Benutzer gefunden"
+
+#: app/ui/templates/admin_users.html.jinja:279
+msgid "No platform users have registered yet."
+msgstr "Es haben sich noch keine Plattform-Benutzer registriert."
+
+#: app/ui/templates/admin_users.html.jinja:297
+msgid "Approve Organizer Request?"
+msgstr "Organisator-Anfrage genehmigen?"
+
+#: app/ui/templates/admin_users.html.jinja:299
+msgid ""
+"Are you sure you want to promote <strong id=\"approve-modal-user-"
+"email\">this user</strong> to Organizer? They will be granted permissions"
+" to create and manage events."
+msgstr ""
+"Möchten Sie <strong id=\"approve-modal-user-email\">diesen "
+"Benutzer</strong> wirklich zum Organisator befördern? Damit erhält er "
+"Berechtigungen zum Erstellen und Verwalten von Veranstaltungen."
+
+#: app/ui/templates/base.html.jinja:6
+msgid "Production Console"
+msgstr "Produktionskonsole"
+
+#: app/ui/templates/base.html.jinja:7
+msgid "VEditor — Automated conference video processing pipeline"
+msgstr "VEditor — Automatisierte Konferenzvideo-Verarbeitungspipeline"
+
 #: app/ui/templates/base.html.jinja:29
 msgid "Toggle sidebar"
 msgstr "Seitenleiste umschalten"
@@ -26,29 +2114,13 @@ msgstr "Seitenleiste umschalten"
 msgid "VEditor home"
 msgstr "VEditor-Startseite"
 
-#: app/ui/templates/base.html.jinja:45
+#: app/ui/templates/base.html.jinja:45 app/ui/templates/dashboard.html.jinja:24
 msgid "Talks Dashboard"
 msgstr "Vortrags-Dashboard"
 
 #: app/ui/templates/base.html.jinja:60
 msgid "Language"
 msgstr "Sprache"
-
-#: app/ui/templates/base.html.jinja:70
-msgid "Admin"
-msgstr "Admin"
-
-#: app/ui/templates/base.html.jinja:71
-msgid "Organizer"
-msgstr "Organisator"
-
-#: app/ui/templates/base.html.jinja:72
-msgid "Speaker"
-msgstr "Vortragende"
-
-#: app/ui/templates/base.html.jinja:73
-msgid "User"
-msgstr "Benutzer"
 
 #: app/ui/templates/base.html.jinja:78
 msgid "User menu"
@@ -80,10 +2152,6 @@ msgstr "Zum Hellmodus wechseln"
 msgid "Switch to Dark Mode"
 msgstr "Zum Dunkelmodus wechseln"
 
-#: app/ui/templates/base.html.jinja:126
-msgid "Admin Console"
-msgstr "Admin-Konsole"
-
 #: app/ui/templates/base.html.jinja:136
 msgid "Log out"
 msgstr "Abmelden"
@@ -92,10 +2160,1730 @@ msgstr "Abmelden"
 msgid "Log in"
 msgstr "Anmelden"
 
-#: app/ui/templates/base.html.jinja:143
+#: app/ui/templates/base.html.jinja:143 app/ui/templates/login.html.jinja:59
+#: app/ui/templates/verify_email_error.html.jinja:37
+#: app/ui/templates/verify_email_resend.html.jinja:52
 msgid "Sign up"
 msgstr "Registrieren"
 
 #: app/ui/templates/base.html.jinja:147
 msgid "Toggle Theme"
 msgstr "Design umschalten"
+
+#: app/ui/templates/base.html.jinja:169
+msgid "Workspace"
+msgstr "Arbeitsbereich"
+
+#: app/ui/templates/base.html.jinja:195 app/ui/templates/studio.html.jinja:61
+msgid "Talks"
+msgstr "Vorträge"
+
+#: app/ui/templates/dashboard.html.jinja:2
+msgid "Dashboard"
+msgstr "Dashboard"
+
+#: app/ui/templates/dashboard.html.jinja:10
+msgid "← Talks"
+msgstr "← Vorträge"
+
+#: app/ui/static/js/dashboard.js:39 app/ui/templates/dashboard.html.jinja:45
+#: app/ui/templates/dashboard.html.jinja:165
+#: app/ui/templates/studio.html.jinja:27
+msgid "Pending Bumpers"
+msgstr "Ausstehende Bumper"
+
+#: app/ui/static/js/dashboard.js:1540 app/ui/static/js/studio.js:2521
+#: app/ui/templates/dashboard.html.jinja:85
+#: app/ui/templates/studio.html.jinja:183
+msgid "Organizer Request Pending Review"
+msgstr "Organisator-Anfrage wird geprüft"
+
+#: app/ui/static/js/dashboard.js:1540 app/ui/static/js/studio.js:2521
+#: app/ui/templates/dashboard.html.jinja:88
+#: app/ui/templates/studio.html.jinja:186
+msgid ""
+"Your request for organizer access has been submitted and is pending "
+"administrator review."
+msgstr ""
+"Ihre Anfrage auf Organisator-Zugriff wurde eingereicht und wartet auf die"
+" Prüfung durch einen Administrator."
+
+#: app/ui/templates/dashboard.html.jinja:101
+#: app/ui/templates/studio.html.jinja:199
+msgid "Organizer Privileges Required"
+msgstr "Organisator-Berechtigungen erforderlich"
+
+#: app/ui/templates/dashboard.html.jinja:102
+msgid ""
+"You are signed in as a standard user. You need organizer privileges to "
+"register talks and ingest recordings."
+msgstr ""
+"Sie sind als Standardbenutzer angemeldet. Sie benötigen Organisator-"
+"Berechtigungen, um Vorträge zu registrieren und Aufzeichnungen "
+"einzuspeisen."
+
+#: app/ui/templates/dashboard.html.jinja:106
+#: app/ui/templates/studio.html.jinja:204
+msgid "Request Organizer Role"
+msgstr "Organisator-Rolle anfordern"
+
+#: app/ui/templates/dashboard.html.jinja:118
+#: app/ui/templates/studio.html.jinja:994
+msgid "Request Organizer Access"
+msgstr "Organisator-Zugriff anfordern"
+
+#: app/ui/static/js/modal.js:80 app/ui/static/js/modal.js:162
+#: app/ui/templates/dashboard.html.jinja:119
+#: app/ui/templates/dashboard.html.jinja:404
+#: app/ui/templates/dashboard.html.jinja:435
+#: app/ui/templates/dashboard.html.jinja:459
+#: app/ui/templates/dashboard.html.jinja:552
+#: app/ui/templates/events.html.jinja:199
+#: app/ui/templates/events.html.jinja:277
+#: app/ui/templates/events.html.jinja:302
+#: app/ui/templates/events.html.jinja:428
+#: app/ui/templates/studio.html.jinja:918
+#: app/ui/templates/studio.html.jinja:937
+#: app/ui/templates/studio.html.jinja:957
+#: app/ui/templates/studio.html.jinja:995
+msgid "Close dialog"
+msgstr "Dialog schließen"
+
+#: app/ui/templates/dashboard.html.jinja:122
+#: app/ui/templates/studio.html.jinja:998
+msgid ""
+"Organizer access lets you create events, register talks, and ingest "
+"recordings. Optionally describe your role or the event you are "
+"organizing."
+msgstr ""
+"Mit dem Organisator-Zugriff können Sie Ereignisse erstellen, Vorträge "
+"registrieren und Aufzeichnungen einspeisen. Beschreiben Sie optional Ihre"
+" Rolle oder das Ereignis, das Sie organisieren."
+
+#: app/ui/templates/dashboard.html.jinja:124
+#: app/ui/templates/studio.html.jinja:1000
+msgid "Note"
+msgstr "Notiz"
+
+#: app/ui/templates/dashboard.html.jinja:124
+#: app/ui/templates/studio.html.jinja:1000
+msgid "(optional)"
+msgstr "(optional)"
+
+#: app/ui/templates/dashboard.html.jinja:125
+#: app/ui/templates/studio.html.jinja:1001
+msgid "e.g. I am organizing FOSSASIA Summit 2027 and need to upload recordings..."
+msgstr ""
+"z. B. Ich organisiere den FOSSASIA Summit 2027 und muss Aufzeichnungen "
+"hochladen..."
+
+#: app/ui/static/js/dashboard.js:1568 app/ui/static/js/dashboard.js:1576
+#: app/ui/static/js/studio.js:2549 app/ui/static/js/studio.js:2557
+#: app/ui/templates/dashboard.html.jinja:132
+#: app/ui/templates/studio.html.jinja:1008
+msgid "Submit Request"
+msgstr "Anfrage absenden"
+
+#: app/ui/static/js/dashboard.js:41 app/ui/templates/dashboard.html.jinja:166
+msgid "Pending Bounds"
+msgstr "Grenzen ausstehend"
+
+#: app/ui/templates/dashboard.html.jinja:167
+msgid "Pending Approval"
+msgstr "Freigabe ausstehend"
+
+#: app/ui/static/js/dashboard.js:49 app/ui/templates/dashboard.html.jinja:171
+msgid "Normalizing"
+msgstr "Wird normalisiert"
+
+#: app/ui/static/js/dashboard.js:53 app/ui/templates/dashboard.html.jinja:173
+msgid "Rendering"
+msgstr "Wird gerendert"
+
+#: app/ui/static/js/dashboard.js:61 app/ui/templates/dashboard.html.jinja:177
+msgid "Publishing"
+msgstr "Wird veröffentlicht"
+
+#: app/ui/static/js/dashboard.js:67 app/ui/static/js/studio.js:375
+#: app/ui/templates/dashboard.html.jinja:181
+#: app/ui/templates/studio.html.jinja:832
+#: app/ui/templates/studio.html.jinja:867
+msgid "Failed"
+msgstr "Fehlgeschlagen"
+
+#: app/ui/templates/dashboard.html.jinja:195
+msgid "Filter by talk title..."
+msgstr "Nach Vortragstitel filtern..."
+
+#: app/ui/templates/dashboard.html.jinja:201
+msgid "Filter by status"
+msgstr "Nach Status filtern"
+
+#: app/ui/templates/dashboard.html.jinja:203
+msgid "All Statuses"
+msgstr "Alle Status"
+
+#: app/ui/templates/dashboard.html.jinja:212
+msgid "Filter by room"
+msgstr "Nach Raum filtern"
+
+#: app/ui/templates/dashboard.html.jinja:214
+msgid "All Rooms"
+msgstr "Alle Räume"
+
+#: app/ui/templates/dashboard.html.jinja:221
+msgid "Sort talks by"
+msgstr "Vorträge sortieren nach"
+
+#: app/ui/templates/dashboard.html.jinja:223
+msgid "Sort by start time"
+msgstr "Nach Startzeit sortieren"
+
+#: app/ui/templates/dashboard.html.jinja:224
+msgid "Sort by title"
+msgstr "Nach Titel sortieren"
+
+#: app/ui/templates/dashboard.html.jinja:225
+msgid "Sort by room"
+msgstr "Nach Raum sortieren"
+
+#: app/ui/templates/dashboard.html.jinja:226
+msgid "Sort by status"
+msgstr "Nach Status sortieren"
+
+#: app/ui/templates/dashboard.html.jinja:229
+msgid "Sort direction"
+msgstr "Sortierrichtung"
+
+#: app/ui/templates/dashboard.html.jinja:231
+msgid "Descending"
+msgstr "Absteigend"
+
+#: app/ui/templates/dashboard.html.jinja:232
+msgid "Ascending"
+msgstr "Aufsteigend"
+
+#: app/ui/templates/dashboard.html.jinja:243
+msgid "Filter"
+msgstr "Filtern"
+
+#: app/ui/static/js/dashboard.js:1125 app/ui/templates/dashboard.html.jinja:256
+#, python-format
+msgid "%(num)d talk selected"
+msgid_plural "%(num)d talks selected"
+msgstr[0] "%(num)d Vortrag ausgewählt"
+msgstr[1] "%(num)d Vorträge ausgewählt"
+
+#: app/ui/templates/dashboard.html.jinja:259
+msgid "Deselect All"
+msgstr "Auswahl aufheben"
+
+#: app/ui/templates/dashboard.html.jinja:262
+msgid "Delete Selected (<span id=\"bulk-delete-count\">0</span>)"
+msgstr "Ausgewählte löschen (<span id=\"bulk-delete-count\">0</span>)"
+
+#: app/ui/templates/dashboard.html.jinja:276
+#: app/ui/templates/studio.html.jinja:52
+msgid "Event"
+msgstr "Ereignis"
+
+#: app/ui/templates/dashboard.html.jinja:279
+msgid "Conference Talks"
+msgstr "Konferenzvorträge"
+
+#: app/ui/static/js/dashboard.js:188 app/ui/templates/dashboard.html.jinja:281
+#, python-format
+msgid "%(num)d result"
+msgid_plural "%(num)d results"
+msgstr[0] "%(num)d Ergebnis"
+msgstr[1] "%(num)d Ergebnisse"
+
+#: app/ui/templates/dashboard.html.jinja:291
+#: app/ui/templates/dashboard.html.jinja:426
+msgid "Import Schedule"
+msgstr "Zeitplan importieren"
+
+#: app/ui/templates/dashboard.html.jinja:297
+msgid "Attach Room Video"
+msgstr "Raumvideo anhängen"
+
+#: app/ui/templates/dashboard.html.jinja:303
+msgid "New Talk"
+msgstr "Neuer Vortrag"
+
+#: app/ui/templates/dashboard.html.jinja:315
+msgid "Select all talks"
+msgstr "Alle Vorträge auswählen"
+
+#: app/ui/templates/dashboard.html.jinja:320
+#: app/ui/templates/studio.html.jinja:972
+msgid "Start Time"
+msgstr "Startzeit"
+
+#: app/ui/templates/dashboard.html.jinja:336
+#, python-format
+msgid "ID #%(id)s"
+msgstr "ID #%(id)s"
+
+#: app/ui/static/js/events.js:501 app/ui/templates/dashboard.html.jinja:336
+#: app/ui/templates/studio.html.jinja:50 app/ui/templates/studio.html.jinja:63
+#: app/ui/templates/studio.html.jinja:147
+#: app/ui/templates/studio.html.jinja:884
+#, python-format
+msgid "Event #%(id)s"
+msgstr "Ereignis #%(id)s"
+
+#: app/ui/templates/dashboard.html.jinja:358
+msgid "Open Studio"
+msgstr "Studio öffnen"
+
+#: app/ui/static/js/dashboard.js:776 app/ui/templates/dashboard.html.jinja:361
+#: app/ui/templates/studio.html.jinja:81 app/ui/templates/studio.html.jinja:956
+msgid "Edit Talk"
+msgstr "Vortrag bearbeiten"
+
+#: app/ui/static/js/dashboard.js:1077 app/ui/templates/dashboard.html.jinja:364
+msgid "Delete Talk"
+msgstr "Vortrag löschen"
+
+#: app/ui/templates/dashboard.html.jinja:374
+#: app/ui/templates/dashboard.html.jinja:383
+msgid "No matching talks"
+msgstr "Keine passenden Vorträge"
+
+#: app/ui/templates/dashboard.html.jinja:375
+msgid "No talks match the active search or filter."
+msgstr "Keine Vorträge entsprechen der aktiven Suche oder dem Filter."
+
+#: app/ui/templates/dashboard.html.jinja:384
+msgid "No talks match your current filter or search criteria."
+msgstr "Keine Vorträge entsprechen Ihren aktuellen Filter- oder Suchkriterien."
+
+#: app/ui/templates/dashboard.html.jinja:385
+msgid "Clear Filters"
+msgstr "Filter zurücksetzen"
+
+#: app/ui/templates/dashboard.html.jinja:387
+msgid "No talks in workspace"
+msgstr "Keine Vorträge im Arbeitsbereich"
+
+#: app/ui/templates/dashboard.html.jinja:389
+msgid "Use the buttons above to import a conference schedule or add a talk."
+msgstr ""
+"Verwenden Sie die Schaltflächen oben, um einen Konferenzzeitplan zu "
+"importieren oder einen Vortrag hinzuzufügen."
+
+#: app/ui/templates/dashboard.html.jinja:403
+msgid "Import Schedule (JSON)"
+msgstr "Zeitplan importieren (JSON)"
+
+#: app/ui/templates/dashboard.html.jinja:409
+msgid ""
+"Upload a standard Pretalx/Frab schedule file, or paste a JSON array of "
+"sessions."
+msgstr ""
+"Laden Sie eine Standard-Pretalx/Frab-Zeitplandatei hoch oder fügen Sie "
+"ein JSON-Array mit Sitzungen ein."
+
+#: app/ui/templates/dashboard.html.jinja:413
+msgid "Schedule JSON File"
+msgstr "Zeitplan-JSON-Datei"
+
+#: app/ui/templates/dashboard.html.jinja:418
+msgid "Or Paste JSON"
+msgstr "Oder JSON einfügen"
+
+#: app/ui/static/js/dashboard.js:855 app/ui/static/js/dashboard.js:871
+#: app/ui/static/js/dashboard.js:878 app/ui/static/js/events.js:15
+#: app/ui/static/js/events.js:121 app/ui/templates/dashboard.html.jinja:434
+#: app/ui/templates/dashboard.html.jinja:446
+#: app/ui/templates/events.html.jinja:283
+msgid "Add Room"
+msgstr "Raum hinzufügen"
+
+#: app/ui/templates/dashboard.html.jinja:439
+msgid "Room Name"
+msgstr "Raumname"
+
+#: app/ui/templates/dashboard.html.jinja:441
+msgid "Description"
+msgstr "Beschreibung"
+
+#: app/ui/templates/dashboard.html.jinja:458
+msgid "Attach Room Recording"
+msgstr "Raumaufzeichnung anhängen"
+
+#: app/ui/templates/dashboard.html.jinja:464
+msgid ""
+"Attach a continuous room recording from a video/livestream URL or file "
+"upload to all scheduled sessions in that room."
+msgstr ""
+"Hängen Sie eine durchgehende Raumaufzeichnung per Video-/Livestream-URL "
+"oder Datei-Upload an alle geplanten Sitzungen in diesem Raum an."
+
+#: app/ui/templates/dashboard.html.jinja:468
+msgid "Select Event"
+msgstr "Ereignis auswählen"
+
+#: app/ui/templates/dashboard.html.jinja:481
+msgid "Select Room"
+msgstr "Raum auswählen"
+
+#: app/ui/static/js/dashboard.js:291 app/ui/static/js/dashboard.js:306
+#: app/ui/static/js/dashboard.js:325 app/ui/templates/dashboard.html.jinja:484
+msgid "No rooms found"
+msgstr "Keine Räume gefunden"
+
+#: app/ui/templates/dashboard.html.jinja:494
+msgid "Select Day / Date"
+msgstr "Tag / Datum auswählen"
+
+#: app/ui/static/js/dashboard.js:347 app/ui/templates/dashboard.html.jinja:496
+msgid "All Days / Select Day"
+msgstr "Alle Tage / Tag auswählen"
+
+#: app/ui/templates/dashboard.html.jinja:501
+msgid "Recording Source"
+msgstr "Aufzeichnungsquelle"
+
+#: app/ui/templates/dashboard.html.jinja:502
+msgid "Recording source switcher"
+msgstr "Auswahl der Aufzeichnungsquelle"
+
+#: app/ui/templates/dashboard.html.jinja:504
+msgid "🔗 Video URL"
+msgstr "🔗 Video-URL"
+
+#: app/ui/templates/dashboard.html.jinja:507
+msgid "📁 Upload File"
+msgstr "📁 Datei hochladen"
+
+#: app/ui/templates/dashboard.html.jinja:513
+msgid "Recording Video URL (Direct HTTP/HTTPS, Google Drive, Dropbox)"
+msgstr "Aufzeichnungs-Video-URL (Direktes HTTP/HTTPS, Google Drive, Dropbox)"
+
+#: app/ui/templates/dashboard.html.jinja:514
+msgid "https://example.com/recording.mp4 or cloud storage link"
+msgstr "https://example.com/recording.mp4 oder Cloud-Speicher-Link"
+
+#: app/ui/templates/dashboard.html.jinja:518
+msgid "Upload Video File"
+msgstr "Videodatei hochladen"
+
+#: app/ui/templates/dashboard.html.jinja:519
+msgid "Drop video file or click to browse"
+msgstr "Videodatei ablegen oder zum Durchsuchen klicken"
+
+#: app/ui/templates/dashboard.html.jinja:528
+msgid "<strong>Choose a video file</strong> or drag &amp; drop here"
+msgstr ""
+"<strong>Videodatei auswählen</strong> oder per Drag &amp; Drop hier "
+"ablegen"
+
+#: app/ui/templates/dashboard.html.jinja:530
+msgid "MP4, MKV, MOV, WebM up to max allowed upload size"
+msgstr "MP4, MKV, MOV, WebM bis zur maximal zulässigen Upload-Größe"
+
+#: app/ui/static/js/dashboard.js:527 app/ui/templates/dashboard.html.jinja:539
+msgid "Attach Recording"
+msgstr "Aufzeichnung anhängen"
+
+#: app/ui/static/js/dashboard.js:746 app/ui/templates/dashboard.html.jinja:551
+msgid "Register New Talk"
+msgstr "Neuen Vortrag registrieren"
+
+#: app/ui/templates/dashboard.html.jinja:571
+msgid "e.g. Building Open Video Systems"
+msgstr "z. B. Aufbau offener Videosysteme"
+
+#: app/ui/static/js/dashboard.js:818 app/ui/static/js/dashboard.js:832
+#: app/ui/static/js/dashboard.js:841 app/ui/static/js/studio.js:2279
+#: app/ui/templates/dashboard.html.jinja:577
+#: app/ui/templates/studio.html.jinja:967
+msgid "No room"
+msgstr "Kein Raum"
+
+#: app/ui/templates/dashboard.html.jinja:578
+msgid "+ Add Room"
+msgstr "+ Raum hinzufügen"
+
+#: app/ui/templates/dashboard.html.jinja:583
+msgid "Attach Speaker (Email)"
+msgstr "Vortragenden zuweisen (E-Mail)"
+
+#: app/ui/templates/dashboard.html.jinja:589
+msgid "Start Time (Optional)"
+msgstr "Startzeit (optional)"
+
+#: app/ui/templates/dashboard.html.jinja:593
+msgid "End Time (Optional)"
+msgstr "Endzeit (optional)"
+
+#: app/ui/static/js/dashboard.js:748 app/ui/static/js/dashboard.js:749
+#: app/ui/templates/dashboard.html.jinja:602
+msgid "Create Talk"
+msgstr "Vortrag erstellen"
+
+#: app/ui/templates/events.html.jinja:3
+msgid "Events — VEditor"
+msgstr "Ereignisse — VEditor"
+
+#: app/ui/templates/events.html.jinja:24 app/ui/templates/events.html.jinja:87
+msgid "Create Event"
+msgstr "Ereignis erstellen"
+
+#: app/ui/templates/events.html.jinja:25
+msgid "Add a new event workspace to manage talks and video pipelines."
+msgstr ""
+"Fügen Sie einen neuen Ereignis-Arbeitsbereich hinzu, um Vorträge und "
+"Video-Pipelines zu verwalten."
+
+#: app/ui/templates/events.html.jinja:34
+msgid "e.g. FOSSASIA Summit 2026"
+msgstr "z. B. FOSSASIA Summit 2026"
+
+#: app/ui/templates/events.html.jinja:40 app/ui/templates/events.html.jinja:211
+msgid "Start Date"
+msgstr "Startdatum"
+
+#: app/ui/templates/events.html.jinja:49 app/ui/templates/events.html.jinja:220
+msgid "End Date"
+msgstr "Enddatum"
+
+#: app/ui/templates/events.html.jinja:59 app/ui/templates/events.html.jinja:231
+msgid "Timezone"
+msgstr "Zeitzone"
+
+#: app/ui/templates/events.html.jinja:65 app/ui/templates/events.html.jinja:237
+msgid "Default (UTC)"
+msgstr "Standard (UTC)"
+
+#: app/ui/templates/events.html.jinja:72 app/ui/templates/events.html.jinja:109
+#: app/ui/templates/events.html.jinja:244
+msgid "Speaker Review Window"
+msgstr "Prüffenster für Vortragende"
+
+#: app/ui/templates/events.html.jinja:78 app/ui/templates/events.html.jinja:250
+#, python-format
+msgid "Default (Platform Setting: %(hours)sh)"
+msgstr "Standard (Plattformeinstellung: %(hours)sh)"
+
+#: app/ui/templates/events.html.jinja:79 app/ui/templates/events.html.jinja:251
+msgid "1 day (24 hours)"
+msgstr "1 Tag (24 Stunden)"
+
+#: app/ui/templates/events.html.jinja:80 app/ui/templates/events.html.jinja:252
+msgid "3 days (72 hours)"
+msgstr "3 Tage (72 Stunden)"
+
+#: app/ui/templates/events.html.jinja:81 app/ui/templates/events.html.jinja:253
+msgid "7 days (168 hours)"
+msgstr "7 Tage (168 Stunden)"
+
+#: app/ui/templates/events.html.jinja:82 app/ui/templates/events.html.jinja:254
+msgid "14 days (336 hours)"
+msgstr "14 Tage (336 Stunden)"
+
+#: app/ui/templates/events.html.jinja:83 app/ui/templates/events.html.jinja:255
+msgid "30 days (720 hours)"
+msgstr "30 Tage (720 Stunden)"
+
+#: app/ui/templates/events.html.jinja:97
+#, python-format
+msgid "%(num)d event"
+msgid_plural "%(num)d events"
+msgstr[0] "%(num)d Ereignis"
+msgstr[1] "%(num)d Ereignisse"
+
+#: app/ui/templates/events.html.jinja:107
+msgid "Duration / Dates"
+msgstr "Dauer / Daten"
+
+#: app/ui/templates/events.html.jinja:108
+msgid "Created By / Owner"
+msgstr "Erstellt von / Eigentümer"
+
+#: app/ui/templates/events.html.jinja:126
+msgid "(Single Day)"
+msgstr "(Einzelner Tag)"
+
+#: app/ui/templates/events.html.jinja:129
+#: app/ui/templates/events.html.jinja:132
+#, python-format
+msgid "(%(num)d day)"
+msgid_plural "(%(num)d days)"
+msgstr[0] "(%(num)d Tag)"
+msgstr[1] "(%(num)d Tage)"
+
+#: app/ui/templates/events.html.jinja:135
+#, python-format
+msgid "From %(date)s"
+msgstr "Ab %(date)s"
+
+#: app/ui/templates/events.html.jinja:137
+#, python-format
+msgid "Until %(date)s"
+msgstr "Bis %(date)s"
+
+#: app/ui/templates/events.html.jinja:156
+#, python-format
+msgid "%(hours)sh"
+msgstr "%(hours)sh"
+
+#: app/ui/templates/events.html.jinja:158
+#, python-format
+msgid "Default (%(hours)sh)"
+msgstr "Standard (%(hours)sh)"
+
+#: app/ui/templates/events.html.jinja:163
+msgid "Open Event"
+msgstr "Ereignis öffnen"
+
+#: app/ui/templates/events.html.jinja:166
+msgid "Manage API Keys"
+msgstr "API-Schlüssel verwalten"
+
+#: app/ui/templates/events.html.jinja:167
+msgid "API Keys"
+msgstr "API-Schlüssel"
+
+#: app/ui/templates/events.html.jinja:169
+msgid "Manage Rooms"
+msgstr "Räume verwalten"
+
+#: app/ui/templates/events.html.jinja:170
+msgid "Rooms"
+msgstr "Räume"
+
+#: app/ui/templates/events.html.jinja:172
+msgid "Edit Event"
+msgstr "Ereignis bearbeiten"
+
+#: app/ui/static/js/events.js:43 app/ui/templates/events.html.jinja:173
+msgid "Edit"
+msgstr "Bearbeiten"
+
+#: app/ui/templates/events.html.jinja:175
+#: app/ui/templates/events.html.jinja:427
+#: app/ui/templates/events.html.jinja:441
+msgid "Delete Event"
+msgstr "Ereignis löschen"
+
+#: app/ui/static/js/dashboard.js:1082 app/ui/static/js/events.js:54
+#: app/ui/static/js/events.js:60 app/ui/templates/events.html.jinja:176
+msgid "Delete"
+msgstr "Löschen"
+
+#: app/ui/templates/events.html.jinja:187
+msgid "No events found. Create your first event above."
+msgstr "Keine Ereignisse gefunden. Erstellen Sie oben Ihr erstes Ereignis."
+
+#: app/ui/templates/events.html.jinja:198
+msgid "Edit Event Name"
+msgstr "Ereignisnamen bearbeiten"
+
+#: app/ui/templates/events.html.jinja:274
+msgid "Rooms for <span id=\"rooms-event-name-display\"></span>"
+msgstr "Räume für <span id=\"rooms-event-name-display\"></span>"
+
+#: app/ui/templates/events.html.jinja:275
+msgid "Configure rooms available for talks in this event."
+msgstr ""
+"Konfigurieren Sie die Räume, die für Vorträge in diesem Ereignis "
+"verfügbar sind."
+
+#: app/ui/templates/events.html.jinja:281
+msgid "Room name"
+msgstr "Raumname"
+
+#: app/ui/templates/events.html.jinja:282
+msgid "Description (optional)"
+msgstr "Beschreibung (optional)"
+
+#: app/ui/templates/events.html.jinja:289
+#: app/ui/templates/events.html.jinja:418
+msgid "Close"
+msgstr "Schließen"
+
+#: app/ui/templates/events.html.jinja:299
+msgid ""
+"API Key &amp; Integrations for <span id=\"api-keys-event-name-"
+"display\"></span>"
+msgstr ""
+"API-Schlüssel &amp; Integrationen für <span id=\"api-keys-event-name-"
+"display\"></span>"
+
+#: app/ui/templates/events.html.jinja:300
+msgid ""
+"Manage API credentials and outbound webhooks to integrate conference "
+"schedules and video pipelines with this event."
+msgstr ""
+"Verwalten Sie API-Zugangsdaten und ausgehende Webhooks, um Konferenzpläne"
+" und Video-Pipelines mit diesem Ereignis zu integrieren."
+
+#: app/ui/templates/events.html.jinja:309
+msgid "VEditor Event ID:"
+msgstr "VEditor-Ereignis-ID:"
+
+#: app/ui/templates/events.html.jinja:311
+msgid "Copy Event ID"
+msgstr "Ereignis-ID kopieren"
+
+#: app/ui/templates/events.html.jinja:311
+msgid "Copy ID"
+msgstr "ID kopieren"
+
+#: app/ui/templates/events.html.jinja:318
+msgid "New API Key Generated!"
+msgstr "Neuer API-Schlüssel generiert!"
+
+#: app/ui/templates/events.html.jinja:319
+msgid "Copy this key now. It will not be shown again."
+msgstr "Kopieren Sie diesen Schlüssel jetzt. Er wird nicht erneut angezeigt."
+
+#: app/ui/templates/events.html.jinja:323
+msgid "Copy Key"
+msgstr "Schlüssel kopieren"
+
+#: app/ui/templates/events.html.jinja:326
+msgid ""
+"Copy this API key now. It is event-scoped and can be used directly in "
+"your integration settings."
+msgstr ""
+"Kopieren Sie diesen API-Schlüssel jetzt. Er ist ereignisbezogen und kann "
+"direkt in Ihren Integrationseinstellungen verwendet werden."
+
+#: app/ui/templates/events.html.jinja:333
+msgid "Active API Key"
+msgstr "Aktiver API-Schlüssel"
+
+#: app/ui/static/js/events.js:315 app/ui/static/js/events.js:581
+#: app/ui/templates/events.html.jinja:335
+msgid "+ Generate API Key"
+msgstr "+ API-Schlüssel generieren"
+
+#: app/ui/templates/events.html.jinja:344
+msgid "Label"
+msgstr "Bezeichnung"
+
+#: app/ui/templates/events.html.jinja:345
+msgid "Masked Key"
+msgstr "Maskierter Schlüssel"
+
+#: app/ui/templates/events.html.jinja:346
+msgid "Created"
+msgstr "Erstellt"
+
+#: app/ui/templates/events.html.jinja:347
+msgid "Last Used"
+msgstr "Zuletzt verwendet"
+
+#: app/ui/templates/events.html.jinja:348
+msgid "Action"
+msgstr "Aktion"
+
+#: app/ui/templates/events.html.jinja:355
+msgid "No active API key found. Click \"+ Generate API Key\" above to create one."
+msgstr ""
+"Kein aktiver API-Schlüssel gefunden. Klicken Sie oben auf „+ API-"
+"Schlüssel generieren“, um einen zu erstellen."
+
+#: app/ui/templates/events.html.jinja:363
+msgid "Outbound Webhooks"
+msgstr "Ausgehende Webhooks"
+
+#: app/ui/templates/events.html.jinja:365
+msgid ""
+"Automatically dispatch signed lifecycle events (e.g. cut bounds "
+"submissions, published videos) to your external platform."
+msgstr ""
+"Signierte Lebenszyklus-Ereignisse (z. B. übermittelte Schnittgrenzen, "
+"veröffentlichte Videos) automatisch an Ihre externe Plattform senden."
+
+#: app/ui/static/js/events.js:490 app/ui/templates/events.html.jinja:368
+msgid "Not Configured"
+msgstr "Nicht konfiguriert"
+
+#: app/ui/templates/events.html.jinja:373
+msgid "Endpoint URL"
+msgstr "Endpunkt-URL"
+
+#: app/ui/templates/events.html.jinja:375
+msgid ""
+"Payloads are delivered via HTTP POST with an HMAC-SHA256 signature in the"
+" <code>X-VEditor-Signature</code> header."
+msgstr ""
+"Nutzdaten werden per HTTP POST mit einer HMAC-SHA256-Signatur im Header "
+"<code>X-VEditor-Signature</code> zugestellt."
+
+#: app/ui/templates/events.html.jinja:380
+msgid "Shared Secret"
+msgstr "Gemeinsames Geheimnis"
+
+#: app/ui/templates/events.html.jinja:382
+msgid "Generate a cryptographically secure random secret"
+msgstr "Kryptografisch sicheres Zufallsgeheimnis generieren"
+
+#: app/ui/templates/events.html.jinja:382
+msgid "⚡ Generate Secret"
+msgstr "⚡ Geheimnis generieren"
+
+#: app/ui/templates/events.html.jinja:383
+msgid "Copy secret to clipboard"
+msgstr "Geheimnis in die Zwischenablage kopieren"
+
+#: app/ui/templates/events.html.jinja:383
+msgid "Copy Secret"
+msgstr "Geheimnis kopieren"
+
+#: app/ui/static/js/events.js:476 app/ui/static/js/events.js:486
+#: app/ui/templates/events.html.jinja:387
+msgid "Enter shared secret or generate one"
+msgstr "Gemeinsames Geheimnis eingeben oder generieren"
+
+#: app/ui/templates/events.html.jinja:388
+msgid "Show or hide secret"
+msgstr "Geheimnis anzeigen oder verbergen"
+
+#: app/ui/static/js/events.js:488 app/ui/templates/events.html.jinja:390
+msgid "Used by your server to verify payload authenticity. Keep this private."
+msgstr ""
+"Wird von Ihrem Server verwendet, um die Authentizität der Nutzdaten zu "
+"prüfen. Bewahren Sie dies vertraulich auf."
+
+#: app/ui/static/js/events.js:692 app/ui/templates/events.html.jinja:402
+msgid "Test Webhook"
+msgstr "Webhook testen"
+
+#: app/ui/static/js/events.js:738 app/ui/templates/events.html.jinja:405
+msgid "Save Webhook"
+msgstr "Webhook speichern"
+
+#: app/ui/static/js/events.js:773 app/ui/templates/events.html.jinja:409
+msgid "Clear Webhook"
+msgstr "Webhook löschen"
+
+#: app/ui/templates/events.html.jinja:434
+msgid ""
+"Are you sure you want to delete event <strong id=\"delete-event-name-"
+"display\"></strong> and all associated talks? This action cannot be "
+"undone."
+msgstr ""
+"Möchten Sie das Ereignis <strong id=\"delete-event-name-"
+"display\"></strong> und alle zugehörigen Vorträge wirklich löschen? Diese"
+" Aktion kann nicht rückgängig gemacht werden."
+
+#: app/ui/templates/forgot_password.html.jinja:3
+#: app/ui/templates/forgot_password.html.jinja:8
+msgid "Forgot Password"
+msgstr "Passwort vergessen"
+
+#: app/ui/templates/forgot_password.html.jinja:6
+#: app/ui/templates/login.html.jinja:3 app/ui/templates/login.html.jinja:6
+#: app/ui/templates/login.html.jinja:19 app/ui/templates/login.html.jinja:55
+#: app/ui/templates/reset_password.html.jinja:6
+#: app/ui/templates/reset_password_error.html.jinja:6
+msgid "Sign In"
+msgstr "Anmelden"
+
+#: app/ui/templates/forgot_password.html.jinja:21
+msgid "Reset Password"
+msgstr "Passwort zurücksetzen"
+
+#: app/ui/templates/forgot_password.html.jinja:22
+msgid "Enter your email address to receive password reset instructions"
+msgstr ""
+"Geben Sie Ihre E-Mail-Adresse ein, um Anweisungen zum Zurücksetzen des "
+"Passworts zu erhalten"
+
+#: app/ui/templates/forgot_password.html.jinja:35
+msgid ""
+"Check your spam or junk folder if you don't receive an email within a few"
+" minutes."
+msgstr ""
+"Überprüfen Sie Ihren Spam- oder Junk-Ordner, falls Sie innerhalb weniger "
+"Minuten keine E-Mail erhalten."
+
+#: app/ui/templates/forgot_password.html.jinja:38
+msgid "Return to Sign In"
+msgstr "Zurück zur Anmeldung"
+
+#: app/ui/templates/forgot_password.html.jinja:47
+msgid "Send Reset Link"
+msgstr "Link zum Zurücksetzen senden"
+
+#: app/ui/templates/forgot_password.html.jinja:51
+#: app/ui/templates/reset_password_error.html.jinja:39
+msgid "Remember your password?"
+msgstr "Passwort wieder eingefallen?"
+
+#: app/ui/templates/forgot_password.html.jinja:51
+#: app/ui/templates/reset_password_error.html.jinja:39
+#: app/ui/templates/signup.html.jinja:52
+msgid "Sign in"
+msgstr "Anmelden"
+
+#: app/ui/templates/login.html.jinja:20
+msgid "Sign in to your VEditor console account"
+msgstr "Melden Sie sich bei Ihrem VEditor-Konsolenkonto an"
+
+#: app/ui/templates/login.html.jinja:34
+msgid "Resend verification email"
+msgstr "Bestätigungs-E-Mail erneut senden"
+
+#: app/ui/templates/login.html.jinja:49 app/ui/templates/signup.html.jinja:39
+msgid "Password"
+msgstr "Passwort"
+
+#: app/ui/templates/login.html.jinja:50
+msgid "Forgot password?"
+msgstr "Passwort vergessen?"
+
+#: app/ui/templates/login.html.jinja:52
+msgid "Enter password"
+msgstr "Passwort eingeben"
+
+#: app/ui/templates/login.html.jinja:59
+msgid "Don't have an account?"
+msgstr "Noch kein Konto?"
+
+#: app/ui/templates/reset_password.html.jinja:3
+#: app/ui/templates/reset_password.html.jinja:8
+#: app/ui/templates/reset_password.html.jinja:25
+msgid "Set New Password"
+msgstr "Neues Passwort festlegen"
+
+#: app/ui/templates/reset_password.html.jinja:26
+#, python-format
+msgid "Enter a new secure password for %(email)s"
+msgstr "Geben Sie ein neues sicheres Passwort für %(email)s ein"
+
+#: app/ui/templates/reset_password.html.jinja:41
+msgid "New Password"
+msgstr "Neues Passwort"
+
+#: app/ui/templates/reset_password.html.jinja:42
+#: app/ui/templates/signup.html.jinja:40
+msgid "At least 8 characters"
+msgstr "Mindestens 8 Zeichen"
+
+#: app/ui/templates/reset_password.html.jinja:46
+msgid "Confirm New Password"
+msgstr "Neues Passwort bestätigen"
+
+#: app/ui/templates/reset_password.html.jinja:47
+msgid "Repeat your new password"
+msgstr "Neues Passwort wiederholen"
+
+#: app/ui/templates/reset_password.html.jinja:50
+msgid "Update Password"
+msgstr "Passwort aktualisieren"
+
+#: app/ui/templates/reset_password.html.jinja:54
+#: app/ui/templates/reset_password_error.html.jinja:35
+#: app/ui/templates/verify_email_confirm.html.jinja:40
+#: app/ui/templates/verify_email_error.html.jinja:33
+#: app/ui/templates/verify_email_pending.html.jinja:47
+#: app/ui/templates/verify_email_resend.html.jinja:48
+msgid "Back to Sign In"
+msgstr "Zurück zur Anmeldung"
+
+#: app/ui/templates/reset_password_error.html.jinja:3
+msgid "Password Reset Failed - VEditor"
+msgstr "Passwort-Zurücksetzung fehlgeschlagen - VEditor"
+
+#: app/ui/static/js/studio.js:1516 app/ui/static/js/studio.js:1577
+#: app/ui/templates/reset_password_error.html.jinja:8
+msgid "Reset Failed"
+msgstr "Zurücksetzung fehlgeschlagen"
+
+#: app/ui/templates/reset_password_error.html.jinja:21
+msgid "Password Reset Failed"
+msgstr "Passwort-Zurücksetzung fehlgeschlagen"
+
+#: app/ui/templates/reset_password_error.html.jinja:22
+msgid "We could not reset your password"
+msgstr "Wir konnten Ihr Passwort nicht zurücksetzen"
+
+#: app/ui/templates/reset_password_error.html.jinja:26
+msgid "The password reset link is invalid, expired, or has already been used."
+msgstr ""
+"Der Link zum Zurücksetzen des Passworts ist ungültig, abgelaufen oder "
+"wurde bereits verwendet."
+
+#: app/ui/templates/reset_password_error.html.jinja:30
+#, python-format
+msgid ""
+"Password reset links are valid for %(num)d hour and can only be used "
+"once. You can request a fresh link to recover your account."
+msgid_plural ""
+"Password reset links are valid for %(num)d hours and can only be used "
+"once. You can request a fresh link to recover your account."
+msgstr[0] ""
+"Links zum Zurücksetzen des Passworts sind %(num)d Stunde gültig und "
+"können nur einmal verwendet werden. Sie können einen neuen Link "
+"anfordern, um Ihr Konto wiederherzustellen."
+msgstr[1] ""
+"Links zum Zurücksetzen des Passworts sind %(num)d Stunden gültig und "
+"können nur einmal verwendet werden. Sie können einen neuen Link "
+"anfordern, um Ihr Konto wiederherzustellen."
+
+#: app/ui/templates/reset_password_error.html.jinja:34
+#: app/ui/templates/verify_email_error.html.jinja:32
+msgid "Request New Link"
+msgstr "Neuen Link anfordern"
+
+#: app/ui/templates/signup.html.jinja:3 app/ui/templates/signup.html.jinja:6
+#: app/ui/templates/signup.html.jinja:19 app/ui/templates/signup.html.jinja:48
+msgid "Create Account"
+msgstr "Konto erstellen"
+
+#: app/ui/templates/signup.html.jinja:20
+msgid "Create a new VEditor console account"
+msgstr "Neues VEditor-Konsolenkonto erstellen"
+
+#: app/ui/templates/signup.html.jinja:44
+msgid "Confirm Password"
+msgstr "Passwort bestätigen"
+
+#: app/ui/templates/signup.html.jinja:45
+msgid "Repeat password"
+msgstr "Passwort wiederholen"
+
+#: app/ui/templates/signup.html.jinja:52
+msgid "Already have an account?"
+msgstr "Haben Sie bereits ein Konto?"
+
+#: app/ui/static/js/studio.js:321 app/ui/static/js/studio.js:340
+#: app/ui/templates/studio.html.jinja:114
+msgid "Detecting Recording Metadata"
+msgstr "Aufzeichnungs-Metadaten werden erkannt"
+
+#: app/ui/static/js/studio.js:323 app/ui/static/js/studio.js:344
+#: app/ui/templates/studio.html.jinja:115
+msgid "Cutting Recording Bounds"
+msgstr "Aufzeichnungsgrenzen werden geschnitten"
+
+#: app/ui/static/js/studio.js:325 app/ui/static/js/studio.js:346
+#: app/ui/templates/studio.html.jinja:116
+msgid "Generating Preview Video"
+msgstr "Vorschauvideo wird erstellt"
+
+#: app/ui/static/js/studio.js:327 app/ui/static/js/studio.js:356
+#: app/ui/templates/studio.html.jinja:117
+msgid "Assembling Talk Media"
+msgstr "Vortragsmedien werden zusammengestellt"
+
+#: app/ui/static/js/studio.js:329 app/ui/static/js/studio.js:358
+#: app/ui/templates/studio.html.jinja:118
+msgid "Transcoding Broadcast Master"
+msgstr "Sendemaster wird transkodiert"
+
+#: app/ui/static/js/studio.js:331 app/ui/static/js/studio.js:360
+#: app/ui/templates/studio.html.jinja:119
+msgid "Publishing & Uploading Media"
+msgstr "Medien werden veröffentlicht & hochgeladen"
+
+#: app/ui/static/js/studio.js:426 app/ui/templates/studio.html.jinja:121
+msgid "Processing Video Pipeline"
+msgstr "Video-Pipeline wird verarbeitet"
+
+#: app/ui/static/js/studio.js:453 app/ui/templates/studio.html.jinja:132
+#, python-format
+msgid "~%(num)d second remaining"
+msgid_plural "~%(num)d seconds remaining"
+msgstr[0] "~%(num)d Sekunde verbleibend"
+msgstr[1] "~%(num)d Sekunden verbleibend"
+
+#: app/ui/static/js/studio.js:456 app/ui/templates/studio.html.jinja:134
+#, python-format
+msgid "%(num)d second elapsed"
+msgid_plural "%(num)d seconds elapsed"
+msgstr[0] "%(num)d Sekunde vergangen"
+msgstr[1] "%(num)d Sekunden vergangen"
+
+#: app/ui/templates/studio.html.jinja:140
+msgid "Restore Review Panel"
+msgstr "Prüfbereich wiederherstellen"
+
+#: app/ui/static/js/studio.js:1706 app/ui/templates/studio.html.jinja:151
+msgid "View Only"
+msgstr "Nur Ansicht"
+
+#: app/ui/static/js/studio.js:1716 app/ui/templates/studio.html.jinja:152
+#, python-format
+msgid ""
+"Viewing another organizer's talk (%(event)s). Editing and pipeline "
+"actions are locked."
+msgstr ""
+"Sie betrachten den Vortrag eines anderen Organisators (%(event)s). "
+"Bearbeitung und Pipeline-Aktionen sind gesperrt."
+
+#: app/ui/templates/studio.html.jinja:153
+#, python-format
+msgid ""
+"Viewing another organizer's talk (<strong>%(event)s</strong>). Editing "
+"and pipeline actions are locked."
+msgstr ""
+"Sie betrachten den Vortrag eines anderen Organisators "
+"(<strong>%(event)s</strong>). Bearbeitung und Pipeline-Aktionen sind "
+"gesperrt."
+
+#: app/ui/templates/studio.html.jinja:158
+msgid "← Back to Event Talks"
+msgstr "← Zurück zu den Ereignis-Vorträgen"
+
+#: app/ui/static/js/studio.js:1736 app/ui/templates/studio.html.jinja:165
+#: app/ui/templates/studio.html.jinja:889
+msgid "Enable Edit Mode"
+msgstr "Bearbeitungsmodus aktivieren"
+
+#: app/ui/templates/studio.html.jinja:200
+msgid ""
+"You are signed in as a standard user. You need organizer privileges to "
+"edit talks and manage pipeline workflows."
+msgstr ""
+"Sie sind als Standardbenutzer angemeldet. Sie benötigen Organisator-"
+"Berechtigungen, um Vorträge zu bearbeiten und Pipeline-Arbeitsabläufe zu "
+"verwalten."
+
+#: app/ui/templates/studio.html.jinja:225
+msgid "Attach Recording Video"
+msgstr "Aufzeichnungsvideo anhängen"
+
+#: app/ui/templates/studio.html.jinja:228
+msgid "Drag & drop raw conference video file here, or click to browse."
+msgstr ""
+"Roh-Konferenzvideodatei hierher ziehen & ablegen oder zum Durchsuchen "
+"klicken."
+
+#: app/ui/templates/studio.html.jinja:231
+msgid "Supports MP4, MKV, MOV, WebM"
+msgstr "Unterstützt MP4, MKV, MOV, WebM"
+
+#: app/ui/templates/studio.html.jinja:234
+msgid "Browse Video File"
+msgstr "Videodatei durchsuchen"
+
+#: app/ui/templates/studio.html.jinja:238
+msgid "Uploading & validating video streams..."
+msgstr "Videostreams werden hochgeladen & validiert..."
+
+#: app/ui/templates/studio.html.jinja:246
+msgid "Preview quality notice"
+msgstr "Hinweis zur Vorschauqualität"
+
+#: app/ui/templates/studio.html.jinja:253
+msgid ""
+"<strong>Low-Quality Preview:</strong> This preview is generated for "
+"reviewing edits and timing. It does not reflect the final video quality."
+msgstr ""
+"<strong>Vorschau in niedriger Qualität:</strong> Diese Vorschau dient der"
+" Überprüfung von Schnitten und Timing. Sie entspricht nicht der "
+"endgültigen Videoqualität."
+
+#: app/ui/templates/studio.html.jinja:259
+msgid "Video processing status"
+msgstr "Videoverarbeitungsstatus"
+
+#: app/ui/templates/studio.html.jinja:281
+msgid "Your browser does not support HTML5 video."
+msgstr "Ihr Browser unterstützt kein HTML5-Video."
+
+#: app/ui/templates/studio.html.jinja:284
+msgid "Video preview not available"
+msgstr "Videovorschau nicht verfügbar"
+
+#: app/ui/templates/studio.html.jinja:298
+msgid "Jump to:"
+msgstr "Springen zu:"
+
+#: app/ui/templates/studio.html.jinja:299
+msgid "MM:SS"
+msgstr "MM:SS"
+
+#: app/ui/templates/studio.html.jinja:303
+msgid "Speed:"
+msgstr "Geschwindigkeit:"
+
+#: app/ui/templates/studio.html.jinja:313
+msgid "Mute / Unmute (M)"
+msgstr "Stumm / Ton (M)"
+
+#: app/ui/templates/studio.html.jinja:313
+msgid "Mute or unmute audio"
+msgstr "Ton stummschalten oder aktivieren"
+
+#: app/ui/templates/studio.html.jinja:320
+msgid "Source:"
+msgstr "Quelle:"
+
+#: app/ui/templates/studio.html.jinja:321
+msgid "Select video source"
+msgstr "Videoquelle auswählen"
+
+#: app/ui/templates/studio.html.jinja:328
+msgid "Download video"
+msgstr "Video herunterladen"
+
+#: app/ui/templates/studio.html.jinja:334
+#: app/ui/templates/studio.html.jinja:789
+msgid "Download"
+msgstr "Herunterladen"
+
+#: app/ui/templates/studio.html.jinja:343
+msgid "Rewind 5 minutes (-5m)"
+msgstr "5 Minuten zurück (-5m)"
+
+#: app/ui/templates/studio.html.jinja:344
+msgid "Rewind 1 minute (-1m)"
+msgstr "1 Minute zurück (-1m)"
+
+#: app/ui/templates/studio.html.jinja:345
+msgid "Back 5s (-5s)"
+msgstr "5s zurück (-5s)"
+
+#: app/ui/templates/studio.html.jinja:346
+msgid "Rewind 0.5s (-0.5s)"
+msgstr "0,5s zurück (-0.5s)"
+
+#: app/ui/templates/studio.html.jinja:349
+msgid "Play / Pause (Space)"
+msgstr "Abspielen / Pause (Leertaste)"
+
+#: app/ui/templates/studio.html.jinja:355
+msgid "Forward 0.5s (+0.5s)"
+msgstr "0,5s vor (+0.5s)"
+
+#: app/ui/templates/studio.html.jinja:356
+msgid "Forward 5s (+5s)"
+msgstr "5s vor (+5s)"
+
+#: app/ui/templates/studio.html.jinja:357
+msgid "Forward 1 minute (+1m)"
+msgstr "1 Minute vor (+1m)"
+
+#: app/ui/templates/studio.html.jinja:358
+msgid "Forward 5 minutes (+5m)"
+msgstr "5 Minuten vor (+5m)"
+
+#: app/ui/templates/studio.html.jinja:364
+msgid "Timeline"
+msgstr "Zeitleiste"
+
+#: app/ui/templates/studio.html.jinja:373
+msgid "Drag Start Point (or press I)"
+msgstr "Startpunkt ziehen (oder I drücken)"
+
+#: app/ui/templates/studio.html.jinja:374
+msgid "Drag End Point (or press O)"
+msgstr "Endpunkt ziehen (oder O drücken)"
+
+#: app/ui/templates/studio.html.jinja:390
+msgid "Cut Segments"
+msgstr "Schnittsegmente"
+
+#: app/ui/static/js/studio.js:792 app/ui/templates/studio.html.jinja:392
+msgid "Add another cut segment"
+msgstr "Weiteres Schnittsegment hinzufügen"
+
+#: app/ui/templates/studio.html.jinja:394
+msgid "Add Cut"
+msgstr "Schnitt hinzufügen"
+
+#: app/ui/static/js/studio.js:802 app/ui/templates/studio.html.jinja:396
+msgid "Split current cut at playhead (S)"
+msgstr "Aktuellen Schnitt am Abspielkopf teilen (S)"
+
+#: app/ui/templates/studio.html.jinja:398
+msgid "Split (S)"
+msgstr "Teilen (S)"
+
+#: app/ui/templates/studio.html.jinja:407
+msgid "Set In-Point (I)"
+msgstr "Startpunkt setzen (I)"
+
+#: app/ui/templates/studio.html.jinja:408
+msgid "Set In (I)"
+msgstr "Start (I)"
+
+#: app/ui/templates/studio.html.jinja:413
+msgid "to"
+msgstr "bis"
+
+#: app/ui/templates/studio.html.jinja:417
+msgid "Set Out-Point (O)"
+msgstr "Endpunkt setzen (O)"
+
+#: app/ui/templates/studio.html.jinja:418
+msgid "Set Out (O)"
+msgstr "Ende (O)"
+
+#: app/ui/static/js/studio.js:776 app/ui/templates/studio.html.jinja:424
+#, python-format
+msgid "Selected Cut: %(duration)s"
+msgstr "Ausgewählter Schnitt: %(duration)s"
+
+#: app/ui/templates/studio.html.jinja:425
+msgid "Play trimmed range"
+msgstr "Geschnittenen Bereich abspielen"
+
+#: app/ui/templates/studio.html.jinja:427
+msgid "Play Cut Range"
+msgstr "Schnittbereich abspielen"
+
+#: app/ui/templates/studio.html.jinja:445
+msgid "Workflow & Review"
+msgstr "Arbeitsablauf & Prüfung"
+
+#: app/ui/templates/studio.html.jinja:447
+msgid "Collapse Review Panel"
+msgstr "Prüfbereich einklappen"
+
+#: app/ui/templates/studio.html.jinja:459
+msgid "Review Actions"
+msgstr "Prüfaktionen"
+
+#: app/ui/templates/studio.html.jinja:463
+msgid "Review actions guide"
+msgstr "Anleitung zu Prüfaktionen"
+
+#: app/ui/templates/studio.html.jinja:471
+msgid "Button Actions"
+msgstr "Schaltflächen-Aktionen"
+
+#: app/ui/templates/studio.html.jinja:473
+#: app/ui/templates/studio.html.jinja:592
+msgid "Approve Video"
+msgstr "Video freigeben"
+
+#: app/ui/templates/studio.html.jinja:474
+msgid "Approve preview and start final production transcode."
+msgstr "Vorschau freigeben und endgültige Produktionstranskodierung starten."
+
+#: app/ui/templates/studio.html.jinja:477
+#: app/ui/templates/studio.html.jinja:595
+#: app/ui/templates/studio.html.jinja:767
+msgid "Edit Video"
+msgstr "Video bearbeiten"
+
+#: app/ui/templates/studio.html.jinja:478
+msgid "Reopen timestamp editor to adjust cut boundaries."
+msgstr "Zeitstempel-Editor erneut öffnen, um Schnittgrenzen anzupassen."
+
+#: app/ui/templates/studio.html.jinja:481
+#: app/ui/templates/studio.html.jinja:598
+#: app/ui/templates/studio.html.jinja:936
+#: app/ui/templates/studio.html.jinja:946
+msgid "Reset Video"
+msgstr "Video zurücksetzen"
+
+#: app/ui/templates/studio.html.jinja:482
+msgid "Clear cuts and bumpers to start over from raw recording."
+msgstr "Schnitte und Bumper löschen, um mit der Rohaufzeichnung neu zu beginnen."
+
+#: app/ui/templates/studio.html.jinja:491
+msgid "Reviewer Notes"
+msgstr "Prüfernotizen"
+
+#: app/ui/templates/studio.html.jinja:492
+msgid "Optional note for organizer"
+msgstr "Optionale Notiz für den Organisator"
+
+#: app/ui/templates/studio.html.jinja:503
+msgid "Timestamps to Submit"
+msgstr "Zu übermittelnde Zeitstempel"
+
+#: app/ui/templates/studio.html.jinja:509
+msgid "Start (In)"
+msgstr "Start (In)"
+
+#: app/ui/templates/studio.html.jinja:514
+msgid "End (Out)"
+msgstr "Ende (Out)"
+
+#: app/ui/static/js/studio.js:762 app/ui/templates/studio.html.jinja:520
+msgid "Cut Duration:"
+msgstr "Schnittdauer:"
+
+#: app/ui/templates/studio.html.jinja:530
+msgid "Status: Awaiting Recording Upload (Drop file in player)"
+msgstr "Status: Warten auf Aufzeichnungs-Upload (Datei im Player ablegen)"
+
+#: app/ui/templates/studio.html.jinja:535
+#, python-format
+msgid "Processing in background (%(status)s)..."
+msgstr "Verarbeitung im Hintergrund (%(status)s)..."
+
+#: app/ui/templates/studio.html.jinja:539
+msgid "Approve Raw Video"
+msgstr "Rohvideo freigeben"
+
+#: app/ui/templates/studio.html.jinja:542
+msgid "Reject Raw Video"
+msgstr "Rohvideo ablehnen"
+
+#: app/ui/templates/studio.html.jinja:547
+msgid "Awaiting Speaker to Submit Timestamps"
+msgstr "Warten auf Übermittlung der Zeitstempel durch Vortragenden"
+
+#: app/ui/templates/studio.html.jinja:551
+#: app/ui/templates/studio.html.jinja:577
+msgid "Submit Timestamps"
+msgstr "Zeitstempel übermitteln"
+
+#: app/ui/templates/studio.html.jinja:557
+msgid "Speaker handoff requested"
+msgstr "Übergabe an Vortragenden angefordert"
+
+#: app/ui/templates/studio.html.jinja:558
+#, python-format
+msgid "%(date)s at %(time)s UTC"
+msgstr "%(date)s um %(time)s UTC"
+
+#: app/ui/templates/studio.html.jinja:560
+msgid "You can resend after the 60-second cooldown"
+msgstr "Sie können nach der 60-Sekunden-Wartezeit erneut senden"
+
+#: app/ui/static/js/studio.js:1432 app/ui/templates/studio.html.jinja:561
+msgid "Resend Handoff Email"
+msgstr "Übergabe-E-Mail erneut senden"
+
+#: app/ui/templates/studio.html.jinja:563
+msgid "Resend is limited to once every 60 seconds."
+msgstr "Erneutes Senden ist auf einmal alle 60 Sekunden begrenzt."
+
+#: app/ui/templates/studio.html.jinja:567
+#: app/ui/templates/studio.html.jinja:582
+#: app/ui/templates/studio.html.jinja:603
+#: app/ui/templates/studio.html.jinja:728
+#: app/ui/templates/studio.html.jinja:741
+#: app/ui/templates/studio.html.jinja:917
+msgid "Abort Talk"
+msgstr "Vortrag abbrechen"
+
+#: app/ui/templates/studio.html.jinja:573
+msgid "Awaiting Speaker to Submit Revised Timestamps"
+msgstr "Warten auf überarbeitete Zeitstempel durch Vortragenden"
+
+#: app/ui/templates/studio.html.jinja:588
+msgid "Awaiting Speaker to Review Preview"
+msgstr "Warten auf Vorschauprüfung durch Vortragenden"
+
+#: app/ui/templates/studio.html.jinja:609
+msgid "EVENT BRANDING & BUMPERS"
+msgstr "EREIGNIS-BRANDING & BUMPER"
+
+#: app/ui/templates/studio.html.jinja:614
+msgid "Opening Intro"
+msgstr "Eröffnungs-Intro"
+
+#: app/ui/templates/studio.html.jinja:615
+msgid "Enable Opening Intro"
+msgstr "Eröffnungs-Intro aktivieren"
+
+#: app/ui/templates/studio.html.jinja:625
+#: app/ui/templates/studio.html.jinja:665
+msgid "Generated Title"
+msgstr "Generierter Titel"
+
+#: app/ui/templates/studio.html.jinja:629
+#: app/ui/templates/studio.html.jinja:669
+msgid "Custom Video"
+msgstr "Eigenes Video"
+
+#: app/ui/templates/studio.html.jinja:634
+msgid "Click or drag & drop custom intro clip"
+msgstr "Klicken oder eigenen Intro-Clip hierher ziehen"
+
+#: app/ui/templates/studio.html.jinja:641
+#: app/ui/templates/studio.html.jinja:681
+msgid "Drop video here or <u>browse</u>"
+msgstr "Video hier ablegen oder <u>durchsuchen</u>"
+
+#: app/ui/templates/studio.html.jinja:642
+#: app/ui/templates/studio.html.jinja:682
+msgid "Supports MP4, WebM, MOV"
+msgstr "Unterstützt MP4, WebM, MOV"
+
+#: app/ui/templates/studio.html.jinja:654
+msgid "Closing Outro"
+msgstr "Abschluss-Outro"
+
+#: app/ui/templates/studio.html.jinja:655
+msgid "Enable Closing Outro"
+msgstr "Abschluss-Outro aktivieren"
+
+#: app/ui/templates/studio.html.jinja:674
+msgid "Click or drag & drop custom outro clip"
+msgstr "Klicken oder eigenen Outro-Clip hierher ziehen"
+
+#: app/ui/templates/studio.html.jinja:692
+msgid "Proceed →"
+msgstr "Weiter →"
+
+#: app/ui/templates/studio.html.jinja:698
+msgid "SPEAKER HANDOFF"
+msgstr "ÜBERGABE AN VORTRAGENDE"
+
+#: app/ui/templates/studio.html.jinja:702
+msgid "Assigned Speaker"
+msgstr "Zugewiesener Vortragender"
+
+#: app/ui/templates/studio.html.jinja:713
+msgid "Assign Speaker (Email)"
+msgstr "Vortragenden zuweisen (E-Mail)"
+
+#: app/ui/templates/studio.html.jinja:720
+msgid "Handoff to Speaker"
+msgstr "An Vortragenden übergeben"
+
+#: app/ui/templates/studio.html.jinja:723
+msgid "← Back to Options"
+msgstr "← Zurück zu den Optionen"
+
+#: app/ui/templates/studio.html.jinja:732
+msgid "Awaiting Organizer Intro/Outro Selection"
+msgstr "Warten auf Intro/Outro-Auswahl durch Organisator"
+
+#: app/ui/templates/studio.html.jinja:737
+msgid "Talk Rejected"
+msgstr "Vortrag abgelehnt"
+
+#: app/ui/templates/studio.html.jinja:737
+msgid "Processing Failed (Broken)"
+msgstr "Verarbeitung fehlgeschlagen (Fehlerhaft)"
+
+#: app/ui/templates/studio.html.jinja:751
+msgid "Production Video"
+msgstr "Produktionsvideo"
+
+#: app/ui/templates/studio.html.jinja:752
+msgid "READY"
+msgstr "BEREIT"
+
+#: app/ui/templates/studio.html.jinja:754
+msgid "Master broadcast transcode is finished and published."
+msgstr "Die Sendemaster-Transkodierung ist abgeschlossen und veröffentlicht."
+
+#: app/ui/templates/studio.html.jinja:756
+#: app/ui/templates/studio.html.jinja:762
+msgid "Download Master Video"
+msgstr "Master-Video herunterladen"
+
+#: app/ui/templates/studio.html.jinja:774
+msgid "All Generated Assets"
+msgstr "Alle generierten Medien"
+
+#: app/ui/templates/studio.html.jinja:783
+#, python-format
+msgid "Download %(label)s"
+msgstr "%(label)s herunterladen"
+
+#: app/ui/templates/studio.html.jinja:803
+msgid "Processing Pipeline..."
+msgstr "Pipeline wird verarbeitet..."
+
+#: app/ui/templates/studio.html.jinja:811
+msgid "Generating title slates, cutting clip & creating preview..."
+msgstr "Titelfolien werden generiert, Clip wird geschnitten & Vorschau erstellt..."
+
+#: app/ui/templates/studio.html.jinja:822
+msgid "Pipeline Milestones"
+msgstr "Pipeline-Meilensteine"
+
+#: app/ui/templates/studio.html.jinja:825
+#, python-format
+msgid "%(completed)d of %(total)d Complete"
+msgstr "%(completed)d von %(total)d abgeschlossen"
+
+#: app/ui/templates/studio.html.jinja:839
+#, python-format
+msgid "%(title)s (%(state)s)"
+msgstr "%(title)s (%(state)s)"
+
+#: app/ui/templates/studio.html.jinja:890
+msgid "Close modal"
+msgstr "Dialog schließen"
+
+#: app/ui/templates/studio.html.jinja:894
+#, python-format
+msgid ""
+"This talk belongs to another organizer's event: "
+"<strong>%(event)s</strong>."
+msgstr ""
+"Dieser Vortrag gehört zum Ereignis eines anderen Organisators: "
+"<strong>%(event)s</strong>."
+
+#: app/ui/templates/studio.html.jinja:897
+msgid ""
+"Enabling edit mode allows you to modify recording bounds, trigger "
+"processing, upload media, or submit review decisions that impact this "
+"event's production."
+msgstr ""
+"Durch Aktivieren des Bearbeitungsmodus können Sie Aufzeichnungsgrenzen "
+"ändern, die Verarbeitung auslösen, Medien hochladen oder "
+"Prüfentscheidungen treffen, die sich auf die Produktion dieses "
+"Ereignisses auswirken."
+
+#: app/ui/templates/studio.html.jinja:900
+msgid "Are you sure you want to enable editing for this talk?"
+msgstr "Möchten Sie die Bearbeitung für diesen Vortrag wirklich aktivieren?"
+
+#: app/ui/templates/studio.html.jinja:905
+msgid "Confirm & Enable Editing"
+msgstr "Bestätigen & Bearbeitung aktivieren"
+
+#: app/ui/templates/studio.html.jinja:922
+msgid ""
+"Are you sure you want to abort this talk? This will throw away the "
+"uploaded recording and clear all progress."
+msgstr ""
+"Möchten Sie diesen Vortrag wirklich abbrechen? Dadurch wird die "
+"hochgeladene Aufzeichnung verworfen und der gesamte Fortschritt gelöscht."
+
+#: app/ui/templates/studio.html.jinja:927
+msgid "Yes, Abort Talk"
+msgstr "Ja, Vortrag abbrechen"
+
+#: app/ui/templates/studio.html.jinja:941
+msgid ""
+"Are you sure you want to reset this talk to the initial raw video? All "
+"cut bounds and previews will be cleared, and you can re-trim the raw "
+"video from scratch."
+msgstr ""
+"Möchten Sie diesen Vortrag wirklich auf das ursprüngliche Rohvideo "
+"zurücksetzen? Alle Schnittgrenzen und Vorschauen werden gelöscht, und Sie"
+" können das Rohvideo von Grund auf neu schneiden."
+
+#: app/ui/templates/studio.html.jinja:976
+msgid "End Time"
+msgstr "Endzeit"
+
+#: app/ui/templates/verify_email_confirm.html.jinja:3
+msgid "Confirm Email Verification - VEditor"
+msgstr "E-Mail-Bestätigung abschließen - VEditor"
+
+#: app/ui/templates/verify_email_confirm.html.jinja:6
+#: app/ui/templates/verify_email_pending.html.jinja:6
+msgid "Verify Email"
+msgstr "E-Mail bestätigen"
+
+#: app/ui/templates/verify_email_confirm.html.jinja:25
+msgid "Confirm Verification"
+msgstr "Bestätigung abschließen"
+
+#: app/ui/templates/verify_email_confirm.html.jinja:26
+msgid "Confirm your email address to activate your account"
+msgstr "Bestätigen Sie Ihre E-Mail-Adresse, um Ihr Konto zu aktivieren"
+
+#: app/ui/templates/verify_email_confirm.html.jinja:30
+msgid "You are confirming email verification for:"
+msgstr "Sie bestätigen die E-Mail-Adresse für:"
+
+#: app/ui/templates/verify_email_confirm.html.jinja:32
+msgid "Click the button below to complete verification and sign in."
+msgstr ""
+"Klicken Sie auf die Schaltfläche unten, um die Bestätigung abzuschließen "
+"und sich anzumelden."
+
+#: app/ui/templates/verify_email_confirm.html.jinja:39
+msgid "Verify & Sign In"
+msgstr "Bestätigen & Anmelden"
+
+#: app/ui/templates/verify_email_confirm.html.jinja:45
+msgid "Need help? Contact your administrator."
+msgstr "Benötigen Sie Hilfe? Wenden Sie sich an Ihren Administrator."
+
+#: app/ui/templates/verify_email_error.html.jinja:3
+msgid "Verification Failed - VEditor"
+msgstr "Bestätigung fehlgeschlagen - VEditor"
+
+#: app/ui/templates/verify_email_error.html.jinja:6
+#: app/ui/templates/verify_email_error.html.jinja:19
+msgid "Verification Failed"
+msgstr "Bestätigung fehlgeschlagen"
+
+#: app/ui/templates/verify_email_error.html.jinja:20
+msgid "We could not verify your email address"
+msgstr "Wir konnten Ihre E-Mail-Adresse nicht bestätigen"
+
+#: app/ui/templates/verify_email_error.html.jinja:24
+msgid "The verification link is invalid, expired, or has already been used."
+msgstr ""
+"Der Bestätigungslink ist ungültig, abgelaufen oder wurde bereits "
+"verwendet."
+
+#: app/ui/templates/verify_email_error.html.jinja:28
+msgid ""
+"Verification links are valid for 24 hours. You can request a fresh "
+"verification link to activate your account."
+msgstr ""
+"Bestätigungslinks sind 24 Stunden lang gültig. Sie können einen neuen "
+"Bestätigungslink anfordern, um Ihr Konto zu aktivieren."
+
+#: app/ui/templates/verify_email_error.html.jinja:37
+#: app/ui/templates/verify_email_resend.html.jinja:52
+msgid "Need an account?"
+msgstr "Benötigen Sie ein Konto?"
+
+#: app/ui/templates/verify_email_pending.html.jinja:3
+msgid "Verify Email - VEditor"
+msgstr "E-Mail bestätigen - VEditor"
+
+#: app/ui/templates/verify_email_pending.html.jinja:25
+msgid "Verify your email"
+msgstr "Bestätigen Sie Ihre E-Mail-Adresse"
+
+#: app/ui/templates/verify_email_pending.html.jinja:26
+msgid "We sent a verification link to your inbox"
+msgstr "Wir haben einen Bestätigungslink an Ihr Postfach gesendet"
+
+#: app/ui/templates/verify_email_pending.html.jinja:37
+msgid "A verification email has been sent to:"
+msgstr "Eine Bestätigungs-E-Mail wurde gesendet an:"
+
+#: app/ui/templates/verify_email_pending.html.jinja:40
+msgid "A verification email has been sent to your email address."
+msgstr "Eine Bestätigungs-E-Mail wurde an Ihre E-Mail-Adresse gesendet."
+
+#: app/ui/templates/verify_email_pending.html.jinja:42
+msgid ""
+"Click the link in the email to activate your account and start using "
+"VEditor."
+msgstr ""
+"Klicken Sie auf den Link in der E-Mail, um Ihr Konto zu aktivieren und "
+"VEditor zu verwenden."
+
+#: app/ui/templates/verify_email_pending.html.jinja:46
+msgid "Resend Verification Email"
+msgstr "Bestätigungs-E-Mail erneut senden"
+
+#: app/ui/templates/verify_email_pending.html.jinja:51
+msgid "Need help? Check your spam folder or contact your administrator."
+msgstr ""
+"Benötigen Sie Hilfe? Überprüfen Sie Ihren Spam-Ordner oder wenden Sie "
+"sich an Ihren Administrator."
+
+#: app/ui/templates/verify_email_resend.html.jinja:3
+msgid "Resend Verification Email - VEditor"
+msgstr "Bestätigungs-E-Mail erneut senden - VEditor"
+
+#: app/ui/templates/verify_email_resend.html.jinja:6
+#: app/ui/templates/verify_email_resend.html.jinja:19
+msgid "Resend Verification"
+msgstr "Bestätigung erneut senden"
+
+#: app/ui/templates/verify_email_resend.html.jinja:20
+msgid "Enter your email to receive a new activation link"
+msgstr ""
+"Geben Sie Ihre E-Mail-Adresse ein, um einen neuen Aktivierungslink zu "
+"erhalten"
+
+#: app/ui/templates/verify_email_resend.html.jinja:40
+msgid "Email Address"
+msgstr "E-Mail-Adresse"
+
+#: app/ui/templates/verify_email_resend.html.jinja:44
+msgid "Send Verification Link"
+msgstr "Bestätigungslink senden"

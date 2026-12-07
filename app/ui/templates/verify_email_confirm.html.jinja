@@ -1,9 +1,9 @@
 {% extends "base.html.jinja" %}
 
-{% block title %}Confirm Email Verification - VEditor{% endblock %}
+{% block title %}{{ _('Confirm Email Verification - VEditor') }}{% endblock %}
 
 {% block breadcrumb %}
-  <span class="current">Verify Email</span>
+  <span class="current">{{ _('Verify Email') }}</span>
 {% endblock %}
 
 {% block sidebar %}{% endblock %}
@@ -22,27 +22,27 @@
           <polyline points="22 4 12 14.01 9 11.01"/>
         </svg>
       </div>
-      <h1 class="auth-title">Confirm Verification</h1>
-      <p class="auth-subtitle">Confirm your email address to activate your account</p>
+      <h1 class="auth-title">{{ _('Confirm Verification') }}</h1>
+      <p class="auth-subtitle">{{ _('Confirm your email address to activate your account') }}</p>
     </div>
 
     <div class="auth-info-box">
-      <p class="auth-info-text">You are confirming email verification for:</p>
+      <p class="auth-info-text">{{ _('You are confirming email verification for:') }}</p>
       <div class="auth-email-badge">{{ email }}</div>
-      <p class="auth-info-hint">Click the button below to complete verification and sign in.</p>
+      <p class="auth-info-hint">{{ _('Click the button below to complete verification and sign in.') }}</p>
     </div>
 
     <form method="post" action="/verify-email" class="auth-form">
       <input type="hidden" name="token" value="{{ token }}">
       <input type="hidden" name="next" value="{{ next or '' }}">
       <div class="auth-action-row">
-        <button type="submit" class="btn btn-primary btn-lg btn-auth-submit">Verify & Sign In</button>
-        <a href="/login" class="btn btn-secondary btn-lg btn-auth-submit">Back to Sign In</a>
+        <button type="submit" class="btn btn-primary btn-lg btn-auth-submit">{{ _('Verify & Sign In') }}</button>
+        <a href="/login" class="btn btn-secondary btn-lg btn-auth-submit">{{ _('Back to Sign In') }}</a>
       </div>
     </form>
 
     <div class="auth-footer">
-      <span>Need help? Contact your administrator.</span>
+      <span>{{ _('Need help? Contact your administrator.') }}</span>
     </div>
   </div>
 </div>

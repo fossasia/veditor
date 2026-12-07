@@ -1,3 +1,18 @@
+function _interpolateFallback(str, vars) {
+  if (!vars) return str;
+  return str.replace(/%\(([a-zA-Z0-9_]+)\)[sd]/g, (match, key) =>
+    key in vars ? String(vars[key]) : match
+  );
+}
+
+const t = (str, vars) =>
+  typeof window.t === 'function' ? window.t(str, vars) : _interpolateFallback(str, vars);
+
+const nt = (singular, plural, count, vars) =>
+  typeof window.nt === 'function'
+    ? window.nt(singular, plural, count, vars)
+    : _interpolateFallback(count === 1 ? singular : plural, { num: count, ...vars });
+
 document.addEventListener('DOMContentLoaded', () => {
   const PRESET_VALUES = [60, 180, 300, 600, 900, 1800];
   const slider = document.getElementById('slider-detect_duration_tolerance_seconds');
@@ -13,12 +28,16 @@ document.addEventListener('DOMContentLoaded', () => {
     if (updateInput && hiddenInput) hiddenInput.value = sec.toFixed(1);
     const effectiveSec = updateInput ? sec : (parseFloat(hiddenInput?.value) || sec);
     if (readout) {
-      readout.textContent = `${Math.round(effectiveSec / 60)} mins${effectiveSec === 300 ? ' (Default)' : ''}`;
+      const mins = Math.round(effectiveSec / 60);
+      readout.textContent =
+        effectiveSec === 300
+          ? nt('%(num)d min (Default)', '%(num)d mins (Default)', mins)
+          : nt('%(num)d min', '%(num)d mins', mins);
     }
     if (badge) {
       const isDef = effectiveSec === 300;
       badge.className = `setting-badge ${isDef ? 'badge-default' : 'badge-custom'}`;
-      badge.textContent = isDef ? 'System Default' : 'Custom Override';
+      badge.textContent = isDef ? t('System Default') : t('Custom Override');
     }
     const isExact = PRESET_VALUES.includes(effectiveSec);
     presetPills.forEach((p) => p.classList.toggle('active', isExact && Number(p.dataset.index) === idx));
@@ -50,7 +69,7 @@ document.addEventListener('DOMContentLoaded', () => {
       sel.addEventListener('change', () => {
         const isDef = checkDefault(sel.value);
         b.className = `setting-badge ${isDef ? 'badge-default' : 'badge-custom'}`;
-        b.textContent = isDef ? 'System Default' : 'Custom Override';
+        b.textContent = isDef ? t('System Default') : t('Custom Override');
       });
     }
   });
