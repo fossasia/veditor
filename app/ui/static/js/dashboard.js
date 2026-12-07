@@ -1452,7 +1452,7 @@ document.addEventListener('DOMContentLoaded', () => {
       btnSubmit.disabled = true;
       btnSubmit.textContent = 'Submitting\u2026';
       try {
-        const resp = await fetch('/users/request-organizer', {
+        const resp = await (window.authFetch || fetch)('/users/request-organizer', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ note: trimmedNote }),
