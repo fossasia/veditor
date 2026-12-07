@@ -1,14 +1,14 @@
 {% extends "admin_base.html.jinja" %}
-{% block title %}Platform Settings{% endblock %}
+{% block title %}{{ _('Platform Settings') }}{% endblock %}
 
 {% block extra_head %}
   <link rel="stylesheet" href="/static/css/admin.css">
 {% endblock %}
 
 {% block breadcrumb %}
-  <a href="/admin">Admin Console</a>
+  <a href="/admin">{{ _('Admin Console') }}</a>
   <span class="sep">/</span>
-  <span class="current">Settings</span>
+  <span class="current">{{ _('Settings') }}</span>
 {% endblock %}
 
 {% block content %}
@@ -29,13 +29,13 @@
         </svg>
       </div>
       <div>
-        <h1 class="admin-title">Platform Settings</h1>
-        <p class="admin-subtitle">Fine-tune automated talk boundary matching, audio loudness, and encoding profiles.</p>
+        <h1 class="admin-title">{{ _('Platform Settings') }}</h1>
+        <p class="admin-subtitle">{{ _('Fine-tune automated talk boundary matching, audio loudness, and encoding profiles.') }}</p>
       </div>
     </div>
     <div class="header-status-badge">
       <span class="status-pulse-dot"></span>
-      <span>Runtime Overrides Active</span>
+      <span>{{ _('Runtime Overrides Active') }}</span>
     </div>
   </div>
 
@@ -45,7 +45,7 @@
       <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
       <polyline points="22 4 12 14.01 9 11.01"></polyline>
     </svg>
-    <span>Settings saved successfully. Changes take effect on subsequent video jobs.</span>
+    <span>{{ _('Settings saved successfully. Changes take effect on subsequent video jobs.') }}</span>
   </div>
   {% elif status_msg == 'reset' %}
   <div class="admin-alert alert-success" role="alert">
@@ -55,7 +55,7 @@
       <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path>
       <polyline points="3 21 3 16 8 16"></polyline>
     </svg>
-    <span>Platform settings have been reset to system defaults.</span>
+    <span>{{ _('Platform settings have been reset to system defaults.') }}</span>
   </div>
   {% endif %}
 
@@ -71,6 +71,12 @@
   {% endif %}
 
   <form action="/admin/settings" method="POST" class="settings-form" id="settings-form">
+    {% set setting_titles = {
+      'detect_duration_tolerance_seconds': _('Schedule Time Margin'),
+      'loudness_target_lufs': _('Speech Volume Level'),
+      'default_preview_preset': _('Draft Video Preview Quality'),
+      'default_transcode_preset': _('Final Video Export Quality')
+    } %}
     <div class="settings-container">
       {% for s in settings %}
       <div class="setting-card" id="card-{{ s.key }}">
@@ -105,12 +111,12 @@
               {% endif %}
             </div>
             <div>
-              <h2 class="setting-title">{{ s.title or s.key }}</h2>
+              <h2 class="setting-title">{{ setting_titles.get(s.key, s.title or s.key) }}</h2>
             </div>
           </div>
           <div class="card-status-group">
             <span id="badge-{{ s.key }}" class="setting-badge {% if s.is_overridden %}badge-custom{% else %}badge-default{% endif %}">
-              {% if s.is_overridden %}Custom Override{% else %}System Default{% endif %}
+              {% if s.is_overridden %}{{ _('Custom Override') }}{% else %}{{ _('System Default') }}{% endif %}
             </span>
             {% if s.input_type == 'range' %}
             <span id="readout-{{ s.key }}" class="tolerance-readout-pill"></span>
@@ -125,7 +131,7 @@
         <div class="setting-control-area">
           {% if s.input_type == 'range' %}
             <div class="setting-slider-wrap">
-              <label for="slider-{{ s.key }}" class="setting-label">{{ s.title or s.key }}</label>
+              <label for="slider-{{ s.key }}" class="setting-label">{{ setting_titles.get(s.key, s.title or s.key) }}</label>
               <div class="slider-track-container">
                 <input
                   type="range"
@@ -135,7 +141,7 @@
                   max="5"
                   step="1"
                   value="2"
-                  aria-label="{{ s.title or s.key }}"
+                  aria-label="{{ setting_titles.get(s.key, s.title or s.key) }}"
                 >
                 <input
                   type="hidden"
@@ -145,14 +151,14 @@
                 >
               </div>
               <div class="quick-preset-bar">
-                <span class="quick-preset-label">Quick select:</span>
-                {% for lbl in ['1m (Strict)', '3m', '5m (Default)', '10m', '15m', '30m (Max)'] %}
+                <span class="quick-preset-label">{{ _('Quick select:') }}</span>
+                {% for lbl in [_('1m (Strict)'), _('3m'), _('5m (Default)'), _('10m'), _('15m'), _('30m (Max)')] %}
                 <button type="button" class="preset-pill" data-index="{{ loop.index0 }}">{{ lbl }}</button>
                 {% endfor %}
               </div>
             </div>
           {% else %}
-            <label for="select-{{ s.key }}" class="setting-label">{{ s.title or s.key }}</label>
+            <label for="select-{{ s.key }}" class="setting-label">{{ setting_titles.get(s.key, s.title or s.key) }}</label>
             <div class="select-wrapper">
               <select id="select-{{ s.key }}" name="{{ s.key }}" class="setting-select">
                 {% for opt in s.options %}
@@ -173,7 +179,7 @@
       <div class="bottom-dock-inner">
         <div class="bottom-dock-note">
           <span class="dock-note-dot"></span>
-          <span>Settings apply to new jobs</span>
+          <span>{{ _('Settings apply to new jobs') }}</span>
         </div>
         <div class="dock-divider" aria-hidden="true"></div>
         <div class="bottom-dock-actions">
@@ -184,7 +190,7 @@
               <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path>
               <polyline points="3 21 3 16 8 16"></polyline>
             </svg>
-            Reset All to Defaults
+            {{ _('Reset All to Defaults') }}
           </button>
           <button type="submit" class="btn btn-dock-save">
             <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -192,7 +198,7 @@
               <polyline points="17 21 17 13 7 13 7 21"></polyline>
               <polyline points="7 3 7 8 15 8"></polyline>
             </svg>
-            Save Changes
+            {{ _('Save Changes') }}
           </button>
         </div>
       </div>
@@ -211,15 +217,15 @@
           </svg>
         </div>
         <div class="modal-content-area">
-          <h3 class="modal-title">Reset to System Defaults?</h3>
+          <h3 class="modal-title">{{ _('Reset to System Defaults?') }}</h3>
           <p class="modal-desc">
-            All runtime overrides will be cleared. Talk margin, audio loudness, and export presets will immediately revert to their system defaults.
+            {{ _('All runtime overrides will be cleared. Talk margin, audio loudness, and export presets will immediately revert to their system defaults.') }}
           </p>
         </div>
         <div class="modal-actions">
-          <button type="button" class="btn btn-modal-cancel" id="btn-cancel-modal" data-modal-close>Cancel</button>
+          <button type="button" class="btn btn-modal-cancel" id="btn-cancel-modal" data-modal-close>{{ _('Cancel') }}</button>
           <button type="submit" form="settings-form" name="action" value="reset_all" class="btn btn-modal-danger" id="btn-confirm-reset">
-            Reset to Defaults
+            {{ _('Reset to Defaults') }}
           </button>
         </div>
       </div>

@@ -1,13 +1,13 @@
 {% extends "base.html.jinja" %}
 
-{% block title %}Events — VEditor{% endblock %}
+{% block title %}{{ _('Events — VEditor') }}{% endblock %}
 
 {% block extra_head %}
 <link rel="stylesheet" href="/static/css/events.css">
 {% endblock %}
 
 {% block breadcrumb %}
-  <span class="current">Events</span>
+  <span class="current">{{ _('Events') }}</span>
 {% endblock %}
 
 {% block content %}
@@ -21,23 +21,23 @@
 
   <!-- Event Creation Form Card -->
   <div class="event-create-card">
-    <h2 class="event-create-title">Create Event</h2>
-    <p class="event-create-desc">Add a new event workspace to manage talks and video pipelines.</p>
+    <h2 class="event-create-title">{{ _('Create Event') }}</h2>
+    <p class="event-create-desc">{{ _('Add a new event workspace to manage talks and video pipelines.') }}</p>
     <form method="post" action="/studio/events" class="event-create-form">
       <div class="event-create-field">
-        <label for="event-name" class="event-create-label">Event Name</label>
+        <label for="event-name" class="event-create-label">{{ _('Event Name') }}</label>
         <input
           type="text"
           id="event-name"
           name="name"
           class="input-field"
-          placeholder="e.g. FOSSASIA Summit 2026"
+          placeholder="{{ _('e.g. FOSSASIA Summit 2026') }}"
           required
         >
       </div>
       <div class="event-create-dates">
         <div class="event-create-field">
-          <label for="event-start-date" class="event-create-label">Start Date</label>
+          <label for="event-start-date" class="event-create-label">{{ _('Start Date') }}</label>
           <input
             type="date"
             id="event-start-date"
@@ -46,7 +46,7 @@
           >
         </div>
         <div class="event-create-field">
-          <label for="event-end-date" class="event-create-label">End Date</label>
+          <label for="event-end-date" class="event-create-label">{{ _('End Date') }}</label>
           <input
             type="date"
             id="event-end-date"
@@ -56,35 +56,35 @@
         </div>
       </div>
       <div class="event-create-field">
-        <label for="event-timezone" class="event-create-label">Timezone</label>
+        <label for="event-timezone" class="event-create-label">{{ _('Timezone') }}</label>
         <select
           id="event-timezone"
           name="timezone"
           class="input-field"
         >
-          <option value="" selected>Default (UTC)</option>
+          <option value="" selected>{{ _('Default (UTC)') }}</option>
           {% for tz in available_timezones %}
             <option value="{{ tz }}">{{ tz }}</option>
           {% endfor %}
         </select>
       </div>
       <div class="event-create-field">
-        <label for="event-review-window" class="event-create-label">Speaker Review Window</label>
+        <label for="event-review-window" class="event-create-label">{{ _('Speaker Review Window') }}</label>
         <select
           id="event-review-window"
           name="speaker_magic_link_expire_hours"
           class="input-field"
         >
-          <option value="" selected>Default (Platform Setting: {{ global_speaker_magic_link_expire_hours }}h)</option>
-          <option value="24">1 day (24 hours)</option>
-          <option value="72">3 days (72 hours)</option>
-          <option value="168">7 days (168 hours)</option>
-          <option value="336">14 days (336 hours)</option>
-          <option value="720">30 days (720 hours)</option>
+          <option value="" selected>{{ _('Default (Platform Setting: %(hours)sh)', hours=global_speaker_magic_link_expire_hours) }}</option>
+          <option value="24">{{ _('1 day (24 hours)') }}</option>
+          <option value="72">{{ _('3 days (72 hours)') }}</option>
+          <option value="168">{{ _('7 days (168 hours)') }}</option>
+          <option value="336">{{ _('14 days (336 hours)') }}</option>
+          <option value="720">{{ _('30 days (720 hours)') }}</option>
         </select>
       </div>
       <button type="submit" class="btn btn-primary" id="btn-create-event">
-        Create Event
+        {{ _('Create Event') }}
       </button>
     </form>
   </div>
@@ -93,8 +93,8 @@
   <div class="table-wrap">
     <div class="table-header">
       <div>
-        <span class="table-title">Events</span>
-        <span class="table-count table-count-spaced">{{ events | length }} event{% if events | length != 1 %}s{% endif %}</span>
+        <span class="table-title">{{ _('Events') }}</span>
+        <span class="table-count table-count-spaced">{{ ngettext('%(num)d event', '%(num)d events', events | length) }}</span>
       </div>
     </div>
 
@@ -102,12 +102,12 @@
     <table>
       <thead>
         <tr>
-          <th class="col-id">ID</th>
-          <th>Event Name</th>
-          <th>Duration / Dates</th>
-          <th>Created By / Owner</th>
-          <th>Speaker Review Window</th>
-          <th class="col-actions-right">Actions</th>
+          <th class="col-id">{{ _('ID') }}</th>
+          <th>{{ _('Event Name') }}</th>
+          <th>{{ _('Duration / Dates') }}</th>
+          <th>{{ _('Created By / Owner') }}</th>
+          <th>{{ _('Speaker Review Window') }}</th>
+          <th class="col-actions-right">{{ _('Actions') }}</th>
         </tr>
       </thead>
       <tbody>
@@ -123,18 +123,18 @@
             {% if event.start_date and event.end_date %}
               {% if event.start_date == event.end_date %}
                 {{ event.start_date.strftime('%b') }} {{ event.start_date.day }}, {{ event.start_date.year }}
-                <span class="text-muted">(Single Day)</span>
+                <span class="text-muted">{{ _('(Single Day)') }}</span>
               {% elif event.start_date.year != event.end_date.year %}
                 {{ event.start_date.strftime('%b') }} {{ event.start_date.day }}, {{ event.start_date.year }} – {{ event.end_date.strftime('%b') }} {{ event.end_date.day }}, {{ event.end_date.year }}
-                <span class="text-muted">({{ event.duration_days }} day{% if event.duration_days != 1 %}s{% endif %})</span>
+                <span class="text-muted">{{ ngettext('(%(num)d day)', '(%(num)d days)', event.duration_days) }}</span>
               {% else %}
                 {{ event.start_date.strftime('%b') }} {{ event.start_date.day }} – {{ event.end_date.strftime('%b') }} {{ event.end_date.day }}, {{ event.end_date.year }}
-                <span class="text-muted">({{ event.duration_days }} day{% if event.duration_days != 1 %}s{% endif %})</span>
+                <span class="text-muted">{{ ngettext('(%(num)d day)', '(%(num)d days)', event.duration_days) }}</span>
               {% endif %}
             {% elif event.start_date %}
-              From {{ event.start_date.strftime('%b') }} {{ event.start_date.day }}, {{ event.start_date.year }}
+              {{ _('From %(date)s', date=event.start_date.strftime('%b') ~ ' ' ~ event.start_date.day ~ ', ' ~ event.start_date.year) }}
             {% elif event.end_date %}
-              Until {{ event.end_date.strftime('%b') }} {{ event.end_date.day }}, {{ event.end_date.year }}
+              {{ _('Until %(date)s', date=event.end_date.strftime('%b') ~ ' ' ~ event.end_date.day ~ ', ' ~ event.end_date.year) }}
             {% else %}
               <span class="text-muted">—</span>
             {% endif %}
@@ -146,34 +146,34 @@
             {% if event.created_by_user %}
               {{ event.created_by_user.email }}
             {% elif event.created_by_user_id %}
-              User #{{ event.created_by_user_id }}
+              {{ _('User #%(id)s', id=event.created_by_user_id) }}
             {% else %}
               <span class="text-muted">—</span>
             {% endif %}
           </td>
           <td>
             {% if event.speaker_magic_link_expire_hours %}
-              {{ event.speaker_magic_link_expire_hours }}h
+              {{ _('%(hours)sh', hours=event.speaker_magic_link_expire_hours) }}
             {% else %}
-              <span class="text-muted">Default ({{ global_speaker_magic_link_expire_hours }}h)</span>
+              <span class="text-muted">{{ _('Default (%(hours)sh)', hours=global_speaker_magic_link_expire_hours) }}</span>
             {% endif %}
           </td>
           <td class="col-actions-right">
             <div class="row-actions-group">
-              <a href="/studio?event_id={{ event.id }}" class="btn btn-ghost btn-sm" title="Open Event">
-                View Talks
+              <a href="/studio?event_id={{ event.id }}" class="btn btn-ghost btn-sm" title="{{ _('Open Event') }}">
+                {{ _('View Talks') }}
               </a>
-              <button type="button" class="btn btn-ghost btn-sm btn-api-keys" data-event-id="{{ event.id }}" data-event-name="{{ event.name }}" title="Manage API Keys">
-                API Keys
+              <button type="button" class="btn btn-ghost btn-sm btn-api-keys" data-event-id="{{ event.id }}" data-event-name="{{ event.name }}" title="{{ _('Manage API Keys') }}">
+                {{ _('API Keys') }}
               </button>
-              <button type="button" class="btn btn-ghost btn-sm btn-manage-rooms" data-event-id="{{ event.id }}" data-event-name="{{ event.name }}" title="Manage Rooms">
-                Rooms
+              <button type="button" class="btn btn-ghost btn-sm btn-manage-rooms" data-event-id="{{ event.id }}" data-event-name="{{ event.name }}" title="{{ _('Manage Rooms') }}">
+                {{ _('Rooms') }}
               </button>
-              <button type="button" class="btn btn-ghost btn-sm btn-edit-event" data-event-id="{{ event.id }}" data-event-name="{{ event.name }}" data-event-expire-hours="{{ event.speaker_magic_link_expire_hours or '' }}" data-event-start-date="{{ event.start_date.isoformat() if event.start_date else '' }}" data-event-end-date="{{ event.end_date.isoformat() if event.end_date else '' }}" data-event-timezone="{{ event.timezone or '' }}" title="Edit Event">
-                Edit
+              <button type="button" class="btn btn-ghost btn-sm btn-edit-event" data-event-id="{{ event.id }}" data-event-name="{{ event.name }}" data-event-expire-hours="{{ event.speaker_magic_link_expire_hours or '' }}" data-event-start-date="{{ event.start_date.isoformat() if event.start_date else '' }}" data-event-end-date="{{ event.end_date.isoformat() if event.end_date else '' }}" data-event-timezone="{{ event.timezone or '' }}" title="{{ _('Edit Event') }}">
+                {{ _('Edit') }}
               </button>
-              <button type="button" class="btn btn-ghost btn-sm btn-delete-event btn-danger-ghost" data-event-id="{{ event.id }}" data-event-name="{{ event.name }}" title="Delete Event">
-                Delete
+              <button type="button" class="btn btn-ghost btn-sm btn-delete-event btn-danger-ghost" data-event-id="{{ event.id }}" data-event-name="{{ event.name }}" title="{{ _('Delete Event') }}">
+                {{ _('Delete') }}
               </button>
             </div>
           </td>
@@ -183,8 +183,8 @@
     </table>
     {% else %}
     <div class="events-empty-state">
-      <p class="events-empty-title">No events found</p>
-      <p class="events-empty-desc">No events found. Create your first event above.</p>
+      <p class="events-empty-title">{{ _('No events found') }}</p>
+      <p class="events-empty-desc">{{ _('No events found. Create your first event above.') }}</p>
     </div>
     {% endif %}
   </div>
@@ -195,20 +195,20 @@
 <dialog id="modal-edit-event" class="v-modal">
   <div class="v-modal-card">
     <div class="v-modal-header">
-      <h3 class="v-modal-title">Edit Event Name</h3>
-      <button type="button" class="btn btn-ghost btn-sm btn-close-edit-modal" data-modal-close aria-label="Close dialog">✕</button>
+      <h3 class="v-modal-title">{{ _('Edit Event Name') }}</h3>
+      <button type="button" class="btn btn-ghost btn-sm btn-close-edit-modal" data-modal-close aria-label="{{ _('Close dialog') }}">✕</button>
     </div>
 
     <form id="edit-event-form" method="post" action="">
       <div class="v-modal-body">
         <div class="v-modal-field">
-          <label for="edit-event-name" class="event-create-label">Event Name</label>
+          <label for="edit-event-name" class="event-create-label">{{ _('Event Name') }}</label>
           <input type="text" id="edit-event-name" name="name" class="input-field" required>
         </div>
         <div class="events-modal-field">
           <div class="event-create-dates">
             <div class="event-create-field">
-              <label for="edit-event-start-date" class="event-create-label">Start Date</label>
+              <label for="edit-event-start-date" class="event-create-label">{{ _('Start Date') }}</label>
               <input
                 type="date"
                 id="edit-event-start-date"
@@ -217,7 +217,7 @@
               >
             </div>
             <div class="event-create-field">
-              <label for="edit-event-end-date" class="event-create-label">End Date</label>
+              <label for="edit-event-end-date" class="event-create-label">{{ _('End Date') }}</label>
               <input
                 type="date"
                 id="edit-event-end-date"
@@ -228,39 +228,39 @@
           </div>
         </div>
         <div class="events-modal-field">
-          <label for="edit-event-timezone" class="event-create-label">Timezone</label>
+          <label for="edit-event-timezone" class="event-create-label">{{ _('Timezone') }}</label>
           <select
             id="edit-event-timezone"
             name="timezone"
             class="input-field"
           >
-            <option value="">Default (UTC)</option>
+            <option value="">{{ _('Default (UTC)') }}</option>
             {% for tz in available_timezones %}
               <option value="{{ tz }}">{{ tz }}</option>
             {% endfor %}
           </select>
         </div>
         <div class="events-modal-field">
-          <label for="edit-event-review-window" class="event-create-label">Speaker Review Window</label>
+          <label for="edit-event-review-window" class="event-create-label">{{ _('Speaker Review Window') }}</label>
           <select
             id="edit-event-review-window"
             name="speaker_magic_link_expire_hours"
             class="input-field"
           >
-            <option value="">Default (Platform Setting: {{ global_speaker_magic_link_expire_hours }}h)</option>
-            <option value="24">1 day (24 hours)</option>
-            <option value="72">3 days (72 hours)</option>
-            <option value="168">7 days (168 hours)</option>
-            <option value="336">14 days (336 hours)</option>
-            <option value="720">30 days (720 hours)</option>
+            <option value="">{{ _('Default (Platform Setting: %(hours)sh)', hours=global_speaker_magic_link_expire_hours) }}</option>
+            <option value="24">{{ _('1 day (24 hours)') }}</option>
+            <option value="72">{{ _('3 days (72 hours)') }}</option>
+            <option value="168">{{ _('7 days (168 hours)') }}</option>
+            <option value="336">{{ _('14 days (336 hours)') }}</option>
+            <option value="720">{{ _('30 days (720 hours)') }}</option>
           </select>
         </div>
       </div>
 
       <div class="v-modal-footer">
-        <button type="button" class="btn btn-ghost btn-sm btn-close-edit-modal" data-modal-close>Cancel</button>
+        <button type="button" class="btn btn-ghost btn-sm btn-close-edit-modal" data-modal-close>{{ _('Cancel') }}</button>
         <button type="submit" class="btn btn-primary btn-sm" id="btn-save-event">
-          Save Changes
+          {{ _('Save Changes') }}
         </button>
       </div>
     </form>
@@ -271,22 +271,22 @@
   <div class="v-modal-card v-modal-card-lg">
     <div class="v-modal-header">
       <div>
-        <h3 class="v-modal-title">Rooms for <span id="rooms-event-name-display"></span></h3>
-        <p class="v-modal-desc">Configure rooms available for talks in this event.</p>
+        <h3 class="v-modal-title">{% trans %}Rooms for <span id="rooms-event-name-display"></span>{% endtrans %}</h3>
+        <p class="v-modal-desc">{{ _('Configure rooms available for talks in this event.') }}</p>
       </div>
-      <button type="button" class="btn btn-ghost btn-sm" data-modal-close>✕</button>
+      <button type="button" class="btn btn-ghost btn-sm" data-modal-close aria-label="{{ _('Close dialog') }}">✕</button>
     </div>
     <div class="v-modal-body">
       <form id="create-room-form" class="room-create-form">
-        <input id="room-name-input" class="input-field" maxlength="255" placeholder="Room name" required>
-        <input id="room-description-input" class="input-field" placeholder="Description (optional)">
-        <button class="btn btn-primary btn-sm" type="submit">Add Room</button>
-        <button class="btn btn-ghost btn-sm" type="button" id="cancel-room-edit" hidden>Cancel</button>
+        <input id="room-name-input" class="input-field" maxlength="255" placeholder="{{ _('Room name') }}" required>
+        <input id="room-description-input" class="input-field" placeholder="{{ _('Description (optional)') }}">
+        <button class="btn btn-primary btn-sm" type="submit">{{ _('Add Room') }}</button>
+        <button class="btn btn-ghost btn-sm" type="button" id="cancel-room-edit" hidden>{{ _('Cancel') }}</button>
       </form>
       <div id="rooms-list" class="rooms-list"></div>
     </div>
     <div class="v-modal-footer">
-      <button type="button" class="btn btn-ghost btn-sm" data-modal-close>Close</button>
+      <button type="button" class="btn btn-ghost btn-sm" data-modal-close>{{ _('Close') }}</button>
     </div>
   </div>
 </dialog>
@@ -296,43 +296,43 @@
   <div class="v-modal-card v-modal-card-lg">
     <div class="v-modal-header">
       <div>
-        <h3 class="v-modal-title">API Key & Integrations for <span id="api-keys-event-name-display"></span></h3>
-        <p class="v-modal-desc">Manage API credentials and outbound webhooks to integrate conference schedules and video pipelines with this event.</p>
+        <h3 class="v-modal-title">{% trans %}API Key &amp; Integrations for <span id="api-keys-event-name-display"></span>{% endtrans %}</h3>
+        <p class="v-modal-desc">{{ _('Manage API credentials and outbound webhooks to integrate conference schedules and video pipelines with this event.') }}</p>
       </div>
-      <button type="button" class="btn btn-ghost btn-sm btn-close-api-keys-modal" data-modal-close aria-label="Close dialog">✕</button>
+      <button type="button" class="btn btn-ghost btn-sm btn-close-api-keys-modal" data-modal-close aria-label="{{ _('Close dialog') }}">✕</button>
     </div>
     <div class="v-modal-body">
 
     <!-- Event Credentials Summary Box -->
     <div class="api-key-info-box">
       <div class="api-key-info-row">
-        <span class="api-key-info-label">VEditor Event ID:</span>
+        <span class="api-key-info-label">{{ _('VEditor Event ID:') }}</span>
         <code id="api-keys-event-id-display" class="api-key-code">#</code>
-        <button type="button" class="btn btn-ghost btn-xs btn-copy-event-id" title="Copy Event ID">Copy ID</button>
+        <button type="button" class="btn btn-ghost btn-xs btn-copy-event-id" title="{{ _('Copy Event ID') }}">{{ _('Copy ID') }}</button>
       </div>
     </div>
 
     <!-- Newly Created Key Alert (Hidden by default) -->
     <div id="new-key-alert" class="alert alert-success api-key-alert-hidden">
       <div class="new-key-header">
-        <strong>New API Key Generated!</strong>
-        <span class="new-key-warning">Copy this key now. It will not be shown again.</span>
+        <strong>{{ _('New API Key Generated!') }}</strong>
+        <span class="new-key-warning">{{ _('Copy this key now. It will not be shown again.') }}</span>
       </div>
       <div class="new-key-row">
         <input type="text" id="new-key-input" class="input-field input-mono" readonly>
-        <button type="button" class="btn btn-primary btn-sm" id="btn-copy-new-key">Copy Key</button>
+        <button type="button" class="btn btn-primary btn-sm" id="btn-copy-new-key">{{ _('Copy Key') }}</button>
       </div>
       <div class="new-key-tip">
-        <span>Copy this API key now. It is event-scoped and can be used directly in your integration settings.</span>
+        <span>{{ _('Copy this API key now. It is event-scoped and can be used directly in your integration settings.') }}</span>
       </div>
     </div>
 
     <!-- Active Keys Section -->
     <div class="api-keys-section">
       <div class="api-keys-section-header">
-        <h4 class="api-keys-subtitle">Active API Key</h4>
+        <h4 class="api-keys-subtitle">{{ _('Active API Key') }}</h4>
         <button type="button" class="btn btn-primary btn-sm" id="btn-generate-api-key">
-          + Generate API Key
+          {{ _('+ Generate API Key') }}
         </button>
       </div>
 
@@ -340,19 +340,19 @@
         <table class="api-keys-table">
           <thead>
             <tr>
-              <th class="col-key-id">ID</th>
-              <th>Label</th>
-              <th>Masked Key</th>
-              <th>Created</th>
-              <th>Last Used</th>
-              <th class="col-actions-right">Action</th>
+              <th class="col-key-id">{{ _('ID') }}</th>
+              <th>{{ _('Label') }}</th>
+              <th>{{ _('Masked Key') }}</th>
+              <th>{{ _('Created') }}</th>
+              <th>{{ _('Last Used') }}</th>
+              <th class="col-actions-right">{{ _('Action') }}</th>
             </tr>
           </thead>
           <tbody id="api-keys-tbody">
             <!-- Populated dynamically via fetch -->
           </tbody>
         </table>
-        <p id="api-keys-empty" class="text-muted text-center api-key-alert-hidden api-keys-empty-msg">No active API key found. Click "+ Generate API Key" above to create one.</p>
+        <p id="api-keys-empty" class="text-muted text-center api-key-alert-hidden api-keys-empty-msg">{{ _('No active API key found. Click "+ Generate API Key" above to create one.') }}</p>
       </div>
     </div>
 
@@ -360,34 +360,34 @@
     <div class="api-keys-section webhook-section">
       <div class="api-keys-section-header">
         <div>
-          <h4 class="api-keys-subtitle">Outbound Webhooks</h4>
+          <h4 class="api-keys-subtitle">{{ _('Outbound Webhooks') }}</h4>
           <p class="events-modal-desc webhook-section-desc">
-            Automatically dispatch signed lifecycle events (e.g. cut bounds submissions, published videos) to your external platform.
+            {{ _('Automatically dispatch signed lifecycle events (e.g. cut bounds submissions, published videos) to your external platform.') }}
           </p>
         </div>
-        <span id="webhook-status-badge" class="badge badge-neutral">Not Configured</span>
+        <span id="webhook-status-badge" class="badge badge-neutral">{{ _('Not Configured') }}</span>
       </div>
 
       <div class="webhook-form-card">
         <div class="form-group">
-          <label for="webhook-url-input" class="form-label">Endpoint URL</label>
+          <label for="webhook-url-input" class="form-label">{{ _('Endpoint URL') }}</label>
           <input type="url" id="webhook-url-input" class="input-field" placeholder="https://eventyay.example.org/api/v1/veditor/webhook/" />
-          <span class="text-muted form-hint">Payloads are delivered via HTTP POST with an HMAC-SHA256 signature in the <code>X-VEditor-Signature</code> header.</span>
+          <span class="text-muted form-hint">{% trans %}Payloads are delivered via HTTP POST with an HMAC-SHA256 signature in the <code>X-VEditor-Signature</code> header.{% endtrans %}</span>
         </div>
 
         <div class="form-group webhook-secret-group">
           <div class="form-label-row">
-            <label for="webhook-secret-input" class="form-label">Shared Secret</label>
+            <label for="webhook-secret-input" class="form-label">{{ _('Shared Secret') }}</label>
             <div class="form-label-actions">
-              <button type="button" class="btn btn-ghost btn-xs" id="btn-generate-webhook-secret" title="Generate a cryptographically secure random secret">⚡ Generate Secret</button>
-              <button type="button" class="btn btn-ghost btn-xs" id="btn-copy-webhook-secret" title="Copy secret to clipboard">Copy Secret</button>
+              <button type="button" class="btn btn-ghost btn-xs" id="btn-generate-webhook-secret" title="{{ _('Generate a cryptographically secure random secret') }}">{{ _('⚡ Generate Secret') }}</button>
+              <button type="button" class="btn btn-ghost btn-xs" id="btn-copy-webhook-secret" title="{{ _('Copy secret to clipboard') }}">{{ _('Copy Secret') }}</button>
             </div>
           </div>
           <div class="secret-input-wrapper">
-            <input type="password" id="webhook-secret-input" class="input-field input-mono" placeholder="Enter shared secret or generate one" />
-            <button type="button" id="btn-toggle-secret-visibility" class="btn btn-ghost btn-xs btn-toggle-secret" title="Show or hide secret">👁</button>
+            <input type="password" id="webhook-secret-input" class="input-field input-mono" placeholder="{{ _('Enter shared secret or generate one') }}" />
+            <button type="button" id="btn-toggle-secret-visibility" class="btn btn-ghost btn-xs btn-toggle-secret" title="{{ _('Show or hide secret') }}">👁</button>
           </div>
-          <span class="text-muted form-hint" id="webhook-secret-hint">Used by your server to verify payload authenticity. Keep this private.</span>
+          <span class="text-muted form-hint" id="webhook-secret-hint">{{ _('Used by your server to verify payload authenticity. Keep this private.') }}</span>
         </div>
 
         <!-- Webhook Test Result Alert (hidden by default) -->
@@ -399,14 +399,14 @@
         <div class="webhook-actions-row">
           <div class="webhook-actions-left">
             <button type="button" class="btn btn-secondary btn-sm" id="btn-test-webhook">
-              Test Webhook
+              {{ _('Test Webhook') }}
             </button>
             <button type="button" class="btn btn-primary btn-sm" id="btn-save-webhook">
-              Save Webhook
+              {{ _('Save Webhook') }}
             </button>
           </div>
           <button type="button" class="btn btn-ghost btn-sm btn-danger-ghost webhook-alert-hidden" id="btn-delete-webhook">
-            Clear Webhook
+            {{ _('Clear Webhook') }}
           </button>
         </div>
       </div>
@@ -415,7 +415,7 @@
     </div>
 
     <div class="v-modal-footer api-keys-modal-footer">
-      <button type="button" class="btn btn-ghost btn-sm btn-close-api-keys-modal" data-modal-close>Close</button>
+      <button type="button" class="btn btn-ghost btn-sm btn-close-api-keys-modal" data-modal-close>{{ _('Close') }}</button>
     </div>
   </div>
 </dialog>
@@ -424,21 +424,21 @@
 <dialog id="modal-delete-event" class="v-modal">
   <div class="v-modal-card">
     <div class="v-modal-header">
-      <h3 class="v-modal-title">Delete Event</h3>
-      <button type="button" class="btn btn-ghost btn-sm btn-close-delete-modal" data-modal-close aria-label="Close dialog">✕</button>
+      <h3 class="v-modal-title">{{ _('Delete Event') }}</h3>
+      <button type="button" class="btn btn-ghost btn-sm btn-close-delete-modal" data-modal-close aria-label="{{ _('Close dialog') }}">✕</button>
     </div>
 
     <form id="delete-event-form" method="post" action="">
       <div class="v-modal-body">
         <p class="v-modal-desc">
-          Are you sure you want to delete event <strong id="delete-event-name-display"></strong> and all associated talks? This action cannot be undone.
+          {% trans %}Are you sure you want to delete event <strong id="delete-event-name-display"></strong> and all associated talks? This action cannot be undone.{% endtrans %}
         </p>
       </div>
 
       <div class="v-modal-footer">
-        <button type="button" class="btn btn-ghost btn-sm btn-close-delete-modal" data-modal-close>Cancel</button>
+        <button type="button" class="btn btn-ghost btn-sm btn-close-delete-modal" data-modal-close>{{ _('Cancel') }}</button>
         <button type="submit" class="btn btn-danger btn-sm" id="btn-confirm-delete-event">
-          Delete Event
+          {{ _('Delete Event') }}
         </button>
       </div>
     </form>

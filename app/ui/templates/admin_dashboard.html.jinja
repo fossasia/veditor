@@ -1,27 +1,32 @@
 {% extends "admin_base.html.jinja" %}
-{% block title %}Admin Dashboard{% endblock %}
+{% block title %}{{ _('Admin Dashboard') }}{% endblock %}
 
 {% block extra_head %}
   <link rel="stylesheet" href="/static/css/admin.css">
 {% endblock %}
 
 {% block breadcrumb %}
-  <span class="current">Overview</span>
+  <span class="current">{{ _('Overview') }}</span>
 {% endblock %}
 
 {% block content %}
+{% set health_labels = {
+  'Healthy': _('Healthy'),
+  'Down': _('Down'),
+  'Unavailable': _('Unavailable'),
+} %}
 <div class="page-body">
   <div class="stats-grid">
     <div class="stat-card">
       <span class="stat-label">PostgreSQL</span>
       <span class="stat-value {% if db_status == 'Healthy' %}green{% else %}red{% endif %}">
-        {{ db_status }}
+        {{ health_labels.get(db_status, db_status) }}
       </span>
     </div>
     <div class="stat-card">
       <span class="stat-label">Redis</span>
       <span class="stat-value {% if redis_status == 'Healthy' %}green{% else %}red{% endif %}">
-        {{ redis_status }}
+        {{ health_labels.get(redis_status, redis_status) }}
       </span>
     </div>
     <div class="stat-card">
@@ -37,14 +42,14 @@
       </span>
     </div>
     <div class="stat-card">
-      <span class="stat-label">Disk Storage</span>
+      <span class="stat-label">{{ _('Disk Storage') }}</span>
       {% if storage_status == 'Unavailable' %}
-      <span class="stat-value stat-value-sm red">Unavailable</span>
+      <span class="stat-value stat-value-sm red">{{ _('Unavailable') }}</span>
       {% else %}
       <span class="stat-value stat-value-sm {% if total_bytes > 0 and (free_bytes / total_bytes) < 0.1 %}red{% elif total_bytes > 0 and (free_bytes / total_bytes) < 0.2 %}amber{% else %}green{% endif %}">
         {% set used_gb = (used_bytes / 1073741824) | round(1) %}
         {% set total_gb = (total_bytes / 1073741824) | round(1) %}
-        {{ used_gb }} / {{ total_gb }} GB
+        {{ _('%(used)s / %(total)s GB', used=used_gb, total=total_gb) }}
       </span>
       {% endif %}
     </div>
@@ -67,18 +72,24 @@
             <line x1="17" y1="16" x2="23" y2="16"></line>
           </svg>
         </div>
-        <h2 class="summary-panel-title">Configuration Summary</h2>
+        <h2 class="summary-panel-title">{{ _('Configuration Summary') }}</h2>
       </div>
       <a href="/admin/settings" class="btn-summary-edit" id="btn-edit-settings">
         <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
           <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
         </svg>
-        Edit Settings
+        {{ _('Edit Settings') }}
       </a>
     </div>
 
     <div class="summary-grid">
+      {% set transcode_preset_labels = {
+        '480p': _('SD (480p)'),
+        '720p': _('HD (720p)'),
+        '1440p': _('QHD (1440p)'),
+        '1080p_default': _('Full HD (1080p)'),
+      } %}
       {% for s in settings %}
       <div class="summary-item-card">
         <div class="summary-item-top">
@@ -96,22 +107,24 @@
             </svg>
           </div>
           <span class="setting-badge {% if s.is_overridden %}badge-custom{% else %}badge-default{% endif %}">
-            {% if s.is_overridden %}Custom Override{% else %}System Default{% endif %}
+            {{ _('Custom Override') if s.is_overridden else _('System Default') }}
           </span>
         </div>
         <div class="summary-item-body">
           <span class="summary-item-label">
-            {% if s.key == 'detect_duration_tolerance_seconds' %}Schedule Margin
-            {% elif s.key == 'loudness_target_lufs' %}Speech Volume
-            {% elif s.key == 'default_preview_preset' %}Draft Preview
-            {% elif s.key == 'default_transcode_preset' %}Final Transcode
+            {% if s.key == 'detect_duration_tolerance_seconds' %}{{ _('Schedule Margin') }}
+            {% elif s.key == 'loudness_target_lufs' %}{{ _('Speech Volume') }}
+            {% elif s.key == 'default_preview_preset' %}{{ _('Draft Preview') }}
+            {% elif s.key == 'default_transcode_preset' %}{{ _('Final Transcode') }}
             {% else %}{{ s.title or s.key }}{% endif %}
           </span>
           <span class="summary-item-val">
-            {% if s.key == 'detect_duration_tolerance_seconds' %}±{{ (s.value|float / 60)|int }} mins
-            {% elif s.key == 'loudness_target_lufs' %}{{ s.value|float|round(1) }} LUFS
-            {% elif s.key == 'default_preview_preset' %}{{ 'High Detail (640x360)' if s.value == 'big_video' else 'Standard (320x180)' }}
-            {% elif s.key == 'default_transcode_preset' %}{{ 'SD (480p)' if s.value == '480p' else ('HD (720p)' if s.value == '720p' else ('QHD (1440p)' if s.value == '1440p' else 'Full HD (1080p)')) }}
+            {% if s.key == 'detect_duration_tolerance_seconds' %}
+              {% set tol_mins = (s.value|float / 60)|int %}
+              {{ ngettext('±%(num)d min', '±%(num)d mins', tol_mins) }}
+            {% elif s.key == 'loudness_target_lufs' %}{{ _('%(lufs)s LUFS', lufs=s.value|float|round(1)) }}
+            {% elif s.key == 'default_preview_preset' %}{{ _('High Detail (640x360)') if s.value == 'big_video' else _('Standard (320x180)') }}
+            {% elif s.key == 'default_transcode_preset' %}{{ transcode_preset_labels.get(s.value, _('Full HD (1080p)')) }}
             {% else %}{{ s.value }}{% endif %}
           </span>
         </div>

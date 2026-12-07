@@ -1,5 +1,5 @@
 {% extends "base.html.jinja" %}
-{% block title %}Dashboard{% endblock %}
+{% block title %}{{ _('Dashboard') }}{% endblock %}
 
 {% block extra_head %}
 <link rel="stylesheet" href="/static/css/dashboard.css">
@@ -7,7 +7,7 @@
 
 {% block breadcrumb %}
   {% if room is not none or current_event %}
-    <a href="/studio" class="breadcrumb-back">&larr; Talks</a>
+    <a href="/studio" class="breadcrumb-back">{{ _('← Talks') }}</a>
     {% if current_event %}
       <span class="sep">/</span>
       {% if room is not none %}
@@ -21,29 +21,40 @@
       <span class="current">{{ room }}</span>
     {% endif %}
   {% else %}
-    <span class="current">Talks Dashboard</span>
+    <span class="current">{{ _('Talks Dashboard') }}</span>
   {% endif %}
 {% endblock %}
 
 {% macro status_badge(status) %}
+  {% set processing_labels = {
+    'cutting': _('Cutting'),
+    'generating_previews': _('Generating Previews'),
+    'assembling': _('Assembling'),
+    'transcoding': _('Transcoding'),
+    'uploading': _('Uploading'),
+  } %}
+  {% set danger_labels = {
+    'rejected': _('Rejected'),
+    'broken': _('Broken'),
+  } %}
   {% if status == 'waiting_for_files' %}
-    <span class="badge badge-waiting"><span class="badge-dot"></span>Waiting for files</span>
+    <span class="badge badge-waiting"><span class="badge-dot"></span>{{ _('Waiting for files') }}</span>
   {% elif status == 'detecting' %}
-    <span class="badge badge-processing"><span class="spinner spinner-sm"></span>Detecting</span>
+    <span class="badge badge-processing"><span class="spinner spinner-sm"></span>{{ _('Detecting') }}</span>
   {% elif status == 'pending_intro_outro' %}
-    <span class="badge badge-pending"><span class="badge-dot"></span>Pending Bumpers</span>
+    <span class="badge badge-pending"><span class="badge-dot"></span>{{ _('Pending Bumpers') }}</span>
   {% elif status in ['pending_approval', 'pending_bounds'] %}
-    <span class="badge badge-pending"><span class="badge-dot"></span>Pending Review</span>
+    <span class="badge badge-pending"><span class="badge-dot"></span>{{ _('Pending Review') }}</span>
   {% elif status in ['cutting', 'generating_previews', 'assembling', 'transcoding', 'uploading'] %}
-    <span class="badge badge-processing"><span class="spinner spinner-sm"></span>{{ status | replace('_', ' ') | title }}</span>
+    <span class="badge badge-processing"><span class="spinner spinner-sm"></span>{{ processing_labels.get(status, status | replace('_', ' ') | title) }}</span>
   {% elif status == 'preview' %}
-    <span class="badge badge-preview"><span class="badge-dot"></span>Preview Ready</span>
+    <span class="badge badge-preview"><span class="badge-dot"></span>{{ _('Preview Ready') }}</span>
   {% elif status == 'needs_work' %}
-    <span class="badge badge-pending"><span class="badge-dot"></span>Needs Work</span>
+    <span class="badge badge-pending"><span class="badge-dot"></span>{{ _('Needs Work') }}</span>
   {% elif status == 'done' %}
-    <span class="badge badge-done"><span class="badge-dot"></span>Finished</span>
+    <span class="badge badge-done"><span class="badge-dot"></span>{{ _('Finished') }}</span>
   {% elif status in ['rejected', 'broken'] %}
-    <span class="badge badge-danger"><span class="badge-dot"></span>{{ status | title }}</span>
+    <span class="badge badge-danger"><span class="badge-dot"></span>{{ danger_labels.get(status, status | title) }}</span>
   {% else %}
     <span class="badge badge-waiting"><span class="badge-dot"></span>{{ status }}</span>
   {% endif %}
@@ -71,10 +82,10 @@
         </div>
         <div class="role-request-body">
           <div class="role-request-title-row">
-            <h3 class="role-request-title">Organizer Request Pending Review</h3>
-            <span class="role-request-badge">Pending</span>
+            <h3 class="role-request-title">{{ _('Organizer Request Pending Review') }}</h3>
+            <span class="role-request-badge">{{ _('Pending') }}</span>
           </div>
-          <p class="role-request-description">Your request for organizer access has been submitted and is pending administrator review.</p>
+          <p class="role-request-description">{{ _('Your request for organizer access has been submitted and is pending administrator review.') }}</p>
         </div>
       </div>
     {% else %}
@@ -87,12 +98,12 @@
           </svg>
         </div>
         <div class="role-request-body">
-          <h3 class="role-request-title">Organizer Privileges Required</h3>
-          <p class="role-request-description">You are signed in as a standard user. You need organizer privileges to register talks and ingest recordings.</p>
+          <h3 class="role-request-title">{{ _('Organizer Privileges Required') }}</h3>
+          <p class="role-request-description">{{ _('You are signed in as a standard user. You need organizer privileges to register talks and ingest recordings.') }}</p>
         </div>
         <div class="role-request-actions">
           <button class="btn btn-primary btn-request-hero" id="btn-request-organizer" type="button">
-            <span>Request Organizer Role</span>
+            <span>{{ _('Request Organizer Role') }}</span>
             <svg class="btn-arrow-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
           </button>
         </div>
@@ -104,21 +115,21 @@
   <dialog id="modal-request-organizer" class="v-modal" aria-labelledby="modal-request-organizer-title">
     <div class="v-modal-card">
       <div class="v-modal-header">
-        <h3 class="v-modal-title" id="modal-request-organizer-title">Request Organizer Access</h3>
-        <button type="button" class="btn btn-ghost btn-sm" id="btn-close-request-organizer" data-modal-close aria-label="Close dialog">✕</button>
+        <h3 class="v-modal-title" id="modal-request-organizer-title">{{ _('Request Organizer Access') }}</h3>
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-close-request-organizer" data-modal-close aria-label="{{ _('Close dialog') }}">✕</button>
       </div>
       <div class="v-modal-body">
-        <p class="v-modal-desc">Organizer access lets you create events, register talks, and ingest recordings. Optionally describe your role or the event you are organizing.</p>
+        <p class="v-modal-desc">{{ _('Organizer access lets you create events, register talks, and ingest recordings. Optionally describe your role or the event you are organizing.') }}</p>
         <div class="v-modal-field">
-          <label for="organizer-request-note" class="v-modal-label">Note <span class="text-muted">(optional)</span></label>
-          <textarea id="organizer-request-note" class="input-field" rows="3" placeholder="e.g. I am organizing FOSSASIA Summit 2027 and need to upload recordings..."></textarea>
+          <label for="organizer-request-note" class="v-modal-label">{{ _('Note') }} <span class="text-muted">{{ _('(optional)') }}</span></label>
+          <textarea id="organizer-request-note" class="input-field" rows="3" placeholder="{{ _('e.g. I am organizing FOSSASIA Summit 2027 and need to upload recordings...') }}"></textarea>
           <p class="form-hint" id="organizer-request-note-chars">0 / 500</p>
           <p class="form-error hidden" id="organizer-request-error"></p>
         </div>
       </div>
       <div class="v-modal-footer">
-        <button class="btn btn-ghost btn-sm" id="btn-cancel-request-organizer" type="button" data-modal-close>Cancel</button>
-        <button class="btn btn-primary btn-sm" id="btn-submit-request-organizer" type="button">Submit Request</button>
+        <button class="btn btn-ghost btn-sm" id="btn-cancel-request-organizer" type="button" data-modal-close>{{ _('Cancel') }}</button>
+        <button class="btn btn-primary btn-sm" id="btn-submit-request-organizer" type="button">{{ _('Submit Request') }}</button>
       </div>
     </div>
   </dialog>
@@ -126,28 +137,50 @@
   <!-- Stats Summary Row -->
   <div class="stats-grid">
     <div class="stat-card">
-      <span class="stat-label">Total Talks</span>
+      <span class="stat-label">{{ _('Total Talks') }}</span>
       <span class="stat-value">{{ stats.total }}</span>
     </div>
     <div class="stat-card">
-      <span class="stat-label">Pending Review</span>
+      <span class="stat-label">{{ _('Pending Review') }}</span>
       <span class="stat-value amber">{{ stats.pending }}</span>
     </div>
     <div class="stat-card">
-      <span class="stat-label">Processing</span>
+      <span class="stat-label">{{ _('Processing') }}</span>
       <span class="stat-value blue">{{ stats.processing }}</span>
     </div>
     <div class="stat-card">
-      <span class="stat-label">Preview Ready</span>
+      <span class="stat-label">{{ _('Preview Ready') }}</span>
       <span class="stat-value blue">{{ stats.preview }}</span>
     </div>
     <div class="stat-card">
-      <span class="stat-label">Finished</span>
+      <span class="stat-label">{{ _('Finished') }}</span>
       <span class="stat-value green">{{ stats.done }}</span>
     </div>
   </div>
 
   <!-- Filter Bar -->
+  {% set status_filter_labels = {
+    'waiting_for_files': _('Waiting for files'),
+    'detecting': _('Detecting'),
+    'pending_intro_outro': _('Pending Bumpers'),
+    'pending_bounds': _('Pending Bounds'),
+    'pending_approval': _('Pending Approval'),
+    'approval_pending': _('Pending Review'),
+    'cutting': _('Cutting'),
+    'generating_previews': _('Generating Previews'),
+    'normalizing': _('Normalizing'),
+    'assembling': _('Assembling'),
+    'rendering': _('Rendering'),
+    'transcoding': _('Transcoding'),
+    'uploading': _('Uploading'),
+    'preview': _('Preview Ready'),
+    'publishing': _('Publishing'),
+    'needs_work': _('Needs Work'),
+    'done': _('Finished'),
+    'rejected': _('Rejected'),
+    'failed': _('Failed'),
+    'broken': _('Broken'),
+  } %}
   <div class="filter-bar">
     <form method="get" action="{{ filter_action }}" class="filter-form">
       <div class="search-wrap">
@@ -159,44 +192,44 @@
           class="input-field"
           type="text"
           name="q"
-          placeholder="Filter by talk title..."
+          placeholder="{{ _('Filter by talk title...') }}"
           value="{{ q }}"
           autocomplete="off"
         >
       </div>
 
-      <label class="sr-only" for="status-select">Filter by status</label>
+      <label class="sr-only" for="status-select">{{ _('Filter by status') }}</label>
       <select id="status-select" class="select-field" name="status_filter">
-        <option value="">All Statuses</option>
+        <option value="">{{ _('All Statuses') }}</option>
         {% for s in all_statuses %}
           <option value="{{ s }}" {% if s == status_filter %}selected{% endif %}>
-            {{ s | replace('_', ' ') | title }}
+            {{ status_filter_labels.get(s, s | replace('_', ' ') | title) }}
           </option>
         {% endfor %}
       </select>
 
       {% if room is none %}
-      <label class="sr-only" for="room-filter-select">Filter by room</label>
+      <label class="sr-only" for="room-filter-select">{{ _('Filter by room') }}</label>
       <select id="room-filter-select" class="select-field" name="room_filter">
-        <option value="">All Rooms</option>
+        <option value="">{{ _('All Rooms') }}</option>
         {% for r in all_rooms %}
           <option value="{{ r }}" {% if r == room_filter %}selected{% endif %}>{{ r }}</option>
         {% endfor %}
       </select>
       {% endif %}
 
-      <label class="sr-only" for="sort-by-select">Sort talks by</label>
+      <label class="sr-only" for="sort-by-select">{{ _('Sort talks by') }}</label>
       <select id="sort-by-select" class="select-field" name="sort_by">
-        <option value="start" {% if sort_by == 'start' %}selected{% endif %}>Sort by start time</option>
-        <option value="title" {% if sort_by == 'title' %}selected{% endif %}>Sort by title</option>
-        <option value="room" {% if sort_by == 'room' %}selected{% endif %}>Sort by room</option>
-        <option value="status" {% if sort_by == 'status' %}selected{% endif %}>Sort by status</option>
+        <option value="start" {% if sort_by == 'start' %}selected{% endif %}>{{ _('Sort by start time') }}</option>
+        <option value="title" {% if sort_by == 'title' %}selected{% endif %}>{{ _('Sort by title') }}</option>
+        <option value="room" {% if sort_by == 'room' %}selected{% endif %}>{{ _('Sort by room') }}</option>
+        <option value="status" {% if sort_by == 'status' %}selected{% endif %}>{{ _('Sort by status') }}</option>
       </select>
 
-      <label class="sr-only" for="sort-dir-select">Sort direction</label>
+      <label class="sr-only" for="sort-dir-select">{{ _('Sort direction') }}</label>
       <select id="sort-dir-select" class="select-field" name="sort_dir">
-        <option value="desc" {% if sort_dir == 'desc' %}selected{% endif %}>Descending</option>
-        <option value="asc" {% if sort_dir == 'asc' %}selected{% endif %}>Ascending</option>
+        <option value="desc" {% if sort_dir == 'desc' %}selected{% endif %}>{{ _('Descending') }}</option>
+        <option value="asc" {% if sort_dir == 'asc' %}selected{% endif %}>{{ _('Ascending') }}</option>
       </select>
 
       {% if event_id %}
@@ -207,11 +240,11 @@
         <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
           <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46"/>
         </svg>
-        Filter
+        {{ _('Filter') }}
       </button>
 
       {% if q or status_filter or room_filter or sort_by != 'start' or sort_dir != 'desc' %}
-        <a href="{{ filter_action }}{% if event_id %}?event_id={{ event_id }}{% endif %}" class="btn btn-ghost" id="clear-btn">Clear</a>
+        <a href="{{ filter_action }}{% if event_id %}?event_id={{ event_id }}{% endif %}" class="btn btn-ghost" id="clear-btn">{{ _('Clear') }}</a>
       {% endif %}
     </form>
   </div>
@@ -220,13 +253,13 @@
   {% if can_manage %}
   <div id="bulk-actions-bar">
     <div class="bulk-actions-info">
-      <span id="selected-count-text">0 talks selected</span>
+      <span id="selected-count-text">{{ ngettext('%(num)d talk selected', '%(num)d talks selected', 0) }}</span>
     </div>
     <div class="bulk-actions-btns">
-      <button class="btn btn-ghost btn-sm" id="btn-clear-selection">Deselect All</button>
+      <button class="btn btn-ghost btn-sm" id="btn-clear-selection">{{ _('Deselect All') }}</button>
       <button class="btn btn-ghost btn-sm" id="btn-bulk-delete">
         <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-        Delete Selected (<span id="bulk-delete-count">0</span>)
+        {% trans %}Delete Selected (<span id="bulk-delete-count">0</span>){% endtrans %}
       </button>
     </div>
   </div>
@@ -237,37 +270,37 @@
     <div class="table-header">
       <div>
         {% if room is not none %}
-          <span class="table-kicker">Room</span>
+          <span class="table-kicker">{{ _('Room') }}</span>
           <h1 class="table-title table-title-scoped" id="talks-scope-title">{{ room }}</h1>
         {% elif current_event %}
-          <span class="table-kicker">Event</span>
+          <span class="table-kicker">{{ _('Event') }}</span>
           <h1 class="table-title table-title-scoped" id="talks-scope-title">{{ current_event.name }}</h1>
         {% else %}
-        <span class="table-title">Conference Talks</span>
+        <span class="table-title">{{ _('Conference Talks') }}</span>
         {% endif %}
-        <span class="table-count table-count-spaced">{{ talks | length }} result{% if talks | length != 1 %}s{% endif %}</span>
+        <span class="table-count table-count-spaced">{{ ngettext('%(num)d result', '%(num)d results', talks | length) }}</span>
       </div>
       <div class="table-header-actions">
         {% if user and can_manage %}
         <a href="/studio/events" class="btn btn-ghost btn-sm" id="btn-events-link">
           <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-          Events
+          {{ _('Events') }}
         </a>
         <button class="btn btn-ghost btn-sm" id="btn-open-import">
           <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-          Import Schedule
+          {{ _('Import Schedule') }}
         </button>
         {% endif %}
         {% if can_attach_room %}
         <button class="btn btn-ghost btn-sm" id="btn-open-room-attach">
           <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"/><line x1="7" y1="2" x2="7" y2="22"/><line x1="17" y1="2" x2="17" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/></svg>
-          Attach Room Video
+          {{ _('Attach Room Video') }}
         </button>
         {% endif %}
         {% if can_manage %}
         <button class="btn btn-primary btn-sm" id="btn-open-quick-talk">
           <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-          New Talk
+          {{ _('New Talk') }}
         </button>
         {% endif %}
       </div>
@@ -279,15 +312,15 @@
         <tr>
           {% if can_manage %}
           <th class="col-checkbox">
-            <input type="checkbox" id="select-all-talks" title="Select all talks">
+            <input type="checkbox" id="select-all-talks" title="{{ _('Select all talks') }}">
           </th>
           {% endif %}
-          <th>Talk Title</th>
-          <th>Room</th>
-          <th>Start Time</th>
-          <th>Duration</th>
-          <th>Status</th>
-          <th class="col-actions">Actions</th>
+          <th>{{ _('Talk Title') }}</th>
+          <th>{{ _('Room') }}</th>
+          <th>{{ _('Start Time') }}</th>
+          <th>{{ _('Duration') }}</th>
+          <th>{{ _('Status') }}</th>
+          <th class="col-actions">{{ _('Actions') }}</th>
         </tr>
       </thead>
       <tbody>
@@ -300,7 +333,7 @@
           {% endif %}
           <td class="td-title">
             <strong>{{ talk.title }}</strong>
-            <small>ID #{{ talk.id }}{% if talk.event_id is not none %} &bull; <a href="/studio?event_id={{ talk.event_id }}" class="talk-meta-link talk-event-link">{{ talk.event.name if talk.event else ('Event #' ~ talk.event_id) }}</a>{% endif %}</small>
+            <small>{{ _('ID #%(id)s', id=talk.id) }}{% if talk.event_id is not none %} &bull; <a href="/studio?event_id={{ talk.event_id }}" class="talk-meta-link talk-event-link">{{ talk.event.name if talk.event else _('Event #%(id)s', id=talk.event_id) }}</a>{% endif %}</small>
           </td>
           <td>
             {% if talk.room and talk.event_id is not none %}
@@ -322,13 +355,13 @@
           <td class="col-actions">
             <div class="row-actions-group">
               <a href="/studio/talks/{{ talk.id }}" class="btn btn-ghost btn-sm">
-                Open Studio
+                {{ _('Open Studio') }}
               </a>
               {% if can_manage %}
-              <button class="btn btn-ghost btn-sm btn-edit-talk" data-talk-id="{{ talk.id }}" title="Edit Talk">
+              <button class="btn btn-ghost btn-sm btn-edit-talk" data-talk-id="{{ talk.id }}" title="{{ _('Edit Talk') }}">
                 <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
               </button>
-              <button class="btn btn-ghost btn-sm btn-delete-talk" data-talk-id="{{ talk.id }}" data-talk-title="{{ (talk.title or '') | e }}" title="Delete Talk">
+              <button class="btn btn-ghost btn-sm btn-delete-talk" data-talk-id="{{ talk.id }}" data-talk-title="{{ (talk.title or '') | e }}" title="{{ _('Delete Talk') }}">
                 <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
               </button>
               {% endif %}
@@ -338,8 +371,8 @@
         {% endfor %}
         <tr id="no-client-matches-row">
           <td colspan="{% if can_manage %}7{% else %}6{% endif %}" class="no-matches-cell">
-            <div class="no-matches-title">No matching talks</div>
-            <div class="no-matches-desc">No talks match the active search or filter.</div>
+            <div class="no-matches-title">{{ _('No matching talks') }}</div>
+            <div class="no-matches-desc">{{ _('No talks match the active search or filter.') }}</div>
           </td>
         </tr>
       </tbody>
@@ -347,13 +380,13 @@
     {% else %}
     <div class="empty-state-wrap">
       {% if q or status_filter or room_filter or sort_by != 'start' or sort_dir != 'desc' %}
-        <p class="empty-state-title">No matching talks</p>
-        <p class="empty-state-desc">No talks match your current filter or search criteria.</p>
-        <a href="{{ filter_action }}{% if event_id %}?event_id={{ event_id }}{% endif %}" class="btn btn-ghost btn-sm empty-state-btn">Clear Filters</a>
+        <p class="empty-state-title">{{ _('No matching talks') }}</p>
+        <p class="empty-state-desc">{{ _('No talks match your current filter or search criteria.') }}</p>
+        <a href="{{ filter_action }}{% if event_id %}?event_id={{ event_id }}{% endif %}" class="btn btn-ghost btn-sm empty-state-btn">{{ _('Clear Filters') }}</a>
       {% else %}
-        <p class="empty-state-title">No talks in workspace</p>
+        <p class="empty-state-title">{{ _('No talks in workspace') }}</p>
         {% if can_manage %}
-        <p class="empty-state-hint">Use the buttons above to import a conference schedule or add a talk.</p>
+        <p class="empty-state-hint">{{ _('Use the buttons above to import a conference schedule or add a talk.') }}</p>
         {% endif %}
       {% endif %}
     </div>
@@ -367,30 +400,30 @@
 <dialog id="modal-import" class="v-modal">
   <div class="v-modal-card modal-import-card">
     <div class="v-modal-header">
-      <h3 class="v-modal-title">Import Schedule (JSON)</h3>
-      <button type="button" class="btn btn-ghost btn-sm btn-close-import" data-modal-close aria-label="Close dialog">✕</button>
+      <h3 class="v-modal-title">{{ _('Import Schedule (JSON)') }}</h3>
+      <button type="button" class="btn btn-ghost btn-sm btn-close-import" data-modal-close aria-label="{{ _('Close dialog') }}">✕</button>
     </div>
 
     <div class="v-modal-body">
       <p class="v-modal-desc">
-        Upload a standard Pretalx/Frab schedule file, or paste a JSON array of sessions.
+        {{ _('Upload a standard Pretalx/Frab schedule file, or paste a JSON array of sessions.') }}
       </p>
 
       <div class="v-modal-field">
-        <label class="v-modal-label">Schedule JSON File</label>
+        <label class="v-modal-label">{{ _('Schedule JSON File') }}</label>
         <input type="file" id="import-file-input" accept=".json,application/json" class="input-field v-modal-file-input">
       </div>
 
       <div class="v-modal-field-lg">
-        <label class="v-modal-label">Or Paste JSON</label>
+        <label class="v-modal-label">{{ _('Or Paste JSON') }}</label>
         <textarea id="import-json-textarea" class="input-field v-modal-textarea" rows="4" placeholder='[{"title": "Keynote Speech", "room": "Main Stage"}]'></textarea>
       </div>
     </div>
 
     <div class="v-modal-footer">
-      <button type="button" class="btn btn-ghost btn-sm btn-close-import" data-modal-close>Cancel</button>
+      <button type="button" class="btn btn-ghost btn-sm btn-close-import" data-modal-close>{{ _('Cancel') }}</button>
       <button type="button" class="btn btn-primary btn-sm" id="btn-submit-import">
-        Import Schedule
+        {{ _('Import Schedule') }}
       </button>
     </div>
   </div>
@@ -398,19 +431,19 @@
 <dialog id="modal-quick-create-room" class="v-modal">
   <div class="v-modal-card">
     <div class="v-modal-header">
-      <h3 class="v-modal-title">Add Room</h3>
-      <button type="button" class="btn btn-ghost btn-sm" data-modal-close>✕</button>
+      <h3 class="v-modal-title">{{ _('Add Room') }}</h3>
+      <button type="button" class="btn btn-ghost btn-sm" data-modal-close aria-label="{{ _('Close dialog') }}">✕</button>
     </div>
     <form id="quick-create-room-form">
       <div class="v-modal-body">
-        <label class="v-modal-label" for="quick-create-room-name">Room Name</label>
+        <label class="v-modal-label" for="quick-create-room-name">{{ _('Room Name') }}</label>
         <input id="quick-create-room-name" class="input-field" maxlength="255" required>
-        <label class="v-modal-label" for="quick-create-room-description">Description</label>
+        <label class="v-modal-label" for="quick-create-room-description">{{ _('Description') }}</label>
         <input id="quick-create-room-description" class="input-field">
       </div>
       <div class="v-modal-footer">
-        <button type="button" class="btn btn-ghost btn-sm" data-modal-close>Cancel</button>
-        <button type="submit" class="btn btn-primary btn-sm">Add Room</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-modal-close>{{ _('Cancel') }}</button>
+        <button type="submit" class="btn btn-primary btn-sm">{{ _('Add Room') }}</button>
       </div>
     </form>
   </div>
@@ -422,20 +455,20 @@
 <dialog id="modal-attach-room" class="v-modal"{% if event_id %} data-event-id="{{ event_id }}"{% endif %}>
   <div class="v-modal-card modal-attach-card">
     <div class="v-modal-header">
-      <h3 class="v-modal-title">Attach Room Recording</h3>
-      <button type="button" class="btn btn-ghost btn-sm btn-close-attach-room" data-modal-close aria-label="Close dialog">✕</button>
+      <h3 class="v-modal-title">{{ _('Attach Room Recording') }}</h3>
+      <button type="button" class="btn btn-ghost btn-sm btn-close-attach-room" data-modal-close aria-label="{{ _('Close dialog') }}">✕</button>
     </div>
 
     <div class="v-modal-body">
       <p class="v-modal-desc">
-        Attach a continuous room recording from a video/livestream URL or file upload to all scheduled sessions in that room.
+        {{ _('Attach a continuous room recording from a video/livestream URL or file upload to all scheduled sessions in that room.') }}
       </p>
 
       <div class="v-modal-field">
-        <label for="attach-event-select" class="v-modal-label v-modal-label-tight">Select Event</label>
+        <label for="attach-event-select" class="v-modal-label v-modal-label-tight">{{ _('Select Event') }}</label>
         <select id="attach-event-select" class="input-field">
           {% if not user_events %}
-            <option value="" disabled selected>No events found</option>
+            <option value="" disabled selected>{{ _('No events found') }}</option>
           {% else %}
             {% for ev in user_events %}
               <option value="{{ ev.id }}" data-event-id="{{ ev.id }}"{% if event_id == ev.id %} selected{% endif %}>{{ ev.name }}</option>
@@ -445,10 +478,10 @@
       </div>
 
       <div class="v-modal-field">
-        <label for="attach-room-select" class="v-modal-label v-modal-label-tight">Select Room</label>
+        <label for="attach-room-select" class="v-modal-label v-modal-label-tight">{{ _('Select Room') }}</label>
         <select id="attach-room-select" class="input-field">
           {% if not all_rooms %}
-            <option value="" disabled selected>No rooms found</option>
+            <option value="" disabled selected>{{ _('No rooms found') }}</option>
           {% else %}
             {% for r in all_rooms %}
               <option value="{{ r }}"{% if room and r == room %} selected{% endif %}>{{ r }}</option>
@@ -458,32 +491,32 @@
       </div>
 
       <div class="v-modal-field">
-        <label for="attach-room-date" class="v-modal-label v-modal-label-tight">Select Day / Date</label>
+        <label for="attach-room-date" class="v-modal-label v-modal-label-tight">{{ _('Select Day / Date') }}</label>
         <select id="attach-room-date" class="input-field">
-          <option value="">All Days / Select Day</option>
+          <option value="">{{ _('All Days / Select Day') }}</option>
         </select>
       </div>
 
       <div class="v-modal-field">
-        <label class="v-modal-label v-modal-label-tight">Recording Source</label>
-        <div class="attach-source-toggle" role="group" aria-label="Recording source switcher">
+        <label class="v-modal-label v-modal-label-tight">{{ _('Recording Source') }}</label>
+        <div class="attach-source-toggle" role="group" aria-label="{{ _('Recording source switcher') }}">
           <button type="button" class="attach-source-btn attach-source-active" id="btn-source-url" data-source="url">
-            🔗 Video URL
+            {{ _('🔗 Video URL') }}
           </button>
           <button type="button" class="attach-source-btn" id="btn-source-file" data-source="file">
-            📁 Upload File
+            {{ _('📁 Upload File') }}
           </button>
         </div>
       </div>
 
       <div id="attach-source-url-panel" class="v-modal-field">
-        <label for="attach-room-url" class="v-modal-label v-modal-label-tight">Recording Video URL (Direct HTTP/HTTPS, Google Drive, Dropbox)</label>
-        <input type="url" id="attach-room-url" class="input-field" placeholder="https://example.com/recording.mp4 or cloud storage link">
+        <label for="attach-room-url" class="v-modal-label v-modal-label-tight">{{ _('Recording Video URL (Direct HTTP/HTTPS, Google Drive, Dropbox)') }}</label>
+        <input type="url" id="attach-room-url" class="input-field" placeholder="{{ _('https://example.com/recording.mp4 or cloud storage link') }}">
       </div>
 
       <div id="attach-source-file-panel" class="v-modal-field attach-source-hidden">
-        <label class="v-modal-label v-modal-label-tight">Upload Video File</label>
-        <div class="attach-dropzone" id="attach-dropzone" role="button" tabindex="0" aria-label="Drop video file or click to browse">
+        <label class="v-modal-label v-modal-label-tight">{{ _('Upload Video File') }}</label>
+        <div class="attach-dropzone" id="attach-dropzone" role="button" tabindex="0" aria-label="{{ _('Drop video file or click to browse') }}">
           <div class="attach-dropzone-icon" aria-hidden="true">
             <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
@@ -492,18 +525,18 @@
             </svg>
           </div>
           <p class="attach-dropzone-text" id="attach-dropzone-label">
-            <strong>Choose a video file</strong> or drag & drop here
+            {% trans %}<strong>Choose a video file</strong> or drag &amp; drop here{% endtrans %}
           </p>
-          <p class="attach-dropzone-subtext">MP4, MKV, MOV, WebM up to max allowed upload size</p>
+          <p class="attach-dropzone-subtext">{{ _('MP4, MKV, MOV, WebM up to max allowed upload size') }}</p>
           <input type="file" id="attach-room-file" accept="video/*" class="attach-file-input">
         </div>
       </div>
     </div>
 
     <div class="v-modal-footer">
-      <button type="button" class="btn btn-ghost btn-sm btn-close-attach-room" data-modal-close>Cancel</button>
+      <button type="button" class="btn btn-ghost btn-sm btn-close-attach-room" data-modal-close>{{ _('Cancel') }}</button>
       <button type="button" class="btn btn-primary btn-sm" id="btn-submit-attach-room">
-        Attach Recording
+        {{ _('Attach Recording') }}
       </button>
     </div>
   </div>
@@ -515,13 +548,13 @@
 <dialog id="modal-quick-talk" class="v-modal">
   <div class="v-modal-card modal-quick-card">
     <div class="v-modal-header">
-      <h3 class="v-modal-title">Register New Talk</h3>
-      <button type="button" class="btn btn-ghost btn-sm btn-close-quick-talk" data-modal-close aria-label="Close dialog">✕</button>
+      <h3 class="v-modal-title">{{ _('Register New Talk') }}</h3>
+      <button type="button" class="btn btn-ghost btn-sm btn-close-quick-talk" data-modal-close aria-label="{{ _('Close dialog') }}">✕</button>
     </div>
 
     <div class="v-modal-body">
       <div class="v-modal-field-sm">
-        <label class="v-modal-label v-modal-label-tight">Event Name</label>
+        <label class="v-modal-label v-modal-label-tight">{{ _('Event Name') }}</label>
         {% if user_events %}
         <select id="quick-event-name" class="input-field">
           {% for ev in user_events %}
@@ -534,39 +567,39 @@
       </div>
 
       <div class="v-modal-field-sm">
-        <label class="v-modal-label v-modal-label-tight" for="quick-talk-title">Talk Title</label>
-        <input type="text" id="quick-talk-title" class="input-field" placeholder="e.g. Building Open Video Systems" required>
+        <label class="v-modal-label v-modal-label-tight" for="quick-talk-title">{{ _('Talk Title') }}</label>
+        <input type="text" id="quick-talk-title" class="input-field" placeholder="{{ _('e.g. Building Open Video Systems') }}" required>
       </div>
 
       <div class="v-modal-field-sm">
-        <label class="v-modal-label v-modal-label-tight" for="quick-talk-room">Room</label>
+        <label class="v-modal-label v-modal-label-tight" for="quick-talk-room">{{ _('Room') }}</label>
         <div class="room-select-row">
-          <select id="quick-talk-room" class="input-field"><option value="">No room</option></select>
-          <button type="button" id="btn-quick-add-room" class="btn btn-secondary">+ Add Room</button>
+          <select id="quick-talk-room" class="input-field"><option value="">{{ _('No room') }}</option></select>
+          <button type="button" id="btn-quick-add-room" class="btn btn-secondary">{{ _('+ Add Room') }}</button>
         </div>
       </div>
 
       <div class="v-modal-field-sm">
-        <label class="v-modal-label v-modal-label-tight">Attach Speaker (Email)</label>
+        <label class="v-modal-label v-modal-label-tight">{{ _('Attach Speaker (Email)') }}</label>
         <input type="email" id="quick-talk-speaker-email" class="input-field" placeholder="speaker@example.com">
       </div>
 
       <div class="v-modal-grid-2">
         <div>
-          <label class="v-modal-label v-modal-label-tight" for="quick-talk-start">Start Time (Optional)</label>
+          <label class="v-modal-label v-modal-label-tight" for="quick-talk-start">{{ _('Start Time (Optional)') }}</label>
           <input type="datetime-local" id="quick-talk-start" class="input-field">
         </div>
         <div>
-          <label class="v-modal-label v-modal-label-tight" for="quick-talk-end">End Time (Optional)</label>
+          <label class="v-modal-label v-modal-label-tight" for="quick-talk-end">{{ _('End Time (Optional)') }}</label>
           <input type="datetime-local" id="quick-talk-end" class="input-field">
         </div>
       </div>
     </div>
 
     <div class="v-modal-footer">
-      <button type="button" class="btn btn-ghost btn-sm btn-close-quick-talk" data-modal-close>Cancel</button>
+      <button type="button" class="btn btn-ghost btn-sm btn-close-quick-talk" data-modal-close>{{ _('Cancel') }}</button>
       <button type="button" class="btn btn-primary btn-sm" id="btn-submit-quick-talk">
-        Create Talk
+        {{ _('Create Talk') }}
       </button>
     </div>
   </div>

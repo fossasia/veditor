@@ -1,33 +1,44 @@
 {% extends "admin_base.html.jinja" %}
 
 {% macro status_badge(status) %}
+  {% set processing_labels = {
+    'cutting': _('Cutting'),
+    'generating_previews': _('Generating Previews'),
+    'assembling': _('Assembling'),
+    'transcoding': _('Transcoding'),
+    'uploading': _('Uploading')
+  } %}
+  {% set danger_labels = {
+    'rejected': _('Rejected'),
+    'broken': _('Broken')
+  } %}
   {% if status == 'waiting_for_files' %}
-    <span class="badge badge-waiting"><span class="badge-dot"></span>Waiting for files</span>
+    <span class="badge badge-waiting"><span class="badge-dot"></span>{{ _('Waiting for files') }}</span>
   {% elif status == 'detecting' %}
-    <span class="badge badge-processing"><span class="spinner spinner-sm"></span>Detecting</span>
+    <span class="badge badge-processing"><span class="spinner spinner-sm"></span>{{ _('Detecting') }}</span>
   {% elif status in ['pending_approval', 'pending_bounds'] %}
-    <span class="badge badge-pending"><span class="badge-dot"></span>Pending Review</span>
+    <span class="badge badge-pending"><span class="badge-dot"></span>{{ _('Pending Review') }}</span>
   {% elif status in ['cutting', 'generating_previews', 'assembling', 'transcoding', 'uploading'] %}
-    <span class="badge badge-processing"><span class="spinner spinner-sm"></span>{{ status | replace('_', ' ') | title }}</span>
+    <span class="badge badge-processing"><span class="spinner spinner-sm"></span>{{ processing_labels.get(status, status | replace('_', ' ') | title) }}</span>
   {% elif status == 'preview' %}
-    <span class="badge badge-preview"><span class="badge-dot"></span>Preview Ready</span>
+    <span class="badge badge-preview"><span class="badge-dot"></span>{{ _('Preview Ready') }}</span>
   {% elif status == 'needs_work' %}
-    <span class="badge badge-pending"><span class="badge-dot"></span>Needs Work</span>
+    <span class="badge badge-pending"><span class="badge-dot"></span>{{ _('Needs Work') }}</span>
   {% elif status == 'done' %}
-    <span class="badge badge-done"><span class="badge-dot"></span>Finished</span>
+    <span class="badge badge-done"><span class="badge-dot"></span>{{ _('Finished') }}</span>
   {% elif status in ['rejected', 'broken'] %}
-    <span class="badge badge-danger"><span class="badge-dot"></span>{{ status | title }}</span>
+    <span class="badge badge-danger"><span class="badge-dot"></span>{{ danger_labels.get(status, status | title) }}</span>
   {% else %}
     <span class="badge badge-waiting"><span class="badge-dot"></span>{{ status }}</span>
   {% endif %}
 {% endmacro %}
 
-{% block title %}{{ event.name }} — Talks Detail — Admin Console{% endblock %}
+{% block title %}{{ _('%(name)s — Talks Detail — Admin Console', name=event.name) }}{% endblock %}
 
 {% block breadcrumb %}
-  <a href="/admin">Admin Console</a>
+  <a href="/admin">{{ _('Admin Console') }}</a>
   <span class="sep">/</span>
-  <a href="/admin/events">Events</a>
+  <a href="/admin/events">{{ _('Events') }}</a>
   <span class="sep">/</span>
   <span class="current">{{ event.name }}</span>
 {% endblock %}
@@ -40,14 +51,14 @@
     <div class="event-detail-info">
       <h1>{{ event.name }}</h1>
       <div class="event-detail-meta">
-        <span>Event ID: <strong>#{{ event.id }}</strong></span>
+        <span>{% trans id=event.id %}Event ID: <strong>#{{ id }}</strong>{% endtrans %}</span>
         <span>&bull;</span>
         <span>
-          Organizer:
+          {{ _('Organizer:') }}
           {% if event.created_by_user %}
             <strong>{{ event.created_by_user.email }}</strong>
           {% elif event.created_by_user_id %}
-            <strong>User #{{ event.created_by_user_id }}</strong>
+            <strong>{{ _('User #%(id)s', id=event.created_by_user_id) }}</strong>
           {% else %}
             <span class="text-muted">—</span>
           {% endif %}
@@ -56,34 +67,34 @@
     </div>
     <div class="event-progress-wrap">
       <progress class="event-progress-bar" value="{{ progress_pct }}" max="100"></progress>
-      <span class="event-progress-pct">{{ progress_pct }}% Done</span>
+      <span class="event-progress-pct">{{ _('%(pct)s%% Done', pct=progress_pct) }}</span>
     </div>
   </div>
 
   <!-- Event Summary Stats Row -->
   <div class="stats-grid stats-grid-6">
     <div class="stat-card">
-      <span class="stat-label">Total Talks</span>
+      <span class="stat-label">{{ _('Total Talks') }}</span>
       <span class="stat-value">{{ event_stats.total }}</span>
     </div>
     <div class="stat-card">
-      <span class="stat-label">Done</span>
+      <span class="stat-label">{{ _('Done') }}</span>
       <span class="stat-value green">{{ event_stats.done }}</span>
     </div>
     <div class="stat-card">
-      <span class="stat-label">Processing</span>
+      <span class="stat-label">{{ _('Processing') }}</span>
       <span class="stat-value blue">{{ event_stats.processing }}</span>
     </div>
     <div class="stat-card">
-      <span class="stat-label">Pending</span>
+      <span class="stat-label">{{ _('Pending') }}</span>
       <span class="stat-value">{{ event_stats.pending }}</span>
     </div>
     <div class="stat-card">
-      <span class="stat-label">Preview Ready</span>
+      <span class="stat-label">{{ _('Preview Ready') }}</span>
       <span class="stat-value blue">{{ event_stats.preview }}</span>
     </div>
     <div class="stat-card">
-      <span class="stat-label">Issues</span>
+      <span class="stat-label">{{ _('Issues') }}</span>
       <span class="stat-value {% if event_stats.broken > 0 %}red{% else %}green{% endif %}">{{ event_stats.broken }}</span>
     </div>
   </div>
@@ -92,12 +103,12 @@
   <div class="table-wrap">
     <div class="table-header">
       <div>
-        <span class="table-title">Talks in {{ event.name }}</span>
-        <span class="table-count table-count-spaced">{{ talks | length }} talk{% if talks | length != 1 %}s{% endif %}</span>
+        <span class="table-title">{{ _('Talks in %(name)s', name=event.name) }}</span>
+        <span class="table-count table-count-spaced">{{ ngettext('%(num)d talk', '%(num)d talks', talks | length) }}</span>
       </div>
       <div class="table-header-actions">
         <a href="/admin/events" class="btn btn-ghost btn-sm">
-          &larr; Back to Events
+          &larr; {{ _('Back to Events') }}
         </a>
       </div>
     </div>
@@ -106,13 +117,13 @@
     <table>
       <thead>
         <tr>
-          <th class="col-id">ID</th>
-          <th>Talk Title</th>
-          <th>Room</th>
-          <th>Scheduled Start</th>
-          <th>Duration</th>
-          <th>Status</th>
-          <th class="col-actions-right">Actions</th>
+          <th class="col-id">{{ _('ID') }}</th>
+          <th>{{ _('Talk Title') }}</th>
+          <th>{{ _('Room') }}</th>
+          <th>{{ _('Scheduled Start') }}</th>
+          <th>{{ _('Duration') }}</th>
+          <th>{{ _('Status') }}</th>
+          <th class="col-actions-right">{{ _('Actions') }}</th>
         </tr>
       </thead>
       <tbody>
@@ -138,8 +149,8 @@
             {{ status_badge(talk.status) }}
           </td>
           <td class="col-actions-right">
-            <a href="/studio/talks/{{ talk.id }}?from=admin" class="btn btn-ghost btn-sm" title="Open Studio Editor">
-              Open in Studio
+            <a href="/studio/talks/{{ talk.id }}?from=admin" class="btn btn-ghost btn-sm" title="{{ _('Open Studio Editor') }}">
+              {{ _('Open in Studio') }}
             </a>
           </td>
         </tr>
@@ -148,8 +159,8 @@
     </table>
     {% else %}
     <div class="events-empty-state">
-      <p class="events-empty-title">No talks found</p>
-      <p class="events-empty-desc">This event does not have any talks scheduled or imported yet.</p>
+      <p class="events-empty-title">{{ _('No talks found') }}</p>
+      <p class="events-empty-desc">{{ _('This event does not have any talks scheduled or imported yet.') }}</p>
     </div>
     {% endif %}
   </div>

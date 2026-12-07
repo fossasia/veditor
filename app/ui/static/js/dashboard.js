@@ -2,6 +2,18 @@
  * VEditor Dashboard — Live Status Polling + Instant Filter Logic
  */
 
+const _interpolateFallback = (text, vars) => (
+  vars
+    ? text.replace(/%\(([^)]+)\)[sd]/g, (m, k) => (Object.prototype.hasOwnProperty.call(vars, k) ? String(vars[k]) : m))
+    : text
+);
+const t = (key, vars) => (typeof window.t === 'function' ? window.t(key, vars) : _interpolateFallback(key, vars));
+const nt = (singular, plural, count, vars) => (
+  typeof window.nt === 'function'
+    ? window.nt(singular, plural, count, vars)
+    : _interpolateFallback(count === 1 ? singular : plural, Object.assign({ num: count }, vars || {}))
+);
+
 const ACTIVE_STATUSES = new Set([
   'detecting',
   'cutting',
@@ -14,29 +26,51 @@ const ACTIVE_STATUSES = new Set([
   'publishing',
 ]);
 
-const STATUS_BADGE_MAP = {
-  waiting_for_files: '<span class="badge badge-waiting"><span class="badge-dot"></span>Waiting for files</span>',
-  detecting: '<span class="badge badge-processing"><span class="spinner spinner-sm"></span>Detecting</span>',
-  approval_pending: '<span class="badge badge-pending"><span class="badge-dot"></span>Pending Review</span>',
-  pending_approval: '<span class="badge badge-pending"><span class="badge-dot"></span>Pending Review</span>',
-  pending_intro_outro: '<span class="badge badge-pending"><span class="badge-dot"></span>Pending Bumpers</span>',
-  pending_bounds: '<span class="badge badge-pending"><span class="badge-dot"></span>Pending Bounds</span>',
-  needs_work: '<span class="badge badge-pending"><span class="badge-dot"></span>Needs Work</span>',
-  cutting: '<span class="badge badge-processing"><span class="spinner spinner-sm"></span>Cutting</span>',
-  generating_previews:
-    '<span class="badge badge-processing"><span class="spinner spinner-sm"></span>Generating Previews</span>',
-  normalizing: '<span class="badge badge-processing"><span class="spinner spinner-sm"></span>Normalizing</span>',
-  assembling: '<span class="badge badge-processing"><span class="spinner spinner-sm"></span>Assembling</span>',
-  rendering: '<span class="badge badge-processing"><span class="spinner spinner-sm"></span>Rendering</span>',
-  transcoding: '<span class="badge badge-processing"><span class="spinner spinner-sm"></span>Transcoding</span>',
-  uploading: '<span class="badge badge-processing"><span class="spinner spinner-sm"></span>Uploading</span>',
-  preview: '<span class="badge badge-preview"><span class="badge-dot"></span>Preview Ready</span>',
-  publishing: '<span class="badge badge-processing"><span class="spinner spinner-sm"></span>Publishing</span>',
-  done: '<span class="badge badge-done"><span class="badge-dot"></span>Finished</span>',
-  rejected: '<span class="badge badge-danger"><span class="badge-dot"></span>Rejected</span>',
-  failed: '<span class="badge badge-danger"><span class="badge-dot"></span>Failed</span>',
-  broken: '<span class="badge badge-danger"><span class="badge-dot"></span>Broken</span>',
-};
+function getStatusBadgeHtml(status) {
+  switch (status) {
+    case 'waiting_for_files':
+      return `<span class="badge badge-waiting"><span class="badge-dot"></span>${t('Waiting for files')}</span>`;
+    case 'detecting':
+      return `<span class="badge badge-processing"><span class="spinner spinner-sm"></span>${t('Detecting')}</span>`;
+    case 'approval_pending':
+    case 'pending_approval':
+      return `<span class="badge badge-pending"><span class="badge-dot"></span>${t('Pending Review')}</span>`;
+    case 'pending_intro_outro':
+      return `<span class="badge badge-pending"><span class="badge-dot"></span>${t('Pending Bumpers')}</span>`;
+    case 'pending_bounds':
+      return `<span class="badge badge-pending"><span class="badge-dot"></span>${t('Pending Bounds')}</span>`;
+    case 'needs_work':
+      return `<span class="badge badge-pending"><span class="badge-dot"></span>${t('Needs Work')}</span>`;
+    case 'cutting':
+      return `<span class="badge badge-processing"><span class="spinner spinner-sm"></span>${t('Cutting')}</span>`;
+    case 'generating_previews':
+      return `<span class="badge badge-processing"><span class="spinner spinner-sm"></span>${t('Generating Previews')}</span>`;
+    case 'normalizing':
+      return `<span class="badge badge-processing"><span class="spinner spinner-sm"></span>${t('Normalizing')}</span>`;
+    case 'assembling':
+      return `<span class="badge badge-processing"><span class="spinner spinner-sm"></span>${t('Assembling')}</span>`;
+    case 'rendering':
+      return `<span class="badge badge-processing"><span class="spinner spinner-sm"></span>${t('Rendering')}</span>`;
+    case 'transcoding':
+      return `<span class="badge badge-processing"><span class="spinner spinner-sm"></span>${t('Transcoding')}</span>`;
+    case 'uploading':
+      return `<span class="badge badge-processing"><span class="spinner spinner-sm"></span>${t('Uploading')}</span>`;
+    case 'preview':
+      return `<span class="badge badge-preview"><span class="badge-dot"></span>${t('Preview Ready')}</span>`;
+    case 'publishing':
+      return `<span class="badge badge-processing"><span class="spinner spinner-sm"></span>${t('Publishing')}</span>`;
+    case 'done':
+      return `<span class="badge badge-done"><span class="badge-dot"></span>${t('Finished')}</span>`;
+    case 'rejected':
+      return `<span class="badge badge-danger"><span class="badge-dot"></span>${t('Rejected')}</span>`;
+    case 'failed':
+      return `<span class="badge badge-danger"><span class="badge-dot"></span>${t('Failed')}</span>`;
+    case 'broken':
+      return `<span class="badge badge-danger"><span class="badge-dot"></span>${t('Broken')}</span>`;
+    default:
+      return null;
+  }
+}
 
 function getActiveTalkIds() {
   return [...document.querySelectorAll('tr[data-talk-id]')]
@@ -66,7 +100,7 @@ async function pollTalk(talkId) {
     talkStatus = data.status || talkStatus;
 
     if (talkStatus) {
-      const newBadge = STATUS_BADGE_MAP[talkStatus]
+      const newBadge = getStatusBadgeHtml(talkStatus)
         ?? `<span class="badge badge-waiting"><span class="badge-dot"></span>${talkStatus}</span>`;
       cell.innerHTML = newBadge;
     }
@@ -151,7 +185,7 @@ function applyFilters() {
 
   const countEl = document.querySelector('.table-count');
   if (countEl) {
-    countEl.textContent = `${visibleCount} result${visibleCount !== 1 ? 's' : ''}`;
+    countEl.textContent = nt('%(num)d result', '%(num)d results', visibleCount);
   }
 
   const noMatchesRow = document.getElementById('no-client-matches-row');
@@ -218,7 +252,7 @@ function _setDropzoneFileName(file) {
   const strong = document.createElement('strong');
   strong.textContent = file.name;
   dropLabel.appendChild(strong);
-  dropLabel.appendChild(document.createTextNode(` (${sizeMB} MB)`));
+  dropLabel.appendChild(document.createTextNode(t(' (%(size)s MB)', { size: sizeMB })));
 }
 
 let _loadRoomDaysSeq = 0;
@@ -254,7 +288,7 @@ async function _loadAttachRooms(eventId, selectedRoom = '') {
   if (!roomSel) return;
 
   if (!eventId) {
-    roomSel.replaceChildren(new Option('No rooms found', ''));
+    roomSel.replaceChildren(new Option(t('No rooms found'), ''));
     roomSel.disabled = true;
     _loadRoomDays('');
     return;
@@ -269,7 +303,7 @@ async function _loadAttachRooms(eventId, selectedRoom = '') {
 
     roomSel.replaceChildren();
     if (!Array.isArray(rooms) || rooms.length === 0) {
-      roomSel.replaceChildren(new Option('No rooms found', ''));
+      roomSel.replaceChildren(new Option(t('No rooms found'), ''));
       roomSel.disabled = true;
       _loadRoomDays('');
     } else {
@@ -288,7 +322,7 @@ async function _loadAttachRooms(eventId, selectedRoom = '') {
   } catch (_) {
     if (currentSeq !== _loadAttachRoomsSeq) return;
     if (roomSel.options.length === 0) {
-      roomSel.replaceChildren(new Option('No rooms found', ''));
+      roomSel.replaceChildren(new Option(t('No rooms found'), ''));
       roomSel.disabled = true;
       _loadRoomDays('');
     } else if (roomSel.value) {
@@ -310,7 +344,7 @@ async function _loadRoomDays(room, preserveDate = null, eventId = null) {
   if (!dateSel) return null;
   const initialOpt = document.createElement('option');
   initialOpt.value = '';
-  initialOpt.textContent = 'All Days / Select Day';
+  initialOpt.textContent = t('All Days / Select Day');
 
   const trimmedRoom = (room || '').trim();
   if (!trimmedRoom) {
@@ -386,7 +420,7 @@ async function _loadRoomDays(room, preserveDate = null, eventId = null) {
         dateSel.dataset.hasMultipleDays = 'true';
         const defaultOpt = document.createElement('option');
         defaultOpt.value = '';
-        defaultOpt.textContent = `Select Day (${days.length} days found)`;
+        defaultOpt.textContent = nt('Select Day (%(num)d day found)', 'Select Day (%(num)d days found)', days.length);
         dateSel.appendChild(defaultOpt);
         let preservedIndex = -1;
         days.forEach((d, idx) => {
@@ -418,7 +452,7 @@ async function _loadRoomDays(room, preserveDate = null, eventId = null) {
           dateSel.dataset.targetRemoved = 'true';
           const defaultOpt = document.createElement('option');
           defaultOpt.value = '';
-          defaultOpt.textContent = 'Select Day';
+          defaultOpt.textContent = t('Select Day');
           dateSel.appendChild(defaultOpt);
           const opt = document.createElement('option');
           opt.value = days[0].date;
@@ -484,13 +518,13 @@ function _updateAttachSubmitLabel() {
     const text = selectedDateOpt.textContent;
     const dayMatch = text.match(/^(Day \d+)/);
     const dayPrefix = dayMatch ? dayMatch[1] : selectedDate;
-    btn.textContent = `Attach to ${dayPrefix} Sessions (${room})`;
+    btn.textContent = t('Attach to %(day)s Sessions (%(room)s)', { day: dayPrefix, room });
   } else if (room && (_hasMultipleDays(dateSel) || (dateSel && dateSel.dataset && dateSel.dataset.targetRemoved === 'true'))) {
-    btn.textContent = 'Select Day to Attach Recording';
+    btn.textContent = t('Select Day to Attach Recording');
   } else if (room) {
-    btn.textContent = `Attach to All Sessions in ${room}`;
+    btn.textContent = t('Attach to All Sessions in %(room)s', { room });
   } else {
-    btn.textContent = 'Attach Recording';
+    btn.textContent = t('Attach Recording');
   }
 }
 
@@ -540,7 +574,7 @@ window.submitAttachRoomRecording = async function() {
 
   const capturedRoom = roomInput.trim();
   if (!capturedRoom) {
-    await Modal.alert({ title: 'Validation Error', message: 'Please enter or select a room name.' });
+    await Modal.alert({ title: t('Validation Error'), message: t('Please enter or select a room name.') });
     return;
   }
   const capturedEventId = _getResolvedEventId();
@@ -550,15 +584,15 @@ window.submitAttachRoomRecording = async function() {
     const loadedRoom = dateSelect.dataset ? dateSelect.dataset.loadedRoom : '';
     if (status === 'loading' || (loadedRoom && loadedRoom !== capturedRoom)) {
       await Modal.alert({
-        title: 'Validation Error',
-        message: 'Loading schedule for this room. Please wait a moment.',
+        title: t('Validation Error'),
+        message: t('Loading schedule for this room. Please wait a moment.'),
       });
       return;
     }
     if (status === 'error') {
       await Modal.alert({
-        title: 'Validation Error',
-        message: 'Failed to load schedule for this room. Please re-select the room.',
+        title: t('Validation Error'),
+        message: t('Failed to load schedule for this room. Please re-select the room.'),
       });
       return;
     }
@@ -569,16 +603,16 @@ window.submitAttachRoomRecording = async function() {
     // If a previously selected target date was removed from schedule and user hasn't selected a day yet
     if (dateSelect.dataset && dateSelect.dataset.targetRemoved === 'true' && !currentSelectedDate) {
       await Modal.alert({
-        title: 'Validation Error',
-        message: 'The previously selected target date was removed from the schedule. Please select and confirm a new target date.',
+        title: t('Validation Error'),
+        message: t('The previously selected target date was removed from the schedule. Please select and confirm a new target date.'),
       });
       return;
     }
 
     if (status === 'loaded' && _hasMultipleDays(dateSelect) && !currentSelectedDate) {
       await Modal.alert({
-        title: 'Validation Error',
-        message: 'Please select a target day for this multi-day room recording.',
+        title: t('Validation Error'),
+        message: t('Please select a target day for this multi-day room recording.'),
       });
       return;
     }
@@ -591,16 +625,16 @@ window.submitAttachRoomRecording = async function() {
     const latestRoom = (roomSelect && roomSelect.value ? roomSelect.value : '').trim();
     if (latestEventId !== capturedEventId || latestRoom !== capturedRoom) {
       await Modal.alert({
-        title: 'Validation Error',
-        message: 'The selected event or room was changed during validation. Please review your selection and submit again.',
+        title: t('Validation Error'),
+        message: t('The selected event or room was changed during validation. Please review your selection and submit again.'),
       });
       return;
     }
 
     if (reconciliation === null || dateSelect.dataset.roomDaysStatus === 'error') {
       await Modal.alert({
-        title: 'Validation Error',
-        message: 'Failed to load schedule for this room. Please re-select the room.',
+        title: t('Validation Error'),
+        message: t('Failed to load schedule for this room. Please re-select the room.'),
       });
       return;
     }
@@ -608,8 +642,8 @@ window.submitAttachRoomRecording = async function() {
     // If the previously selected target date was removed from schedule, abort and require user confirmation
     if (reconciliation.targetRemoved) {
       await Modal.alert({
-        title: 'Validation Error',
-        message: 'The previously selected target date was removed from the schedule. Please select and confirm a new target date.',
+        title: t('Validation Error'),
+        message: t('The previously selected target date was removed from the schedule. Please select and confirm a new target date.'),
       });
       return;
     }
@@ -617,8 +651,8 @@ window.submitAttachRoomRecording = async function() {
     // Verify target date selection was not changed while schedule refresh was pending
     if (reconciliation.selectionChanged) {
       await Modal.alert({
-        title: 'Validation Error',
-        message: 'The target date was changed during validation. Please review your selection and submit again.',
+        title: t('Validation Error'),
+        message: t('The target date was changed during validation. Please review your selection and submit again.'),
       });
       return;
     }
@@ -628,8 +662,8 @@ window.submitAttachRoomRecording = async function() {
 
   if (_hasMultipleDays(dateSelect) && !targetDate) {
     await Modal.alert({
-      title: 'Validation Error',
-      message: 'Please select a target day for this multi-day room recording.',
+      title: t('Validation Error'),
+      message: t('Please select a target day for this multi-day room recording.'),
     });
     return;
   }
@@ -640,15 +674,15 @@ window.submitAttachRoomRecording = async function() {
   const hasUrl = urlInput.trim().length > 0;
 
   if (isFileMode && !hasFile) {
-    await Modal.alert({ title: 'Validation Error', message: 'Please choose or drop a video file to upload.' });
+    await Modal.alert({ title: t('Validation Error'), message: t('Please choose or drop a video file to upload.') });
     return;
   }
   if (!isFileMode && !hasUrl) {
-    await Modal.alert({ title: 'Validation Error', message: 'Please provide a valid video recording URL.' });
+    await Modal.alert({ title: t('Validation Error'), message: t('Please provide a valid video recording URL.') });
     return;
   }
 
-  setBtnBusy(btn, true, 'Attaching Recording...');
+  setBtnBusy(btn, true, t('Attaching Recording...'));
 
   try {
     const fd = new FormData();
@@ -673,17 +707,26 @@ window.submitAttachRoomRecording = async function() {
 
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
-      throw new Error(err.detail || `Server returned ${res.status}`);
+      throw new Error(err.detail || t('Server returned %(status)s', { status: res.status }));
     }
 
     const data = await res.json();
     await Modal.alert({
-      title: 'Attachment Successful',
-      message: `Successfully attached video to ${data.attached_count} session(s) in "${data.room}"!`,
+      title: t('Attachment Successful'),
+      message: nt(
+        'Successfully attached video to %(num)d session in "%(room)s"!',
+        'Successfully attached video to %(num)d sessions in "%(room)s"!',
+        data.attached_count,
+        { room: data.room },
+      ),
     });
     location.reload();
   } catch (err) {
-    await Modal.alert({ title: 'Attachment Failed', message: `Attachment failed: ${err.message}`, variant: 'danger' });
+    await Modal.alert({
+      title: t('Attachment Failed'),
+      message: t('Attachment failed: %(error)s', { error: err.message }),
+      variant: 'danger',
+    });
   } finally {
     setBtnBusy(btn, false);
   }
@@ -700,10 +743,10 @@ window.openQuickTalkModal = function() {
     const title = m.querySelector('.v-modal-title, .dashboard-modal-title');
     const btn = document.getElementById('btn-submit-quick-talk');
     const eventSel = document.getElementById('quick-event-name');
-    if (title) title.textContent = 'Register New Talk';
+    if (title) title.textContent = t('Register New Talk');
     if (btn) {
-      btn.textContent = 'Create Talk';
-      btn.dataset.origText = 'Create Talk';
+      btn.textContent = t('Create Talk');
+      btn.dataset.origText = t('Create Talk');
     }
     if (eventSel) eventSel.parentElement.style.display = '';
     ['title', 'room', 'start', 'end', 'speaker-email'].forEach(k => {
@@ -730,15 +773,15 @@ window.openEditTalkModal = function(row) {
   const title = m.querySelector('.v-modal-title, .dashboard-modal-title');
   const btn = document.getElementById('btn-submit-quick-talk');
   const eventSel = document.getElementById('quick-event-name');
-  if (title) title.textContent = 'Edit Talk';
+  if (title) title.textContent = t('Edit Talk');
   if (btn) {
-    btn.textContent = 'Save Changes';
-    btn.dataset.origText = 'Save Changes';
+    btn.textContent = t('Save Changes');
+    btn.dataset.origText = t('Save Changes');
   }
   if (eventSel) eventSel.parentElement.style.display = 'none';
 
-  const t = document.getElementById('quick-talk-title');
-  if (t) t.value = row.dataset.title || '';
+  const titleInput = document.getElementById('quick-talk-title');
+  if (titleInput) titleInput.value = row.dataset.title || '';
   const r = document.getElementById('quick-talk-room');
   loadQuickRooms(m.dataset.eventId, row.dataset.room || '');
   const sem = document.getElementById('quick-talk-speaker-email');
@@ -772,21 +815,21 @@ async function loadQuickRooms(eventId, selectedRoom = '') {
   if (modal) modal.dataset.roomsRequestId = requestId;
   if (!select || !eventId) {
     if (select) {
-      select.replaceChildren(new Option('No room', ''));
+      select.replaceChildren(new Option(t('No room'), ''));
       select.disabled = true;
     }
     if (addButton) addButton.disabled = true;
     return;
   }
   if (addButton) addButton.disabled = false;
-  select.replaceChildren(new Option('Loading rooms...', ''));
+  select.replaceChildren(new Option(t('Loading rooms...'), ''));
   select.disabled = true;
   try {
     const response = await (window.authFetch || fetch)(`/events/${eventId}/rooms`);
     if (!response.ok) throw new Error('Unable to load rooms');
     const rooms = await response.json();
     if (modal?.dataset.roomsRequestId !== requestId) return;
-    select.replaceChildren(new Option('No room', ''));
+    select.replaceChildren(new Option(t('No room'), ''));
     rooms.forEach(room => select.add(new Option(room.name, room.name)));
     if (selectedRoom && ![...select.options].some(option => option.value === selectedRoom)) {
       select.add(new Option(selectedRoom, selectedRoom));
@@ -795,7 +838,7 @@ async function loadQuickRooms(eventId, selectedRoom = '') {
     select.disabled = false;
   } catch (error) {
     if (modal?.dataset.roomsRequestId !== requestId) return;
-    select.replaceChildren(new Option('No room', ''));
+    select.replaceChildren(new Option(t('No room'), ''));
     if (selectedRoom) select.add(new Option(selectedRoom, selectedRoom));
     select.value = selectedRoom || '';
     select.disabled = false;
@@ -809,7 +852,7 @@ async function createQuickRoom(event) {
   const modal = document.getElementById('modal-quick-talk');
   const eventId = modal?.dataset.eventId || getSelectedEventId();
   if (!eventId) {
-    return Modal.alert({ title: 'Add Room', message: 'Select an event before adding a room.', variant: 'danger' });
+    return Modal.alert({ title: t('Add Room'), message: t('Select an event before adding a room.'), variant: 'danger' });
   }
   const nameInput = document.getElementById('quick-create-room-name');
   const descriptionInput = document.getElementById('quick-create-room-description');
@@ -825,14 +868,14 @@ async function createQuickRoom(event) {
         body = await response.json();
       } catch (_) { /* empty response */ }
       const detail = Array.isArray(body.detail) ? body.detail.map(item => item.msg || item).join(', ') : body.detail;
-      return Modal.alert({ title: 'Add Room', message: detail || 'Unable to add room.', variant: 'danger' });
+      return Modal.alert({ title: t('Add Room'), message: detail || t('Unable to add room.'), variant: 'danger' });
     }
     const room = await response.json();
     await loadQuickRooms(eventId, room.name);
     document.getElementById('quick-create-room-form').reset();
     Modal.close(document.getElementById('modal-quick-create-room'));
   } catch (_) {
-    Modal.alert({ title: 'Add Room', message: 'Unable to add room.', variant: 'danger' });
+    Modal.alert({ title: t('Add Room'), message: t('Unable to add room.'), variant: 'danger' });
   }
 }
 
@@ -847,7 +890,7 @@ function setBtnBusy(btn, isBusy, busyText) {
     btn.appendChild(sp);
     btn.appendChild(document.createTextNode(' ' + busyText));
   } else {
-    btn.textContent = btn.dataset.origText || 'Submit';
+    btn.textContent = btn.dataset.origText || t('Submit');
   }
 }
 
@@ -856,7 +899,7 @@ window.submitScheduleImport = async function() {
   const jsonText = (document.getElementById('import-json-textarea') || {}).value || '';
   const btn = document.getElementById('btn-submit-import');
 
-  setBtnBusy(btn, true, 'Importing...');
+  setBtnBusy(btn, true, t('Importing...'));
 
   try {
     let res;
@@ -869,7 +912,7 @@ window.submitScheduleImport = async function() {
       try {
         parsed = JSON.parse(jsonText);
       } catch {
-        throw new Error('Invalid JSON format');
+        throw new Error(t('Invalid JSON format'));
       }
       res = await (window.authFetch || fetch)('/talks/schedule/import', {
         method: 'POST',
@@ -877,18 +920,23 @@ window.submitScheduleImport = async function() {
         body: JSON.stringify(parsed),
       });
     } else {
-      throw new Error('Please select a JSON file or paste JSON content');
+      throw new Error(t('Please select a JSON file or paste JSON content'));
     }
 
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
-      throw new Error(err.detail || `Server returned ${res.status}`);
+      throw new Error(err.detail || t('Server returned %(status)s', { status: res.status }));
     }
 
     const data = await res.json();
     await Modal.alert({
-      title: 'Import Successful',
-      message: `Successfully imported ${data.imported_count} session(s) into "${data.event_name}"!`,
+      title: t('Import Successful'),
+      message: nt(
+        'Successfully imported %(num)d session into "%(event)s"!',
+        'Successfully imported %(num)d sessions into "%(event)s"!',
+        data.imported_count,
+        { event: data.event_name },
+      ),
     });
     if (data && data.event_id) {
       window.location.href = `/studio?event_id=${data.event_id}`;
@@ -896,7 +944,11 @@ window.submitScheduleImport = async function() {
       location.reload();
     }
   } catch (err) {
-    await Modal.alert({ title: 'Import Failed', message: `Import failed: ${err.message}`, variant: 'danger' });
+    await Modal.alert({
+      title: t('Import Failed'),
+      message: t('Import failed: %(error)s', { error: err.message }),
+      variant: 'danger',
+    });
   } finally {
     setBtnBusy(btn, false);
   }
@@ -930,7 +982,7 @@ window.submitQuickTalk = async function() {
     if (titleInput) {
       titleInput.focus();
     }
-    await Modal.alert({ title: 'Validation Error', message: 'Please enter a talk title.' });
+    await Modal.alert({ title: t('Validation Error'), message: t('Please enter a talk title.') });
     return;
   }
 
@@ -938,17 +990,17 @@ window.submitQuickTalk = async function() {
     const origStart = m ? m.dataset.origStart : '';
     const origEnd = m ? m.dataset.origEnd : '';
     if ((origStart && !startVal) || (origEnd && !endVal)) {
-      await Modal.alert({ title: 'Validation Error', message: 'Cannot clear scheduled talk times.' });
+      await Modal.alert({ title: t('Validation Error'), message: t('Cannot clear scheduled talk times.') });
       return;
     }
   }
 
   if (startVal && endVal && new Date(endVal) <= new Date(startVal)) {
-    await Modal.alert({ title: 'Validation Error', message: 'End time must be after start time.' });
+    await Modal.alert({ title: t('Validation Error'), message: t('End time must be after start time.') });
     return;
   }
 
-  setBtnBusy(btn, true, editId ? 'Saving...' : 'Creating...');
+  setBtnBusy(btn, true, editId ? t('Saving...') : t('Creating...'));
 
   try {
     const payload = editId ? { title, room } : { event_name: eventName, title, room };
@@ -977,7 +1029,7 @@ window.submitQuickTalk = async function() {
 
     if (!res.ok) {
       const errData = await res.json().catch(() => ({}));
-      let msg = errData.detail || `Server returned ${res.status}`;
+      let msg = errData.detail || t('Server returned %(status)s', { status: res.status });
       if (Array.isArray(msg)) {
         msg = msg.map((e) => (e && e.msg ? e.msg : JSON.stringify(e))).join(', ');
       } else if (typeof msg === 'object' && msg !== null) {
@@ -1002,8 +1054,10 @@ window.submitQuickTalk = async function() {
     }
   } catch (err) {
     await Modal.alert({
-      title: 'Operation Failed',
-      message: `Failed to ${editId ? 'edit' : 'create'} talk: ${err.message}`,
+      title: t('Operation Failed'),
+      message: editId
+        ? t('Failed to edit talk: %(error)s', { error: err.message })
+        : t('Failed to create talk: %(error)s', { error: err.message }),
       variant: 'danger',
     });
     setBtnBusy(btn, false);
@@ -1014,16 +1068,18 @@ window.submitQuickTalk = async function() {
 window.deleteSingleTalkFromButton = function(btn) {
   if (!btn) return;
   const id = btn.getAttribute('data-talk-id');
-  const title = btn.getAttribute('data-talk-title') || `Talk #${id}`;
+  const title = btn.getAttribute('data-talk-title') || t('Talk #%(id)s', { id });
   window.deleteSingleTalk(id, title);
 };
 
 window.deleteSingleTalk = async function(id, title) {
   const confirmed = await Modal.confirm({
-    title: 'Delete Talk',
-    message:
-      `Are you sure you want to delete talk #${id}: "${title}"?\nThis will permanently delete all associated recording and media files.`,
-    confirmText: 'Delete',
+    title: t('Delete Talk'),
+    message: t(
+      'Are you sure you want to delete talk #%(id)s: "%(title)s"?\nThis will permanently delete all associated recording and media files.',
+      { id, title },
+    ),
+    confirmText: t('Delete'),
     variant: 'danger',
   });
   if (!confirmed) {
@@ -1034,11 +1090,15 @@ window.deleteSingleTalk = async function(id, title) {
     const res = await (window.authFetch || fetch)(`/talks/${id}`, { method: 'DELETE' });
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
-      throw new Error(err.detail || `Server returned ${res.status}`);
+      throw new Error(err.detail || t('Server returned %(status)s', { status: res.status }));
     }
     location.reload();
   } catch (err) {
-    await Modal.alert({ title: 'Delete Failed', message: `Delete failed: ${err.message}`, variant: 'danger' });
+    await Modal.alert({
+      title: t('Delete Failed'),
+      message: t('Delete failed: %(error)s', { error: err.message }),
+      variant: 'danger',
+    });
   }
 };
 
@@ -1062,7 +1122,7 @@ window.updateBulkSelectionUI = function() {
   const selectAll = document.getElementById('select-all-talks');
 
   if (bar) bar.style.display = count > 0 ? 'flex' : 'none';
-  if (countText) countText.textContent = `${count} talk${count !== 1 ? 's' : ''} selected`;
+  if (countText) countText.textContent = nt('%(num)d talk selected', '%(num)d talks selected', count);
   if (deleteCount) deleteCount.textContent = count;
 
   const totalVisible = [...document.querySelectorAll('.talk-checkbox')].filter(cb => {
@@ -1093,10 +1153,13 @@ window.submitBulkDelete = async function() {
   if (selected.length === 0) return;
 
   const confirmed = await Modal.confirm({
-    title: 'Delete Talks',
-    message:
-      `Are you sure you want to delete ${selected.length} selected talk(s)?\nThis will permanently delete all associated video and audio artifacts.`,
-    confirmText: 'Delete All',
+    title: t('Delete Talks'),
+    message: nt(
+      'Are you sure you want to delete %(num)d selected talk?\nThis will permanently delete all associated video and audio artifacts.',
+      'Are you sure you want to delete %(num)d selected talks?\nThis will permanently delete all associated video and audio artifacts.',
+      selected.length,
+    ),
+    confirmText: t('Delete All'),
     variant: 'danger',
   });
   if (!confirmed) {
@@ -1104,7 +1167,7 @@ window.submitBulkDelete = async function() {
   }
 
   const btn = document.getElementById('btn-bulk-delete');
-  setBtnBusy(btn, true, 'Deleting...');
+  setBtnBusy(btn, true, t('Deleting...'));
 
   try {
     const res = await (window.authFetch || fetch)(`/talks/bulk-delete`, {
@@ -1115,16 +1178,23 @@ window.submitBulkDelete = async function() {
 
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
-      throw new Error(err.detail || `Server returned ${res.status}`);
+      throw new Error(err.detail || t('Server returned %(status)s', { status: res.status }));
     }
 
     const data = await res.json();
-    await Modal.alert({ title: 'Delete Successful', message: `Successfully deleted ${data.deleted_count} talk(s).` });
+    await Modal.alert({
+      title: t('Delete Successful'),
+      message: nt(
+        'Successfully deleted %(num)d talk.',
+        'Successfully deleted %(num)d talks.',
+        data.deleted_count,
+      ),
+    });
     window.location.reload();
   } catch (err) {
     await Modal.alert({
-      title: 'Bulk Delete Failed',
-      message: `Bulk delete failed: ${err.message}`,
+      title: t('Bulk Delete Failed'),
+      message: t('Bulk delete failed: %(error)s', { error: err.message }),
       variant: 'danger',
     });
     setBtnBusy(btn, false);
@@ -1190,7 +1260,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       const roomSel = document.getElementById('attach-room-select');
       if (roomSel) {
-        roomSel.replaceChildren(new Option('Loading rooms...', ''));
+        roomSel.replaceChildren(new Option(t('Loading rooms...'), ''));
         roomSel.disabled = true;
       }
       _loadAttachRooms(eventId);
@@ -1436,7 +1506,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const trimmedCount = getCodePoints(trimmedNote).length;
       if (trimmedCount > 0 && trimmedCount < 20) {
         if (errorEl) {
-          errorEl.textContent = 'Note must be at least 20 characters.';
+          errorEl.textContent = t('Note must be at least 20 characters.');
           errorEl.classList.remove('hidden');
         }
         return;
@@ -1444,13 +1514,13 @@ document.addEventListener('DOMContentLoaded', () => {
       const rawCount = getCodePoints(noteInput ? noteInput.value : '').length;
       if (rawCount > 500) {
         if (errorEl) {
-          errorEl.textContent = 'Note must be at most 500 characters.';
+          errorEl.textContent = t('Note must be at most 500 characters.');
           errorEl.classList.remove('hidden');
         }
         return;
       }
       btnSubmit.disabled = true;
-      btnSubmit.textContent = 'Submitting\u2026';
+      btnSubmit.textContent = t('Submitting…');
       try {
         const resp = await fetch('/users/request-organizer', {
           method: 'POST',
@@ -1476,15 +1546,15 @@ document.addEventListener('DOMContentLoaded', () => {
               </div>
               <div class="role-request-body">
                 <div class="role-request-title-row">
-                  <h3 class="role-request-title">Organizer Request Pending Review</h3>
-                  <span class="role-request-badge">Pending</span>
+                  <h3 class="role-request-title">${t('Organizer Request Pending Review')}</h3>
+                  <span class="role-request-badge">${t('Pending')}</span>
                 </div>
-                <p class="role-request-description">Your request for organizer access has been submitted and is pending administrator review.</p>
+                <p class="role-request-description">${t('Your request for organizer access has been submitted and is pending administrator review.')}</p>
               </div>
             `;
           }
         } else {
-          let msg = 'Failed to submit request. Please try again.';
+          let msg = t('Failed to submit request. Please try again.');
           if (typeof data.detail === 'string' && data.detail.trim()) {
             msg = data.detail;
           } else if (Array.isArray(data.detail) && data.detail[0]?.msg) {
@@ -1495,15 +1565,15 @@ document.addEventListener('DOMContentLoaded', () => {
             errorEl.classList.remove('hidden');
           }
           btnSubmit.disabled = false;
-          btnSubmit.textContent = 'Submit Request';
+          btnSubmit.textContent = t('Submit Request');
         }
       } catch (_err) {
         if (errorEl) {
-          errorEl.textContent = 'Network error. Please try again.';
+          errorEl.textContent = t('Network error. Please try again.');
           errorEl.classList.remove('hidden');
         }
         btnSubmit.disabled = false;
-        btnSubmit.textContent = 'Submit Request';
+        btnSubmit.textContent = t('Submit Request');
       }
     });
   }

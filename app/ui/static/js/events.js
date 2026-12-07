@@ -12,18 +12,18 @@ document.addEventListener('DOMContentLoaded', () => {
   function resetRoomForm() {
     roomForm?.reset();
     if (roomForm) delete roomForm.dataset.editingRoomId;
-    if (roomSubmit) roomSubmit.textContent = 'Add Room';
+    if (roomSubmit) roomSubmit.textContent = window.t('Add Room');
     if (roomCancel) roomCancel.hidden = true;
   }
 
   async function loadRooms() {
-    roomsList.textContent = 'Loading rooms...';
+    roomsList.textContent = window.t('Loading rooms...');
     const response = await (window.authFetch || fetch)(`/events/${roomsEventId}/rooms`);
-    if (!response.ok) throw new Error(`Failed to load rooms (${response.status})`);
+    if (!response.ok) throw new Error(window.t('Failed to load rooms (%(status)s)', { status: response.status }));
     const rooms = await response.json();
     roomsList.replaceChildren();
     if (!rooms.length) {
-      roomsList.textContent = 'No rooms configured.';
+      roomsList.textContent = window.t('No rooms configured.');
       return;
     }
     rooms.forEach(room => {
@@ -32,31 +32,32 @@ document.addEventListener('DOMContentLoaded', () => {
       const details = document.createElement('div');
       details.innerHTML = `<strong></strong><span></span>`;
       details.querySelector('strong').textContent = room.name;
-      const created = room.created_at ? new Date(room.created_at).toLocaleDateString() : 'Unknown date';
-      details.querySelector('span').textContent = `${
-        room.description || 'No description'
-      } · ${room.talks_count} talk(s) · Created ${created}`;
+      const created = room.created_at ? new Date(room.created_at).toLocaleDateString() : window.t('Unknown date');
+      const desc = room.description || window.t('No description');
+      const talksLabel = window.nt('%(num)d talk', '%(num)d talks', room.talks_count);
+      const createdLabel = window.t('Created %(date)s', { date: created });
+      details.querySelector('span').textContent = `${desc} · ${talksLabel} · ${createdLabel}`;
       const edit = document.createElement('button');
       edit.type = 'button';
       edit.className = 'btn btn-ghost btn-sm';
-      edit.textContent = 'Edit';
+      edit.textContent = window.t('Edit');
       edit.addEventListener('click', () => {
         document.getElementById('room-name-input').value = room.name;
         document.getElementById('room-description-input').value = room.description || '';
         roomForm.dataset.editingRoomId = room.id;
-        roomSubmit.textContent = 'Save Room';
+        roomSubmit.textContent = window.t('Save Room');
         roomCancel.hidden = false;
       });
       const remove = document.createElement('button');
       remove.type = 'button';
       remove.className = 'btn btn-danger btn-sm';
-      remove.textContent = 'Delete';
+      remove.textContent = window.t('Delete');
       remove.addEventListener('click', async () => {
         if (
           !await Modal.confirm({
-            title: 'Delete room',
-            message: `Delete “${room.name}”? Talks will keep their records but lose this room assignment.`,
-            confirmText: 'Delete',
+            title: window.t('Delete room'),
+            message: window.t('Delete “%(name)s”? Talks will keep their records but lose this room assignment.', { name: room.name }),
+            confirmText: window.t('Delete'),
             variant: 'danger',
           })
         ) return;
@@ -64,10 +65,10 @@ document.addEventListener('DOMContentLoaded', () => {
           const result = await (window.authFetch || fetch)(`/events/${roomsEventId}/rooms/${room.id}`, {
             method: 'DELETE',
           });
-          if (!result.ok) throw new Error('Unable to delete room.');
+          if (!result.ok) throw new Error(window.t('Unable to delete room.'));
           await loadRooms();
         } catch (error) {
-          Modal.alert({ title: 'Delete room', message: error.message, variant: 'danger' });
+          Modal.alert({ title: window.t('Delete room'), message: error.message, variant: 'danger' });
         }
       });
       const actions = document.createElement('div');
@@ -113,15 +114,15 @@ document.addEventListener('DOMContentLoaded', () => {
           body = await response.json();
         } catch (_) { /* empty response */ }
         const detail = Array.isArray(body.detail) ? body.detail.map(item => item.msg || item).join(', ') : body.detail;
-        return Modal.alert({ title: 'Add room', message: detail || 'Unable to add room.', variant: 'danger' });
+        return Modal.alert({ title: window.t('Add room'), message: detail || window.t('Unable to add room.'), variant: 'danger' });
       }
       roomForm.reset();
       delete roomForm.dataset.editingRoomId;
-      roomSubmit.textContent = 'Add Room';
+      roomSubmit.textContent = window.t('Add Room');
       roomCancel.hidden = true;
       await loadRooms();
     } catch (error) {
-      Modal.alert({ title: 'Add room', message: error.message || 'Unable to add room.', variant: 'danger' });
+      Modal.alert({ title: window.t('Add room'), message: error.message || window.t('Unable to add room.'), variant: 'danger' });
     }
   });
 
@@ -182,7 +183,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (expireHours && !editExpire.querySelector(`option[value="${expireHours}"]`)) {
           const opt = document.createElement('option');
           opt.value = expireHours;
-          opt.textContent = `Custom (${expireHours} hours)`;
+          opt.textContent = window.nt('Custom (%(num)d hour)', 'Custom (%(num)d hours)', Number(expireHours));
           editExpire.appendChild(opt);
         }
         editExpire.value = expireHours;
@@ -205,7 +206,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.querySelectorAll('.btn-delete-event').forEach(btn => {
     btn.addEventListener('click', () => {
       const id = btn.getAttribute('data-event-id');
-      const name = btn.getAttribute('data-event-name') || 'this event';
+      const name = btn.getAttribute('data-event-name') || window.t('this event');
       if (deleteForm && deleteNameDisplay) {
         deleteForm.action = `/studio/events/${id}/delete`;
         deleteNameDisplay.textContent = `"${name}"`;
@@ -296,13 +297,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
   async function loadApiKeys(eventId) {
     if (!apiKeysTbody) return;
-    renderApiKeysStatus('Loading API keys...');
+    renderApiKeysStatus(window.t('Loading API keys...'));
     if (apiKeysEmpty) apiKeysEmpty.classList.add('api-key-alert-hidden');
 
     try {
       const resp = await fetch(`/events/${eventId}/api-keys`);
       if (!resp.ok) {
-        renderApiKeysStatus(`Failed to load keys (${resp.status})`, true);
+        renderApiKeysStatus(window.t('Failed to load keys (%(status)s)', { status: resp.status }), true);
         return;
       }
       const keys = await resp.json();
@@ -311,7 +312,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!keys || keys.length === 0) {
         if (apiKeysEmpty) apiKeysEmpty.classList.remove('api-key-alert-hidden');
         if (btnGenerateKey) {
-          btnGenerateKey.textContent = '+ Generate API Key';
+          btnGenerateKey.textContent = window.t('+ Generate API Key');
           btnGenerateKey.setAttribute('data-has-key', 'false');
         }
         return;
@@ -319,7 +320,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       if (apiKeysEmpty) apiKeysEmpty.classList.add('api-key-alert-hidden');
       if (btnGenerateKey) {
-        btnGenerateKey.textContent = '↻ Regenerate Key';
+        btnGenerateKey.textContent = window.t('↻ Regenerate Key');
         btnGenerateKey.setAttribute('data-has-key', 'true');
       }
 
@@ -339,7 +340,7 @@ document.addEventListener('DOMContentLoaded', () => {
             hour: '2-digit',
             minute: '2-digit',
           })
-          : 'Never';
+          : window.t('Never');
         const tr = document.createElement('tr');
 
         const tdId = document.createElement('td');
@@ -348,7 +349,7 @@ document.addEventListener('DOMContentLoaded', () => {
         tr.appendChild(tdId);
 
         const tdName = document.createElement('td');
-        tdName.textContent = k.name || 'API Key';
+        tdName.textContent = k.name || window.t('API Key');
         tr.appendChild(tdName);
 
         const tdKey = document.createElement('td');
@@ -376,7 +377,7 @@ document.addEventListener('DOMContentLoaded', () => {
         btnRevoke.type = 'button';
         btnRevoke.className = 'btn btn-ghost btn-xs btn-danger-ghost btn-revoke-key';
         btnRevoke.setAttribute('data-key-id', k.id);
-        btnRevoke.textContent = 'Revoke';
+        btnRevoke.textContent = window.t('Revoke');
         tdAction.appendChild(btnRevoke);
         tr.appendChild(tdAction);
 
@@ -388,17 +389,17 @@ document.addEventListener('DOMContentLoaded', () => {
         b.addEventListener('click', async () => {
           const keyId = b.getAttribute('data-key-id');
           const confirmed = await Modal.confirm({
-            title: 'Revoke API Key',
+            title: window.t('Revoke API Key'),
             message:
-              'Are you sure you want to revoke this API key? External integrations using this key will stop working.',
-            confirmText: 'Revoke',
+              window.t('Are you sure you want to revoke this API key? External integrations using this key will stop working.'),
+            confirmText: window.t('Revoke'),
             variant: 'danger',
           });
           if (!confirmed) {
             return;
           }
           b.disabled = true;
-          b.textContent = 'Revoking...';
+          b.textContent = window.t('Revoking...');
           try {
             const delResp = await fetch(`/events/${eventId}/api-keys/${keyId}`, { method: 'DELETE' });
             if (delResp.ok) {
@@ -406,19 +407,19 @@ document.addEventListener('DOMContentLoaded', () => {
               if (newKeyInput) newKeyInput.value = '';
               await loadApiKeys(eventId);
             } else {
-              await Modal.alert({ title: 'Revoke API Key', message: 'Failed to revoke key', variant: 'danger' });
+              await Modal.alert({ title: window.t('Revoke API Key'), message: window.t('Failed to revoke key'), variant: 'danger' });
               b.disabled = false;
-              b.textContent = 'Revoke';
+              b.textContent = window.t('Revoke');
             }
           } catch (e) {
-            await Modal.alert({ title: 'Revoke API Key', message: 'Error revoking key: ' + e, variant: 'danger' });
+            await Modal.alert({ title: window.t('Revoke API Key'), message: window.t('Error revoking key: %(error)s', { error: e }), variant: 'danger' });
             b.disabled = false;
-            b.textContent = 'Revoke';
+            b.textContent = window.t('Revoke');
           }
         });
       });
     } catch (err) {
-      renderApiKeysStatus(`Error loading keys: ${err.message}`, true);
+      renderApiKeysStatus(window.t('Error loading keys: %(error)s', { error: err.message }), true);
     }
   }
 
@@ -453,7 +454,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const resp = await fetch(`/events/${eventId}/webhook`);
       if (currentActiveEventId !== eventId || currentGen !== webhookLoadGeneration) return;
       if (!resp.ok) {
-        setWebhookBadge('Error', 'neutral');
+        setWebhookBadge(window.t('Error'), 'neutral');
         return;
       }
       const data = await resp.json();
@@ -463,41 +464,41 @@ document.addEventListener('DOMContentLoaded', () => {
         if (data.has_secret) {
           webhookSecretInput.value = '';
           webhookSecretInput.placeholder = data.masked_secret
-            ? `Configured (${data.masked_secret})`
+            ? window.t('Configured (%(secret)s)', { secret: data.masked_secret })
             : '••••••••••••••••';
           if (webhookSecretHint) {
-            webhookSecretHint.textContent = `Secret is configured (${
-              data.masked_secret || 'masked'
-            }). Enter a new secret to rotate it.`;
+            webhookSecretHint.textContent = window.t('Secret is configured (%(secret)s). Enter a new secret to rotate it.', {
+              secret: data.masked_secret || window.t('masked'),
+            });
           }
         } else {
           webhookSecretInput.value = '';
-          webhookSecretInput.placeholder = 'Enter shared secret or generate one';
+          webhookSecretInput.placeholder = window.t('Enter shared secret or generate one');
           if (webhookSecretHint) {
-            webhookSecretHint.textContent = 'No secret configured. Generate or enter one to sign payloads.';
+            webhookSecretHint.textContent = window.t('No secret configured. Generate or enter one to sign payloads.');
           }
         }
-        setWebhookBadge('Active', 'success');
+        setWebhookBadge(window.t('Active'), 'success');
         if (btnDeleteWebhook) btnDeleteWebhook.classList.remove('webhook-alert-hidden');
       } else {
         webhookUrlInput.value = '';
         webhookSecretInput.value = '';
-        webhookSecretInput.placeholder = 'Enter shared secret or generate one';
+        webhookSecretInput.placeholder = window.t('Enter shared secret or generate one');
         if (webhookSecretHint) {
-          webhookSecretHint.textContent = 'Used by your server to verify payload authenticity. Keep this private.';
+          webhookSecretHint.textContent = window.t('Used by your server to verify payload authenticity. Keep this private.');
         }
-        setWebhookBadge('Not Configured', 'neutral');
+        setWebhookBadge(window.t('Not Configured'), 'neutral');
         if (btnDeleteWebhook) btnDeleteWebhook.classList.add('webhook-alert-hidden');
       }
     } catch (err) {
-      setWebhookBadge('Error', 'neutral');
+      setWebhookBadge(window.t('Error'), 'neutral');
     }
   }
 
   document.querySelectorAll('.btn-api-keys').forEach(btn => {
     btn.addEventListener('click', () => {
       const eventId = btn.getAttribute('data-event-id');
-      const eventName = btn.getAttribute('data-event-name') || `Event #${eventId}`;
+      const eventName = btn.getAttribute('data-event-name') || window.t('Event #%(id)s', { id: eventId });
       currentActiveEventId = eventId;
 
       if (apiKeysEventName) apiKeysEventName.textContent = `"${eventName}"`;
@@ -544,10 +545,10 @@ document.addEventListener('DOMContentLoaded', () => {
       const hasKey = btnGenerateKey.getAttribute('data-has-key') === 'true';
       if (hasKey) {
         const confirmed = await Modal.confirm({
-          title: 'Regenerate API Key',
+          title: window.t('Regenerate API Key'),
           message:
-            'An active API key already exists for this event. Regenerating will revoke the current key immediately. Are you sure you want to proceed?',
-          confirmText: 'Regenerate',
+            window.t('An active API key already exists for this event. Regenerating will revoke the current key immediately. Are you sure you want to proceed?'),
+          confirmText: window.t('Regenerate'),
           variant: 'danger',
         });
         if (!confirmed) {
@@ -555,7 +556,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       }
       btnGenerateKey.disabled = true;
-      btnGenerateKey.textContent = hasKey ? 'Regenerating...' : 'Generating...';
+      btnGenerateKey.textContent = hasKey ? window.t('Regenerating...') : window.t('Generating...');
 
       try {
         const resp = await fetch(`/events/${currentActiveEventId}/api-keys`, {
@@ -569,15 +570,15 @@ document.addEventListener('DOMContentLoaded', () => {
           if (newKeyAlert) newKeyAlert.classList.remove('api-key-alert-hidden');
           await loadApiKeys(currentActiveEventId);
         } else {
-          await Modal.alert({ title: 'Generate API Key', message: 'Failed to generate key', variant: 'danger' });
+          await Modal.alert({ title: window.t('Generate API Key'), message: window.t('Failed to generate key'), variant: 'danger' });
         }
       } catch (err) {
-        await Modal.alert({ title: 'Generate API Key', message: 'Error generating key: ' + err, variant: 'danger' });
+        await Modal.alert({ title: window.t('Generate API Key'), message: window.t('Error generating key: %(error)s', { error: err }), variant: 'danger' });
       } finally {
         btnGenerateKey.disabled = false;
         btnGenerateKey.textContent = btnGenerateKey.getAttribute('data-has-key') === 'true'
-          ? '↻ Regenerate Key'
-          : '+ Generate API Key';
+          ? window.t('↻ Regenerate Key')
+          : window.t('+ Generate API Key');
       }
     });
   }
@@ -586,7 +587,7 @@ document.addEventListener('DOMContentLoaded', () => {
     btnCopyNewKey.addEventListener('click', () => {
       navigator.clipboard.writeText(newKeyInput.value).then(() => {
         const orig = btnCopyNewKey.textContent;
-        btnCopyNewKey.textContent = 'Copied!';
+        btnCopyNewKey.textContent = window.t('Copied!');
         setTimeout(() => {
           btnCopyNewKey.textContent = orig;
         }, 2000);
@@ -599,7 +600,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (currentActiveEventId) {
         navigator.clipboard.writeText(currentActiveEventId).then(() => {
           const orig = btnCopyEventId.textContent;
-          btnCopyEventId.textContent = 'Copied!';
+          btnCopyEventId.textContent = window.t('Copied!');
           setTimeout(() => {
             btnCopyEventId.textContent = orig;
           }, 2000);
@@ -625,8 +626,8 @@ document.addEventListener('DOMContentLoaded', () => {
       webhookSecretInput.value = generated;
       webhookSecretInput.type = 'text';
       if (btnToggleSecret) btnToggleSecret.textContent = '🔒';
-      if (webhookSecretHint) webhookSecretHint.textContent = 'New secret generated. Click "Save Webhook" to apply.';
-      showWebhookAlert('Generated new secret. Remember to save your settings.', 'info');
+      if (webhookSecretHint) webhookSecretHint.textContent = window.t('New secret generated. Click "Save Webhook" to apply.');
+      showWebhookAlert(window.t('Generated new secret. Remember to save your settings.'), 'info');
     });
   }
 
@@ -635,19 +636,19 @@ document.addEventListener('DOMContentLoaded', () => {
       const val = webhookSecretInput.value;
       if (!val) {
         showWebhookAlert(
-          'No visible secret to copy. If already configured, generate or type a new secret to view/copy.',
+          window.t('No visible secret to copy. If already configured, generate or type a new secret to view/copy.'),
           'info',
         );
         return;
       }
       navigator.clipboard.writeText(val).then(() => {
         const orig = btnCopySecret.textContent;
-        btnCopySecret.textContent = 'Copied!';
+        btnCopySecret.textContent = window.t('Copied!');
         setTimeout(() => {
           btnCopySecret.textContent = orig;
         }, 2000);
       }).catch(() => {
-        showWebhookAlert('Failed to copy secret to clipboard. Please copy it manually.', 'danger');
+        showWebhookAlert(window.t('Failed to copy secret to clipboard. Please copy it manually.'), 'danger');
       });
     });
   }
@@ -661,12 +662,12 @@ document.addEventListener('DOMContentLoaded', () => {
       const secret = webhookSecretInput ? webhookSecretInput.value.trim() : '';
 
       if (!url && btnDeleteWebhook && btnDeleteWebhook.classList.contains('webhook-alert-hidden')) {
-        showWebhookAlert('Please enter an endpoint URL before testing.', 'danger');
+        showWebhookAlert(window.t('Please enter an endpoint URL before testing.'), 'danger');
         return;
       }
 
       btnTestWebhook.disabled = true;
-      btnTestWebhook.textContent = 'Testing...';
+      btnTestWebhook.textContent = window.t('Testing...');
 
       try {
         const body = {};
@@ -680,15 +681,15 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         const data = await resp.json();
         if (resp.ok && data.success) {
-          showWebhookAlert(`✓ ${data.message || 'Webhook ping delivered successfully!'}`, 'success');
+          showWebhookAlert(`✓ ${data.message || window.t('Webhook ping delivered successfully!')}`, 'success');
         } else {
-          showWebhookAlert(`✕ ${data.message || data.detail || 'Test ping failed.'}`, 'danger');
+          showWebhookAlert(`✕ ${data.message || data.detail || window.t('Test ping failed.')}`, 'danger');
         }
       } catch (err) {
-        showWebhookAlert(`✕ Error dispatching test webhook: ${err.message}`, 'danger');
+        showWebhookAlert(window.t('✕ Error dispatching test webhook: %(error)s', { error: err.message }), 'danger');
       } finally {
         btnTestWebhook.disabled = false;
-        btnTestWebhook.textContent = 'Test Webhook';
+        btnTestWebhook.textContent = window.t('Test Webhook');
       }
     });
   }
@@ -702,12 +703,12 @@ document.addEventListener('DOMContentLoaded', () => {
       const secret = webhookSecretInput ? webhookSecretInput.value.trim() : '';
 
       if (!url) {
-        showWebhookAlert('Endpoint URL is required to configure webhooks.', 'danger');
+        showWebhookAlert(window.t('Endpoint URL is required to configure webhooks.'), 'danger');
         return;
       }
 
       btnSaveWebhook.disabled = true;
-      btnSaveWebhook.textContent = 'Saving...';
+      btnSaveWebhook.textContent = window.t('Saving...');
 
       try {
         const payload = { url };
@@ -720,21 +721,21 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         const data = await resp.json();
         if (resp.ok) {
-          showWebhookAlert('✓ Webhook configuration saved successfully.', 'success');
+          showWebhookAlert(window.t('✓ Webhook configuration saved successfully.'), 'success');
           await loadWebhook(currentActiveEventId);
           if (secret && webhookSecretInput) {
             webhookSecretInput.value = secret;
           }
         } else {
           const detail = data.detail;
-          const msg = Array.isArray(detail) ? detail.map(d => d.msg).join(', ') : (detail || 'Failed to save webhook');
+          const msg = Array.isArray(detail) ? detail.map(d => d.msg).join(', ') : (detail || window.t('Failed to save webhook'));
           showWebhookAlert(`✕ ${msg}`, 'danger');
         }
       } catch (err) {
-        showWebhookAlert(`✕ Error saving webhook: ${err.message}`, 'danger');
+        showWebhookAlert(window.t('✕ Error saving webhook: %(error)s', { error: err.message }), 'danger');
       } finally {
         btnSaveWebhook.disabled = false;
-        btnSaveWebhook.textContent = 'Save Webhook';
+        btnSaveWebhook.textContent = window.t('Save Webhook');
       }
     });
   }
@@ -743,9 +744,9 @@ document.addEventListener('DOMContentLoaded', () => {
     btnDeleteWebhook.addEventListener('click', async () => {
       if (!currentActiveEventId) return;
       const confirmed = await Modal.confirm({
-        title: 'Remove Webhook',
-        message: 'Are you sure you want to remove the outbound webhook configuration for this event?',
-        confirmText: 'Remove',
+        title: window.t('Remove Webhook'),
+        message: window.t('Are you sure you want to remove the outbound webhook configuration for this event?'),
+        confirmText: window.t('Remove'),
         variant: 'danger',
       });
       if (!confirmed) {
@@ -753,23 +754,23 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       hideWebhookAlert();
       btnDeleteWebhook.disabled = true;
-      btnDeleteWebhook.textContent = 'Clearing...';
+      btnDeleteWebhook.textContent = window.t('Clearing...');
 
       try {
         const resp = await fetch(`/events/${currentActiveEventId}/webhook`, {
           method: 'DELETE',
         });
         if (resp.ok) {
-          showWebhookAlert('Webhook settings cleared.', 'info');
+          showWebhookAlert(window.t('Webhook settings cleared.'), 'info');
           await loadWebhook(currentActiveEventId);
         } else {
-          showWebhookAlert('✕ Failed to clear webhook settings.', 'danger');
+          showWebhookAlert(window.t('✕ Failed to clear webhook settings.'), 'danger');
         }
       } catch (err) {
-        showWebhookAlert(`✕ Error clearing webhook: ${err.message}`, 'danger');
+        showWebhookAlert(window.t('✕ Error clearing webhook: %(error)s', { error: err.message }), 'danger');
       } finally {
         btnDeleteWebhook.disabled = false;
-        btnDeleteWebhook.textContent = 'Clear Webhook';
+        btnDeleteWebhook.textContent = window.t('Clear Webhook');
       }
     });
   }

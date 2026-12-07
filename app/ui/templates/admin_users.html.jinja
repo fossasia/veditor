@@ -1,10 +1,10 @@
 {% extends "admin_base.html.jinja" %}
-{% block title %}Users Overview — Admin Console{% endblock %}
+{% block title %}{{ _('Users Overview — Admin Console') }}{% endblock %}
 
 {% block breadcrumb %}
-  <a href="/admin">Admin Console</a>
+  <a href="/admin">{{ _('Admin Console') }}</a>
   <span class="sep">/</span>
-  <span class="current">Users</span>
+  <span class="current">{{ _('Users') }}</span>
 {% endblock %}
 
 {% block content %}
@@ -13,27 +13,27 @@
   <!-- Macro Platform User Stats -->
   <div class="stats-grid">
     <div class="stat-card">
-      <span class="stat-label">Total Users</span>
+      <span class="stat-label">{{ _('Total Users') }}</span>
       <span class="stat-value">{{ macro_stats.total_users }}</span>
     </div>
     <div class="stat-card">
-      <span class="stat-label">Active Accounts</span>
+      <span class="stat-label">{{ _('Active Accounts') }}</span>
       <span class="stat-value green">{{ macro_stats.active_users }}</span>
     </div>
     <div class="stat-card">
-      <span class="stat-label">Inactive / Revoked</span>
+      <span class="stat-label">{{ _('Inactive / Revoked') }}</span>
       <span class="stat-value {% if macro_stats.inactive_users > 0 %}red{% else %}green{% endif %}">{{ macro_stats.inactive_users }}</span>
     </div>
     <div class="stat-card">
-      <span class="stat-label">Administrators</span>
+      <span class="stat-label">{{ _('Administrators') }}</span>
       <span class="stat-value purple">{{ macro_stats.admin_users }}</span>
     </div>
     <div class="stat-card">
-      <span class="stat-label">Organizers</span>
+      <span class="stat-label">{{ _('Organizers') }}</span>
       <span class="stat-value blue">{{ macro_stats.organizer_users }}</span>
     </div>
-    <a href="/admin/users{% if not pending_filter %}?pending=true{% endif %}" class="stat-card stat-card-link {% if pending_filter %}active{% endif %}" id="stat-card-pending" title="Filter pending organizer requests">
-      <span class="stat-label">Pending Requests</span>
+    <a href="/admin/users{% if not pending_filter %}?pending=true{% endif %}" class="stat-card stat-card-link {% if pending_filter %}active{% endif %}" id="stat-card-pending" title="{{ _('Filter pending organizer requests') }}">
+      <span class="stat-label">{{ _('Pending Requests') }}</span>
       <span class="stat-value {% if macro_stats.pending_requests > 0 %}amber{% endif %}">{{ macro_stats.pending_requests }}</span>
     </a>
   </div>
@@ -41,18 +41,34 @@
   <!-- Notification Banner -->
   <div class="admin-feedback-banner hidden" id="admin-feedback-banner" role="alert">
     <span class="admin-feedback-text" id="admin-feedback-text"></span>
-    <button type="button" class="admin-feedback-close" id="admin-feedback-close" aria-label="Close notification">&times;</button>
+    <button type="button" class="admin-feedback-close" id="admin-feedback-close" aria-label="{{ _('Close notification') }}">&times;</button>
   </div>
 
   <!-- Users Table Card -->
   <div class="table-wrap">
     <div class="table-header admin-table-header">
       <div class="admin-header-title-group">
-        <span class="table-title">Platform Users</span>
+        <span class="table-title">{{ _('Platform Users') }}</span>
         {% if pagination and pagination.total_items > 0 %}
-          <span class="table-count table-count-spaced">Showing {{ pagination.start_item }}&ndash;{{ pagination.end_item }} of {{ pagination.total_items }} user{% if pagination.total_items != 1 %}s{% endif %}{% if search %} matching "{{ search }}"{% endif %}{% if pending_filter %} with pending requests{% endif %}</span>
+          {% if search and pending_filter %}
+            <span class="table-count table-count-spaced">{{ ngettext('Showing %(start)d–%(end)d of %(num)d user matching "%(search)s" with pending requests', 'Showing %(start)d–%(end)d of %(num)d users matching "%(search)s" with pending requests', pagination.total_items, start=pagination.start_item, end=pagination.end_item, search=search) }}</span>
+          {% elif search %}
+            <span class="table-count table-count-spaced">{{ ngettext('Showing %(start)d–%(end)d of %(num)d user matching "%(search)s"', 'Showing %(start)d–%(end)d of %(num)d users matching "%(search)s"', pagination.total_items, start=pagination.start_item, end=pagination.end_item, search=search) }}</span>
+          {% elif pending_filter %}
+            <span class="table-count table-count-spaced">{{ ngettext('Showing %(start)d–%(end)d of %(num)d user with pending requests', 'Showing %(start)d–%(end)d of %(num)d users with pending requests', pagination.total_items, start=pagination.start_item, end=pagination.end_item) }}</span>
+          {% else %}
+            <span class="table-count table-count-spaced">{{ ngettext('Showing %(start)d–%(end)d of %(num)d user', 'Showing %(start)d–%(end)d of %(num)d users', pagination.total_items, start=pagination.start_item, end=pagination.end_item) }}</span>
+          {% endif %}
         {% else %}
-          <span class="table-count table-count-spaced">0 users{% if search %} matching "{{ search }}"{% endif %}{% if pending_filter %} with pending requests{% endif %}</span>
+          {% if search and pending_filter %}
+            <span class="table-count table-count-spaced">{{ _('0 users matching "%(search)s" with pending requests', search=search) }}</span>
+          {% elif search %}
+            <span class="table-count table-count-spaced">{{ _('0 users matching "%(search)s"', search=search) }}</span>
+          {% elif pending_filter %}
+            <span class="table-count table-count-spaced">{{ _('0 users with pending requests') }}</span>
+          {% else %}
+            <span class="table-count table-count-spaced">{{ _('0 users') }}</span>
+          {% endif %}
         {% endif %}
       </div>
 
@@ -60,10 +76,10 @@
       <div class="admin-table-filters">
         <div class="filter-pill-group">
           <a href="/admin/users{% if search %}?search={{ search | urlencode }}{% endif %}" class="filter-pill {% if not pending_filter %}active{% endif %}" id="filter-all-users">
-            All Users
+            {{ _('All Users') }}
           </a>
           <a href="/admin/users?pending=true{% if search %}&search={{ search | urlencode }}{% endif %}" class="filter-pill {% if pending_filter %}active{% endif %}" id="filter-pending-users">
-            Pending Requests
+            {{ _('Pending Requests') }}
             {% if macro_stats.pending_requests > 0 %}
               <span class="filter-pill-count">{{ macro_stats.pending_requests }}</span>
             {% endif %}
@@ -82,16 +98,16 @@
             name="search"
             id="user-search-input"
             class="admin-search-input"
-            placeholder="Search by email..."
+            placeholder="{{ _('Search by email...') }}"
             value="{{ search or '' }}"
             autocomplete="off"
           >
           <button type="submit" class="btn btn-primary btn-sm admin-search-btn" id="btn-user-search">
-            Search
+            {{ _('Search') }}
           </button>
           {% if search %}
             <a href="/admin/users{% if pending_filter %}?pending=true{% endif %}" class="btn btn-ghost btn-sm admin-search-clear" id="btn-user-search-clear">
-              Clear
+              {{ _('Clear') }}
             </a>
           {% endif %}
         </div>
@@ -99,15 +115,21 @@
     </div>
 
     {% if users %}
+    {% set role_labels = {
+      'admin': _('Admin'),
+      'organizer': _('Organizer'),
+      'speaker': _('Speaker'),
+      'user': _('User'),
+    } %}
     <table>
       <thead>
         <tr>
-          <th class="col-user-id">ID</th>
-          <th class="col-user-email">Email</th>
-          <th class="col-user-role">Role</th>
-          <th class="col-user-status">Status</th>
-          <th class="col-user-created">Created At</th>
-          <th class="col-actions-right">Actions</th>
+          <th class="col-user-id">{{ _('ID') }}</th>
+          <th class="col-user-email">{{ _('Email') }}</th>
+          <th class="col-user-role">{{ _('Role') }}</th>
+          <th class="col-user-status">{{ _('Status') }}</th>
+          <th class="col-user-created">{{ _('Created At') }}</th>
+          <th class="col-actions-right">{{ _('Actions') }}</th>
         </tr>
       </thead>
       <tbody id="users-tbody">
@@ -117,21 +139,21 @@
           <td class="col-user-email">
             <span class="user-email-text" id="user-email-{{ item.id }}">{{ item.email }}</span>
             {% if user and (user.id == item.id or user.user_id == item.id) %}
-              <span class="badge badge-current-user">You</span>
+              <span class="badge badge-current-user">{{ _('You') }}</span>
             {% endif %}
           </td>
           <td class="col-user-role">
             <div class="user-role-cell" id="role-cell-{{ item.id }}">
               <div class="user-role-badges">
                 <span class="badge badge-role badge-role-{{ item.role }}" id="badge-role-{{ item.id }}">
-                  {{ item.role | capitalize }}
+                  {{ role_labels.get(item.role, item.role | capitalize) }}
                 </span>
                 {% if item.organizer_requested and item.role == 'user' %}
                   <span class="badge badge-pending-request" id="pending-badge-{{ item.id }}"
-                    title="{{ ('Note: ' ~ item.organizer_request_note) if item.organizer_request_note else 'No note provided' }}"
+                    title="{{ _('Note: %(note)s', note=item.organizer_request_note) if item.organizer_request_note else _('No note provided') }}"
                     tabindex="0"
-                    aria-label="Pending organizer request{% if item.organizer_request_note %}: {{ item.organizer_request_note }}{% endif %}"
-                  >Requested Organizer</span>
+                    aria-label="{{ _('Pending organizer request: %(note)s', note=item.organizer_request_note) if item.organizer_request_note else _('Pending organizer request') }}"
+                  >{{ _('Requested Organizer') }}</span>
                 {% endif %}
               </div>
               {% if item.organizer_requested and item.role == 'user' and item.organizer_request_note %}
@@ -145,11 +167,11 @@
           <td class="col-user-status">
             {% if item.is_active %}
               <span class="badge badge-status badge-status-active" id="badge-status-{{ item.id }}">
-                <span class="badge-dot dot-active"></span>Active
+                <span class="badge-dot dot-active"></span>{{ _('Active') }}
               </span>
             {% else %}
               <span class="badge badge-status badge-status-inactive" id="badge-status-{{ item.id }}">
-                <span class="badge-dot dot-inactive"></span>Inactive
+                <span class="badge-dot dot-inactive"></span>{{ _('Inactive') }}
               </span>
             {% endif %}
           </td>
@@ -163,15 +185,15 @@
                 id="role-select-{{ item.id }}"
                 data-user-id="{{ item.id }}"
                 data-current-role="{{ item.role }}"
-                aria-label="Change role for {{ item.email }}"
+                aria-label="{{ _('Change role for %(email)s', email=item.email) }}"
               >
-                <option value="user" {% if item.role == 'user' %}selected{% endif %}>User</option>
-                <option value="organizer" {% if item.role == 'organizer' %}selected{% endif %}>Organizer</option>
+                <option value="user" {% if item.role == 'user' %}selected{% endif %}>{{ _('User') }}</option>
+                <option value="organizer" {% if item.role == 'organizer' %}selected{% endif %}>{{ _('Organizer') }}</option>
                 {% if item.role == 'admin' %}
-                <option value="admin" selected disabled>Admin</option>
+                <option value="admin" selected disabled>{{ _('Admin') }}</option>
                 {% endif %}
                 {% if item.role == 'speaker' %}
-                <option value="speaker" selected disabled>Speaker</option>
+                <option value="speaker" selected disabled>{{ _('Speaker') }}</option>
                 {% endif %}
               </select>
 
@@ -182,9 +204,9 @@
                   id="approve-organizer-btn-{{ item.id }}"
                   data-user-id="{{ item.id }}"
                   data-user-email="{{ item.email | e }}"
-                  title="Approve organizer request"
+                  title="{{ _('Approve organizer request') }}"
                 >
-                  Approve
+                  {{ _('Approve') }}
                 </button>
               {% endif %}
 
@@ -195,9 +217,9 @@
                   id="toggle-active-btn-{{ item.id }}"
                   data-user-id="{{ item.id }}"
                   data-action="deactivate"
-                  {% if user and (user.id == item.id or user.user_id == item.id) %}disabled title="Cannot deactivate your own account"{% endif %}
+                  {% if user and (user.id == item.id or user.user_id == item.id) %}disabled title="{{ _('Cannot deactivate your own account') }}"{% endif %}
                 >
-                  Deactivate
+                  {{ _('Deactivate') }}
                 </button>
               {% else %}
                 <button
@@ -207,7 +229,7 @@
                   data-user-id="{{ item.id }}"
                   data-action="activate"
                 >
-                  Activate
+                  {{ _('Activate') }}
                 </button>
               {% endif %}
             </div>
@@ -220,7 +242,7 @@
     {% if pagination and pagination.total_pages > 1 %}
     <div class="pagination-bar">
       <div class="pagination-info">
-        Showing <strong>{{ pagination.start_item }}</strong> &ndash; <strong>{{ pagination.end_item }}</strong> of <strong>{{ pagination.total_items }}</strong> users
+        {% trans count=pagination.total_items, start=pagination.start_item, end=pagination.end_item %}Showing <strong>{{ start }}</strong> &ndash; <strong>{{ end }}</strong> of <strong>{{ count }}</strong> user{% pluralize %}Showing <strong>{{ start }}</strong> &ndash; <strong>{{ end }}</strong> of <strong>{{ count }}</strong> users{% endtrans %}
       </div>
       <div class="pagination-controls">
         <a
@@ -228,15 +250,15 @@
           class="btn btn-ghost btn-sm pagination-btn {% if not pagination.has_prev %}disabled{% endif %}"
           {% if not pagination.has_prev %}aria-disabled="true" tabindex="-1"{% endif %}
         >
-          &larr; Previous
+          &larr; {{ _('Previous') }}
         </a>
-        <span class="pagination-page-label">Page {{ pagination.page }} of {{ pagination.total_pages }}</span>
+        <span class="pagination-page-label">{{ _('Page %(page)d of %(total)d', page=pagination.page, total=pagination.total_pages) }}</span>
         <a
           href="/admin/users?page={{ pagination.next_page }}&limit={{ pagination.limit }}{% if search %}&search={{ search | urlencode }}{% endif %}{% if pending_filter %}&pending=true{% endif %}"
           class="btn btn-ghost btn-sm pagination-btn {% if not pagination.has_next %}disabled{% endif %}"
           {% if not pagination.has_next %}aria-disabled="true" tabindex="-1"{% endif %}
         >
-          Next &rarr;
+          {{ _('Next') }} &rarr;
         </a>
       </div>
     </div>
@@ -245,16 +267,16 @@
     {% else %}
     <div class="events-empty-state">
       {% if search %}
-        <p class="events-empty-title">No users found matching "{{ search }}"</p>
-        <p class="events-empty-desc">Check the spelling or try searching for another email.</p>
-        <a href="/admin/users{% if pending_filter %}?pending=true{% endif %}" class="btn btn-ghost btn-sm events-empty-action">Clear search filter</a>
+        <p class="events-empty-title">{{ _('No users found matching "%(search)s"', search=search) }}</p>
+        <p class="events-empty-desc">{{ _('Check the spelling or try searching for another email.') }}</p>
+        <a href="/admin/users{% if pending_filter %}?pending=true{% endif %}" class="btn btn-ghost btn-sm events-empty-action">{{ _('Clear search filter') }}</a>
       {% elif pending_filter %}
-        <p class="events-empty-title">No pending organizer requests</p>
-        <p class="events-empty-desc">All user access requests have been reviewed.</p>
-        <a href="/admin/users" class="btn btn-ghost btn-sm events-empty-action">View all users</a>
+        <p class="events-empty-title">{{ _('No pending organizer requests') }}</p>
+        <p class="events-empty-desc">{{ _('All user access requests have been reviewed.') }}</p>
+        <a href="/admin/users" class="btn btn-ghost btn-sm events-empty-action">{{ _('View all users') }}</a>
       {% else %}
-        <p class="events-empty-title">No users found</p>
-        <p class="events-empty-desc">No platform users have registered yet.</p>
+        <p class="events-empty-title">{{ _('No users found') }}</p>
+        <p class="events-empty-desc">{{ _('No platform users have registered yet.') }}</p>
       {% endif %}
     </div>
     {% endif %}
@@ -272,14 +294,14 @@
           </svg>
         </div>
         <div class="modal-content-area">
-          <h3 class="modal-title" id="approve-modal-title">Approve Organizer Request?</h3>
+          <h3 class="modal-title" id="approve-modal-title">{{ _('Approve Organizer Request?') }}</h3>
           <p class="modal-desc" id="approve-modal-desc">
-            Are you sure you want to promote <strong id="approve-modal-user-email">this user</strong> to Organizer? They will be granted permissions to create and manage events.
+            {% trans %}Are you sure you want to promote <strong id="approve-modal-user-email">this user</strong> to Organizer? They will be granted permissions to create and manage events.{% endtrans %}
           </p>
         </div>
         <div class="modal-actions">
-          <button type="button" class="btn btn-modal-cancel" id="btn-cancel-approve-modal" data-modal-close>Cancel</button>
-          <button type="button" class="btn btn-modal-primary" id="btn-confirm-approve-modal">Approve</button>
+          <button type="button" class="btn btn-modal-cancel" id="btn-cancel-approve-modal" data-modal-close>{{ _('Cancel') }}</button>
+          <button type="button" class="btn btn-modal-primary" id="btn-confirm-approve-modal">{{ _('Approve') }}</button>
         </div>
       </div>
     </div>
