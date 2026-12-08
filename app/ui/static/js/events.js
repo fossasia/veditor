@@ -303,7 +303,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const resp = await (window.authFetch || fetch)(`/events/${eventId}/api-keys`);
       if (!resp.ok) {
         renderApiKeysStatus(`Failed to load keys (${resp.status})`, true);
-        return resp.status;
+        return;
       }
       const keys = await resp.json();
       apiKeysTbody.innerHTML = '';
@@ -314,7 +314,7 @@ document.addEventListener('DOMContentLoaded', () => {
           btnGenerateKey.textContent = '+ Generate API Key';
           btnGenerateKey.setAttribute('data-has-key', 'false');
         }
-        return resp.status;
+        return;
       }
 
       if (apiKeysEmpty) apiKeysEmpty.classList.add('api-key-alert-hidden');
@@ -417,10 +417,8 @@ document.addEventListener('DOMContentLoaded', () => {
           }
         });
       });
-      return resp.status;
     } catch (err) {
       renderApiKeysStatus(`Error loading keys: ${err.message}`, true);
-      return 0;
     }
   }
 
@@ -569,18 +567,7 @@ document.addEventListener('DOMContentLoaded', () => {
           const data = await resp.json();
           if (newKeyInput) newKeyInput.value = data.api_key;
           if (newKeyAlert) newKeyAlert.classList.remove('api-key-alert-hidden');
-          const loadStatus = await loadApiKeys(currentActiveEventId);
-          if (
-            loadStatus === 401
-            && data.api_key
-            && !document.querySelector('.user-email')
-            && typeof window.getApiKey === 'function'
-            && window.getApiKey()
-            && typeof window.setApiKey === 'function'
-          ) {
-            window.setApiKey(data.api_key);
-            await loadApiKeys(currentActiveEventId);
-          }
+          await loadApiKeys(currentActiveEventId);
         } else {
           await Modal.alert({ title: 'Generate API Key', message: 'Failed to generate key', variant: 'danger' });
         }
