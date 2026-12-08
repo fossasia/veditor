@@ -419,6 +419,7 @@ def test_talk_composite_external_id_scoping_per_event(db_session: Session) -> No
         event_id=e2.id,
         external_id='SHARED-TALK',
         status=TalkStatus.WAITING_FILES,
+        speaker_emails=['speaker@test.com'],
         start=now,
         end=now + timedelta(hours=1),
     )

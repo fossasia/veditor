@@ -22,6 +22,7 @@ from fastapi import (
     Response,
     UploadFile,
 )
+from fastapi.responses import JSONResponse
 from redis.exceptions import RedisError
 from rq.command import send_stop_job_command
 from rq.exceptions import InvalidJobOperation, NoSuchJobError
@@ -41,7 +42,15 @@ from ..auth import (
     require_role,
 )
 from ..config import get_setting, settings
-from ..consts import AuthRole, JobKind, JobStatus, SSOScopeType, TalkStatus
+from ..consts import (
+    AuthRole,
+    AuthSource,
+    JobKind,
+    JobStatus,
+    SSOScopeType,
+    TalkStatus,
+    normalize_speaker_emails,
+)
 from ..db import get_db
 from ..ingest import (
     IngestPathRejectedError,
@@ -164,11 +173,15 @@ def create_or_update_talk(
     )
 
     room_name = _ensure_event_room(db, payload.event_id, payload.room)
+    has_speakers = (
+        'speaker_emails' in payload.model_fields_set
+        or 'speaker_email' in payload.model_fields_set
+    )
     if talk:
         talk.room = room_name
         talk.end = payload.end
-        if payload.speaker_email is not None:
-            talk.speaker_email = payload.speaker_email
+        if has_speakers:
+            talk.speaker_emails = payload.speaker_emails
         db.commit()
         db.refresh(talk)
         response.status_code = HTTPStatus.OK
@@ -180,7 +193,7 @@ def create_or_update_talk(
         room=room_name,
         start=payload.start,
         end=payload.end,
-        speaker_email=payload.speaker_email,
+        speaker_emails=payload.speaker_emails,
         status=TalkStatus.WAITING_FILES,
     )
     db.add(talk)
@@ -202,8 +215,8 @@ def create_or_update_talk(
             raise
         talk.room = _ensure_event_room(db, payload.event_id, payload.room)
         talk.end = payload.end
-        if payload.speaker_email is not None:
-            talk.speaker_email = payload.speaker_email
+        if has_speakers:
+            talk.speaker_emails = payload.speaker_emails
         db.commit()
         db.refresh(talk)
         response.status_code = HTTPStatus.OK
@@ -244,7 +257,7 @@ def get_room_days(
         )
         if user.is_platform or user.is_human_admin:
             pass
-        elif user.source in ('api_key', 'sso'):
+        elif user.source in (AuthSource.API_KEY, AuthSource.SSO):
             query = query.where(models.Event.id.in_(user.event_ids))
         elif user.role != AuthRole.ADMIN:
             query = query.where(models.Event.created_by_user_id == user.user_id)
@@ -578,10 +591,31 @@ def raw_preview(
     return {'url': storage.url(raw_keys[0])}
 
 
+def _cut_conflict_response(talk: models.Talk, message: str) -> JSONResponse:
+    body = schemas.CutConflictResponse(
+        detail=message,
+        conflict=schemas.CutConflictDetail(
+            status=talk.status,
+            cut_by_email=talk.cut_by_email,
+            cut_at=talk.cut_at,
+        ),
+    )
+    return JSONResponse(
+        status_code=HTTPStatus.CONFLICT,
+        content=body.model_dump(mode='json'),
+    )
+
+
 @router.post(
     '/{talk_id}/cut',
     response_model=schemas.TalkRead,
     status_code=HTTPStatus.ACCEPTED,
+    responses={
+        HTTPStatus.CONFLICT: {
+            'model': schemas.CutConflictResponse,
+            'description': 'Talk status is not editable or cut bounds are stale',
+        }
+    },
 )
 def submit_cut_bounds(
     talk_id: int,
@@ -589,7 +623,7 @@ def submit_cut_bounds(
     user: Annotated[CurrentUser, Depends(get_current_user)],
     db: Annotated[Session, Depends(get_db)],
     storage: Annotated[StorageBackend, Depends(get_storage_backend)],
-) -> TalkRead:
+) -> TalkRead | JSONResponse:
     """
     Submits file-relative cut bounds for a talk in pending_bounds state.
     Validates cut_end > cut_start and both within the detected file duration.
@@ -601,8 +635,9 @@ def submit_cut_bounds(
     )
     if not talk or (user.is_machine and not user.has_event_access(talk.event_id)):
         raise HTTPException(status_code=HTTPStatus.NOT_FOUND, detail='Talk not found')
-    if user.source == 'sso' or user.role == AuthRole.SPEAKER:
-        check_talk_access(talk, user, db)
+    is_speaker = user.source == AuthSource.SSO or user.role == AuthRole.SPEAKER
+    if is_speaker:
+        check_talk_access(talk, user, db, commit_promotion=False)
     else:
         if (
             user.role not in (AuthRole.ORGANIZER, AuthRole.ADMIN)
@@ -615,10 +650,29 @@ def submit_cut_bounds(
         check_event_access(talk.event_id, user, db)
 
     if talk.status not in (TalkStatus.PENDING_BOUNDS, TalkStatus.NEEDS_WORK):
-        raise HTTPException(
-            status_code=HTTPStatus.CONFLICT,
-            detail=f"Cannot submit cut bounds for talk in status '{talk.status}'",
+        return _cut_conflict_response(
+            talk, f"Cannot submit cut bounds for talk in status '{talk.status}'"
         )
+
+    if is_speaker or 'expected_cut_at' in payload.model_fields_set:
+        expected_at = _normalize_dt(payload.expected_cut_at)
+        current_at = _normalize_dt(talk.cut_at)
+        if (expected_at is None) != (current_at is None) or (
+            expected_at is not None
+            and current_at is not None
+            and abs((current_at - expected_at).total_seconds()) > 0.001
+        ):
+            same_editor = bool(
+                user.email
+                and talk.cut_by_email
+                and user.email.strip().lower() == talk.cut_by_email.lower()
+            )
+            return _cut_conflict_response(
+                talk,
+                'This talk was updated since you loaded it; please review the latest edit before submitting'
+                if same_editor
+                else 'This talk was already edited by another speaker',
+            )
 
     parsed_segs = payload.parsed_segments()
     cut_start_s, cut_end_s = payload.parsed_seconds()
@@ -653,6 +707,8 @@ def submit_cut_bounds(
     prior_cut_start = talk.cut_start
     prior_cut_end = talk.cut_end
     prior_cut_segments = talk.cut_segments
+    prior_cut_by_email = talk.cut_by_email
+    prior_cut_at = talk.cut_at
 
     if len(parsed_segs) == 1:
         talk.cut_start = cut_start_s
@@ -665,8 +721,12 @@ def submit_cut_bounds(
         talk.cut_segments = [{'start': s[0], 'end': s[1]} for s in parsed_segs]
         cut_fn = job_cut_multi
 
+    talk.cut_by_email = user.email.strip().lower() if user.email else None
+    stamped_cut_at = datetime.now(UTC)
+    talk.cut_at = stamped_cut_at
+
     advance(talk, TalkStatus.CUTTING)
-    review = None
+    review_id: int | None = None
     if payload.note:
         user_id = user.user_id if (not user.is_machine and not user.is_sso) else None
         review = models.Review(
@@ -676,6 +736,8 @@ def submit_cut_bounds(
             user_id=user_id,
         )
         db.add(review)
+        db.flush()
+        review_id = review.id
     db.commit()
     db.refresh(talk)
 
@@ -688,14 +750,28 @@ def submit_cut_bounds(
         )
     except (OSError, RedisError, RuntimeError) as exc:
         logger.error('Failed to enqueue cut job for talk %s: %s', talk.id, exc)
-        talk.status = prior_status
-        talk.cut_start = prior_cut_start
-        talk.cut_end = prior_cut_end
-        talk.cut_segments = prior_cut_segments
-        talk.updated_at = datetime.now(UTC)
-        if review is not None:
-            db.delete(review)
-        db.commit()
+        db.rollback()
+        locked = db.scalar(
+            select(models.Talk)
+            .where(models.Talk.id == talk.id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        if (
+            locked is not None
+            and locked.status == TalkStatus.CUTTING
+            and _normalize_dt(locked.cut_at) == _normalize_dt(stamped_cut_at)
+        ):
+            locked.status = prior_status
+            locked.cut_start = prior_cut_start
+            locked.cut_end = prior_cut_end
+            locked.cut_segments = prior_cut_segments
+            locked.cut_by_email = prior_cut_by_email
+            locked.cut_at = prior_cut_at
+            locked.updated_at = datetime.now(UTC)
+            if review_id is not None:
+                db.execute(delete(models.Review).where(models.Review.id == review_id))
+            db.commit()
         raise HTTPException(
             status_code=HTTPStatus.SERVICE_UNAVAILABLE,
             detail='Cut processing queue is temporarily unavailable; cut bounds were not queued. Please try again.',
@@ -843,10 +919,30 @@ def handoff_talk(
             detail=f"Cannot handoff talk in status '{talk.status}'; talk must be in 'pending_intro_outro' or 'pending_bounds'",
         )
 
+    prior_status = talk.status
+    prior_handed_off_at = talk.handed_off_at
+    prior_handed_off_by = talk.handed_off_by_user_id
+    prior_speaker_emails = list(talk.speaker_emails)
+    prior_intro_outro = (
+        talk.include_intro,
+        talk.include_outro,
+        talk.intro_source,
+        talk.outro_source,
+        talk.custom_intro_path,
+        talk.custom_outro_path,
+    )
+
     if talk.status == TalkStatus.PENDING_INTRO_OUTRO:
         _apply_intro_outro_config(talk, payload, storage)
-    if payload.speaker_email is not None:
-        talk.speaker_email = payload.speaker_email.strip() or None
+    assigned_speaker_emails: list[str] | None = None
+    raw_speakers = (
+        payload.speaker_emails
+        if payload.speaker_emails is not None
+        else payload.speaker_email
+    )
+    if raw_speakers is not None:
+        talk.speaker_emails = normalize_speaker_emails(raw_speakers)
+        assigned_speaker_emails = list(talk.speaker_emails)
 
     event = (
         talk.event
@@ -863,21 +959,17 @@ def handoff_talk(
                 status_code=HTTPStatus.BAD_REQUEST,
                 detail='Handoff email cannot be sent for talks synced from Eventyay (managed via SSO)',
             )
-        if not talk.speaker_email:
+        if not talk.speaker_emails:
             raise HTTPException(
                 status_code=HTTPStatus.BAD_REQUEST,
                 detail='speaker_email is required to resend handoff email',
             )
 
     now = datetime.now(UTC)
-    handed_off_at = (
-        talk.handed_off_at.replace(tzinfo=UTC)
-        if talk.handed_off_at and talk.handed_off_at.tzinfo is None
-        else talk.handed_off_at
-    )
+    handed_off_at = _normalize_dt(talk.handed_off_at)
     if (
         not is_eventyay
-        and talk.speaker_email
+        and talk.speaker_emails
         and handed_off_at
         and now - handed_off_at < timedelta(seconds=60)
     ):
@@ -890,7 +982,7 @@ def handoff_talk(
     if is_initial_handoff:
         advance(talk, TalkStatus.PENDING_BOUNDS)
 
-    send_email = bool(talk.speaker_email) and not is_eventyay
+    send_email = bool(talk.speaker_emails) and not is_eventyay
     if send_email:
         talk.handed_off_at = now
         talk.handed_off_by_user_id = user.user_id if not user.is_machine else None
@@ -899,7 +991,46 @@ def handoff_talk(
     db.refresh(talk)
 
     if send_email:
-        light_queue.enqueue(job_send_speaker_handoff_email, talk.id)
+        try:
+            light_queue.enqueue(job_send_speaker_handoff_email, talk.id)
+        except (OSError, RedisError, RuntimeError) as exc:
+            logger.error(
+                'Failed to enqueue handoff email for talk %s: %s', talk.id, exc
+            )
+            db.rollback()
+            locked = db.scalar(
+                select(models.Talk)
+                .where(models.Talk.id == talk.id)
+                .with_for_update()
+                .execution_options(populate_existing=True)
+            )
+            if (
+                locked is not None
+                and locked.status == TalkStatus.PENDING_BOUNDS
+                and _normalize_dt(locked.handed_off_at) == _normalize_dt(now)
+            ):
+                locked.status = prior_status
+                locked.handed_off_at = prior_handed_off_at
+                locked.handed_off_by_user_id = prior_handed_off_by
+                if (
+                    assigned_speaker_emails is not None
+                    and locked.speaker_emails == assigned_speaker_emails
+                ):
+                    locked.speaker_emails = prior_speaker_emails
+                (
+                    locked.include_intro,
+                    locked.include_outro,
+                    locked.intro_source,
+                    locked.outro_source,
+                    locked.custom_intro_path,
+                    locked.custom_outro_path,
+                ) = prior_intro_outro
+                locked.updated_at = datetime.now(UTC)
+                db.commit()
+            raise HTTPException(
+                status_code=HTTPStatus.SERVICE_UNAVAILABLE,
+                detail='Handoff email queue is temporarily unavailable; please try again.',
+            ) from exc
 
     if is_initial_handoff:
         client_id = user.client_id if (user and user.is_machine) else None
@@ -1108,6 +1239,8 @@ def abort_talk(
     talk.cut_start = None
     talk.cut_end = None
     talk.cut_segments = None
+    talk.cut_by_email = None
+    talk.cut_at = None
     talk.include_intro = False
     talk.include_outro = False
     talk.intro_source = None
@@ -1187,8 +1320,10 @@ def update_talk(
         talk.start = new_start
     if 'end' in update_data and new_end is not None:
         talk.end = new_end
-    if 'speaker_email' in update_data:
-        talk.speaker_email = payload.speaker_email if payload.speaker_email else None
+    if 'speaker_emails' in update_data:
+        talk.speaker_emails = normalize_speaker_emails(payload.speaker_emails)
+    elif 'speaker_email' in update_data:
+        talk.speaker_emails = normalize_speaker_emails(payload.speaker_email)
 
     try:
         db.commit()
@@ -1381,6 +1516,70 @@ def _extract_string_value(val: Any) -> str | None:
     return s if s else None
 
 
+_SPEAKER_IMPORT_KEYS = (
+    'speaker_emails',
+    'speaker_email',
+    'persons',
+    'speakers',
+    'speaker',
+)
+
+
+def _extract_talk_speaker_emails(
+    t_info: dict[str, Any],
+    speakers_lookup: dict[Any, dict[str, str]],
+) -> list[str]:
+    """Collect all speaker email addresses from supported schedule talk schemas."""
+    collected: list[str] = []
+
+    def _lookup_email(key: Any) -> str | None:
+        if key is None or key == '':
+            return None
+        entry = speakers_lookup.get(key)
+        if entry is None:
+            entry = speakers_lookup.get(str(key))
+        return entry.get('email') if entry else None
+
+    def _add(raw: Any) -> None:
+        if isinstance(raw, list):
+            for item in raw:
+                _add(item)
+        elif val := _extract_string_value(raw):
+            collected.append(val)
+
+    _add(t_info.get('speaker_emails'))
+    _add(t_info.get('speaker_email'))
+    entries: list[Any] = [
+        item
+        for key in ('persons', 'speakers')
+        if isinstance(raw_list := t_info.get(key), list)
+        for item in raw_list
+    ]
+    if (speaker := t_info.get('speaker')) is not None:
+        entries.append(speaker)
+    for entry in entries:
+        if isinstance(entry, dict):
+            if entry.get('email'):
+                _add(entry['email'])
+            else:
+                code = next(
+                    (
+                        val
+                        for k in ('code', 'id', 'guid', 'pk', 'slug')
+                        if (val := entry.get(k)) is not None and val != ''
+                    ),
+                    None,
+                )
+                _add(_lookup_email(code))
+        elif isinstance(entry, (str, int)):
+            if email := _lookup_email(entry):
+                _add(email)
+            elif isinstance(entry, str) and '@' in entry:
+                _add(entry)
+
+    return normalize_speaker_emails(collected)
+
+
 def _parse_duration_seconds(val: str | float | None) -> float | None:
     if val is None:
         return None
@@ -1542,7 +1741,7 @@ async def import_schedule(
                     sp_name = _extract_string_value(
                         sp.get('name') or sp.get('public_name')
                     )
-                    sp_email = sp.get('email')
+                    sp_email = _extract_string_value(sp.get('email'))
                     entry = {'name': sp_name or '', 'email': sp_email or ''}
                     for lookup_key in ('code', 'id', 'guid', 'pk', 'slug'):
                         val = sp.get(lookup_key)
@@ -1703,64 +1902,7 @@ async def import_schedule(
             if not room:
                 room = _extract_string_value(raw_room)
 
-        speaker_email = None
-        if t_info.get('speaker_email'):
-            speaker_email = _extract_string_value(t_info['speaker_email'])
-        elif isinstance(t_info.get('persons'), list):
-            for p in t_info['persons']:
-                if isinstance(p, dict):
-                    if p.get('email'):
-                        speaker_email = _extract_string_value(p['email'])
-                        break
-                    p_code = (
-                        p.get('code')
-                        or p.get('id')
-                        or p.get('guid')
-                        or p.get('pk')
-                        or p.get('slug')
-                    )
-                    lookup_entry = speakers_lookup.get(p_code) or (
-                        speakers_lookup.get(str(p_code)) if p_code is not None else None
-                    )
-                    if lookup_entry and lookup_entry.get('email'):
-                        speaker_email = lookup_entry['email']
-                        break
-        elif isinstance(t_info.get('speakers'), list):
-            for sp in t_info['speakers']:
-                if isinstance(sp, dict):
-                    if sp.get('email'):
-                        speaker_email = _extract_string_value(sp['email'])
-                        break
-                    sp_code = (
-                        sp.get('code')
-                        or sp.get('id')
-                        or sp.get('guid')
-                        or sp.get('pk')
-                        or sp.get('slug')
-                    )
-                    lookup_entry = speakers_lookup.get(sp_code) or (
-                        speakers_lookup.get(str(sp_code))
-                        if sp_code is not None
-                        else None
-                    )
-                    if lookup_entry and lookup_entry.get('email'):
-                        speaker_email = lookup_entry['email']
-                        break
-                elif isinstance(sp, (str, int)):
-                    lookup_entry = speakers_lookup.get(sp) or speakers_lookup.get(
-                        str(sp)
-                    )
-                    if lookup_entry and lookup_entry.get('email'):
-                        speaker_email = lookup_entry['email']
-                        break
-                    if isinstance(sp, str) and '@' in sp:
-                        speaker_email = sp.strip()
-                        break
-        elif isinstance(t_info.get('speaker'), dict):
-            if t_info['speaker'].get('email'):
-                speaker_email = _extract_string_value(t_info['speaker']['email'])
-        elif isinstance(t_info.get('speaker'), str) and '@' in t_info['speaker']:
-            speaker_email = t_info['speaker'].strip()
+        speaker_emails = _extract_talk_speaker_emails(t_info, speakers_lookup)
 
         raw_ext_id = (
             t_info.get('external_id')
@@ -1874,7 +2016,8 @@ async def import_schedule(
                 'room': room,
                 'start': start_dt,
                 'end': end_dt,
-                'speaker_email': speaker_email,
+                'speaker_emails': speaker_emails,
+                'has_speaker_field': any(key in t_info for key in _SPEAKER_IMPORT_KEYS),
                 'external_id': talk_external_id,
             }
         )
@@ -2133,8 +2276,8 @@ async def import_schedule(
             existing.room = resolve_import_room(v_talk['room'])
             existing.start = v_talk['start']
             existing.end = v_talk['end']
-            if v_talk.get('speaker_email'):
-                existing.speaker_email = v_talk['speaker_email']
+            if v_talk.get('has_speaker_field'):
+                existing.speaker_emails = v_talk['speaker_emails']
             if ext_id and not existing.external_id:
                 existing.external_id = ext_id
             imported_count += 1
@@ -2147,7 +2290,7 @@ async def import_schedule(
             room=resolve_import_room(v_talk['room']),
             start=v_talk['start'],
             end=v_talk['end'],
-            speaker_email=v_talk.get('speaker_email'),
+            speaker_emails=v_talk.get('speaker_emails') or [],
             status=TalkStatus.WAITING_FILES,
         )
         db.add(talk)
@@ -2226,7 +2369,14 @@ def create_talk_sso_token(
             detail='Client is not authorized to mint an SSO token for this talk',
         )
 
-    target_email = payload.email if payload else None
+    target_email = (
+        (payload.email.strip() or None) if payload and payload.email else None
+    )
+    if target_email and not talk.has_speaker_email(target_email):
+        raise HTTPException(
+            status_code=HTTPStatus.FORBIDDEN,
+            detail='Speaker email is not assigned to this talk',
+        )
     target_display_name = payload.display_name if payload else None
 
     if payload and payload.expires_in_seconds is not None:
@@ -2302,7 +2452,7 @@ async def attach_room_recording(
         )
         if user.is_platform or user.is_human_admin:
             pass
-        elif user.source in ('api_key', 'sso'):
+        elif user.source in (AuthSource.API_KEY, AuthSource.SSO):
             stmt = stmt.where(models.Event.id.in_(user.event_ids))
         elif user.role != AuthRole.ADMIN:
             stmt = stmt.where(models.Event.created_by_user_id == user.user_id)
@@ -2692,6 +2842,8 @@ async def attach_room_recording(
                 talk.cut_start = None
                 talk.cut_end = None
                 talk.cut_segments = None
+            talk.cut_by_email = None
+            talk.cut_at = None
 
             talk_ids.append(talk.id)
 

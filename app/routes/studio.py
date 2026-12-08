@@ -19,9 +19,9 @@ from sqlalchemy import and_, delete, false, func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from .. import models, schemas
-from ..auth import CurrentUser, hash_api_key
+from ..auth import CurrentUser, hash_api_key, is_sso_talk_authorized
 from ..config import get_setting, settings
-from ..consts import AuthRole, SSOScopeType, TalkStatus
+from ..consts import AuthRole, AuthSource, SSOScopeType, TalkStatus
 from ..db import get_db
 from ..queue import light_queue
 from ..security import SSOTokenPayload, decode_sso_token
@@ -117,22 +117,13 @@ def _authorize_studio_talk(
                     status_code=HTTPStatus.NOT_FOUND,
                     detail=not_found_detail,
                 )
-            authorized = (
-                sso_payload.scope_type == SSOScopeType.TALK
-                and sso_payload.scope_id == talk.id
-            ) or (
-                sso_payload.scope_type == SSOScopeType.EVENT
-                and sso_payload.scope_id == talk.event_id
-                and (
-                    sso_payload.role != AuthRole.SPEAKER
-                    or (
-                        talk.speaker_email
-                        and sso_payload.email is not None
-                        and talk.speaker_email.lower() == sso_payload.email.lower()
-                    )
-                )
-            )
-            if not authorized:
+            if not is_sso_talk_authorized(
+                sso_payload.scope_type,
+                sso_payload.scope_id,
+                sso_payload.role,
+                sso_payload.email,
+                talk,
+            ):
                 raise HTTPException(
                     status_code=HTTPStatus.NOT_FOUND,
                     detail=not_found_detail,
@@ -142,7 +133,7 @@ def _authorize_studio_talk(
                     email=sso_payload.email,
                     display_name=sso_payload.display_name,
                     role=sso_payload.role,
-                    source='sso',
+                    source=AuthSource.SSO,
                     event_ids=[sso_payload.scope_id]
                     if sso_payload.scope_type == SSOScopeType.EVENT
                     else [],
@@ -165,11 +156,7 @@ def _authorize_studio_talk(
             )
         authorized = (
             user.role == AuthRole.ADMIN
-            or (
-                talk.speaker_email
-                and user.email
-                and talk.speaker_email.lower() == user.email.lower()
-            )
+            or talk.has_speaker_email(user.email)
             or bool(talk.event and talk.event.created_by_user_id == user.id)
         )
         if not authorized:
@@ -188,12 +175,7 @@ def _authorize_studio_talk(
                 status_code=HTTPStatus.NOT_FOUND,
                 detail=not_found_detail,
             )
-        if (
-            user.role == AuthRole.USER
-            and talk.speaker_email
-            and user.email
-            and talk.speaker_email.lower() == user.email.lower()
-        ):
+        if user.role == AuthRole.USER and talk.has_speaker_email(user.email):
             user.role = AuthRole.SPEAKER
             db.commit()
         if hasattr(request, 'state'):
@@ -488,7 +470,7 @@ def _render_talks_page(
                 speaker_events = (
                     select(models.Talk.event_id)
                     .where(
-                        models.Talk.speaker_email == user.email.lower(),
+                        models.Talk.speaker_emails.contains([user.email.lower()]),
                         models.Talk.event_id.isnot(None),
                     )
                     .scalar_subquery()
@@ -523,29 +505,38 @@ def _render_talks_page(
         and user.email
         and user.role == AuthRole.USER
         and db.scalar(
-            select(models.Talk).where(models.Talk.speaker_email == user.email.lower())
+            select(models.Talk.id).where(
+                models.Talk.speaker_emails.contains([user.email.lower()])
+            )
         )
     ):
         user.role = AuthRole.SPEAKER
         db.commit()
     if user and user.role == AuthRole.SPEAKER and user.email:
-        scope = models.Talk.speaker_email == user.email.lower()
+        scope = models.Talk.speaker_emails.contains([user.email.lower()])
     else:
-        scope = models.Talk.event_id.in_([e.id for e in user_events])
+        event_scope_ids = (
+            [e.id for e in user_events if e.created_by_user_id == user.id]
+            if user and not sso_user
+            else [e.id for e in user_events]
+        )
+        scope = models.Talk.event_id.in_(event_scope_ids)
         if sso_user and sso_user.role == AuthRole.SPEAKER:
             if sso_user.email:
                 scope = and_(
                     scope,
-                    func.lower(models.Talk.speaker_email) == sso_user.email.lower(),
+                    models.Talk.speaker_emails.contains(
+                        [sso_user.email.strip().lower()]
+                    ),
                 )
             else:
                 # Event-scoped speaker tokens always carry an email (enforced
                 # at decode time); a missing one grants no visible talks.
                 scope = and_(scope, false())
-        elif user and user.email and user.role != AuthRole.ADMIN:
+        elif user and user.email:
             scope = or_(
                 scope,
-                models.Talk.speaker_email == user.email.lower(),
+                models.Talk.speaker_emails.contains([user.email.lower()]),
             )
     if event_id is not None:
         scope = and_(scope, models.Talk.event_id == event_id)
@@ -851,24 +842,28 @@ def studio(
                 status_code=HTTPStatus.FORBIDDEN,
                 detail='SSO token is not authorized for this talk',
             )
-        if sso_payload.scope_type == SSOScopeType.EVENT:
+        if sso_payload.scope_type == SSOScopeType.EVENT or (
+            sso_payload.role == AuthRole.SPEAKER and sso_payload.email is not None
+        ):
             talk_obj = db.scalar(select(models.Talk).where(models.Talk.id == talk_id))
             if not talk_obj:
-                raise HTTPException(status_code=404, detail='Talk not found')
-            if talk_obj.event_id != sso_payload.scope_id:
                 raise HTTPException(
-                    status_code=HTTPStatus.FORBIDDEN,
-                    detail='SSO token is not authorized for this event',
+                    status_code=HTTPStatus.NOT_FOUND, detail='Talk not found'
                 )
-            if sso_payload.role == AuthRole.SPEAKER and not (
-                talk_obj.speaker_email
-                and sso_payload.email is not None
-                and talk_obj.speaker_email.lower() == sso_payload.email.lower()
+            if not is_sso_talk_authorized(
+                sso_payload.scope_type,
+                sso_payload.scope_id,
+                sso_payload.role,
+                sso_payload.email,
+                talk_obj,
             ):
-                raise HTTPException(
-                    status_code=HTTPStatus.FORBIDDEN,
-                    detail='SSO token is not authorized for this talk',
+                detail = (
+                    'SSO token is not authorized for this event'
+                    if sso_payload.scope_type == SSOScopeType.EVENT
+                    and talk_obj.event_id != sso_payload.scope_id
+                    else 'SSO token is not authorized for this talk'
                 )
+                raise HTTPException(status_code=HTTPStatus.FORBIDDEN, detail=detail)
 
         is_secure = (request.url.scheme == 'https') or (
             settings.environment.lower() in ('production', 'prod')
@@ -978,26 +973,12 @@ def studio(
 
     preview_urls = [a['url'] for a in media_assets]
 
-    is_speaker = (
-        (
-            sso_user.role == AuthRole.SPEAKER
-            or bool(
-                talk.speaker_email
-                and sso_user.email
-                and talk.speaker_email.lower() == sso_user.email.lower()
-            )
-        )
-        if sso_user
-        else (
-            (user is not None and user.role == AuthRole.SPEAKER)
-            or bool(
-                talk.speaker_email
-                and user is not None
-                and user.email
-                and talk.speaker_email.lower() == user.email.lower()
-            )
-        )
+    viewer = sso_user or user
+    is_speaker = bool(
+        viewer
+        and (viewer.role == AuthRole.SPEAKER or talk.has_speaker_email(viewer.email))
     )
+    viewer_email = viewer.email if viewer and viewer.email else None
 
     if hasattr(request, 'state'):
         request.state.is_speaker = is_speaker
@@ -1035,6 +1016,7 @@ def studio(
             'preview_urls': preview_urls,
             'all_statuses': ALL_STATUSES,
             'is_speaker': is_speaker,
+            'viewer_email': viewer_email,
             'is_other_organizer_talk': is_other_organizer_talk,
             'is_from_admin': is_from_admin,
             'back_url': back_url,
