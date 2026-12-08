@@ -100,16 +100,24 @@ def dispatch_talk_webhook(
                 )
             except RedisError as exc:
                 logger.warning(
-                    'Failed to enqueue %s webhook for talk %d to client %s: %s',
-                    event_name,
-                    talk.id,
-                    client.id,
-                    exc,
+                    'Failed to enqueue webhook',
+                    extra={
+                        'event': 'webhook_enqueue_failed',
+                        'webhook_event': event_name,
+                        'talk_id': talk.id,
+                        'event_id': talk.event_id,
+                        'client_id': client.id,
+                        'error_type': type(exc).__name__,
+                    },
                 )
     except SQLAlchemyError as exc:
         logger.warning(
-            'Failed to dispatch %s webhook for talk %d: %s',
-            event_name,
-            talk.id,
-            exc,
+            'Failed to dispatch webhook',
+            extra={
+                'event': 'webhook_dispatch_failed',
+                'webhook_event': event_name,
+                'talk_id': talk.id,
+                'event_id': talk.event_id,
+                'error_type': type(exc).__name__,
+            },
         )

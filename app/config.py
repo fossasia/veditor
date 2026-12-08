@@ -71,6 +71,7 @@ class Settings(BaseSettings):
     encoder_threads: PositiveInt | None = None
 
     environment: str = 'development'
+    log_level: str = 'INFO'
     base_url: str = ''
     session_secret: str | None = None
     jwt_algorithm: str = 'HS256'
@@ -304,6 +305,7 @@ EXCLUDED_SETTING_KEYS: frozenset[str] = frozenset(
         'ingest_roots',
         'storage_backend',
         'smtp_password',
+        'log_level',
     }
 )
 

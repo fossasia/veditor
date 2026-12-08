@@ -12,6 +12,26 @@ from .config import settings
 logger = logging.getLogger(__name__)
 
 
+def _log_storage_failure(
+    op: str, key: str, exc: BaseException, *, level: int = logging.ERROR
+) -> None:
+    parts = key.split('/', 2)
+    talk_id = int(parts[0]) if parts and parts[0].isdigit() else None
+    stage = parts[1] if len(parts) >= 2 else None
+    logger.log(
+        level,
+        'Storage operation failed',
+        extra={
+            'event': 'storage_op_failed',
+            'op': op,
+            'talk_id': talk_id,
+            'stage': stage,
+            'error_type': type(exc).__name__,
+            'errno': getattr(exc, 'errno', None),
+        },
+    )
+
+
 class StorageKeyNotFoundError(FileNotFoundError):
     """Raised when a requested key is not found in the storage backend."""
 
@@ -137,15 +157,17 @@ class LocalDiskBackend(StorageBackend):
                 else:
                     with open(source, 'rb') as f_in:
                         shutil.copyfileobj(f_in, tmp)
-            except Exception:
+            except Exception as exc:
                 tmp.close()
                 Path(tmp.name).unlink(missing_ok=True)
+                _log_storage_failure('put', key, exc)
                 raise
 
         try:
             os.replace(tmp.name, target_path)
-        except Exception:
+        except Exception as exc:
             Path(tmp.name).unlink(missing_ok=True)
+            _log_storage_failure('put', key, exc)
             raise
 
     def link_or_copy(self, key: str, source: Path) -> None:
@@ -169,15 +191,17 @@ class LocalDiskBackend(StorageBackend):
             try:
                 with open(source, 'rb') as f_in:
                     shutil.copyfileobj(f_in, tmp)
-            except Exception:
+            except Exception as exc:
                 tmp.close()
                 Path(tmp.name).unlink(missing_ok=True)
+                _log_storage_failure('link_or_copy', key, exc)
                 raise
 
         try:
             os.replace(tmp.name, target_path)
-        except Exception:
+        except Exception as exc:
             Path(tmp.name).unlink(missing_ok=True)
+            _log_storage_failure('link_or_copy', key, exc)
             raise
 
     def get(self, key: str) -> Path:

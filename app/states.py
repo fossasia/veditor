@@ -1,7 +1,11 @@
+import logging
 from datetime import UTC, datetime
 from typing import Protocol
 
 from .consts import TalkStatus
+
+
+logger = logging.getLogger(__name__)
 
 
 class InvalidTransitionError(Exception):
@@ -70,4 +74,13 @@ def advance(talk: TalkLike, new_state: TalkStatus) -> TalkLike:
 
     talk.status = new_state
     talk.updated_at = datetime.now(UTC)
+    logger.info(
+        'Talk state changed',
+        extra={
+            'event': 'talk_state_changed',
+            'talk_id': getattr(talk, 'id', None),
+            'from_status': str(current_state),
+            'to_status': str(new_state),
+        },
+    )
     return talk

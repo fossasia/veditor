@@ -2,6 +2,7 @@ import http.cookiejar
 import logging
 import re
 import tempfile
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -14,6 +15,7 @@ from urllib.request import Request
 import av
 
 from .config import settings
+from .log import redact_url
 from .schemas import RecordingIngestRequest
 from .storage import StorageBackend
 
@@ -263,6 +265,7 @@ def download_media_url(url: str, output_path: Path) -> Path:
     Returns the path to the downloaded file.
     """
     resolved_url = resolve_direct_media_url(url)
+    redacted = redact_url(url)
     # storage-boundary-exempt: upload staging directory
     output_path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -285,6 +288,12 @@ def download_media_url(url: str, output_path: Path) -> Path:
     }
 
     req = Request(resolved_url, headers=headers)
+    start = time.monotonic()
+    logger.info(
+        'Starting media download from %s',
+        redacted,
+        extra={'event': 'media_download_started', 'source_url': redacted},
+    )
 
     try:
         resp = opener.open(req, timeout=120)
@@ -357,13 +366,40 @@ def download_media_url(url: str, output_path: Path) -> Path:
                     )
 
         if downloaded_bytes == 0:
-            raise ValueError(f"Downloaded media from '{url}' is empty (0 bytes)")
+            raise ValueError(f"Downloaded media from '{redacted}' is empty (0 bytes)")
 
         # Atomically replace destination path
         temp_target.replace(output_path)
+        duration_ms = round((time.monotonic() - start) * 1000.0, 2)
+        logger.info(
+            'Media download finished',
+            extra={
+                'event': 'media_download_finished',
+                'source_url': redacted,
+                'bytes': downloaded_bytes,
+                'duration_ms': duration_ms,
+                'outcome': 'ok',
+            },
+        )
         return output_path
 
-    except Exception:
+    except Exception as exc:
+        duration_ms = round((time.monotonic() - start) * 1000.0, 2)
+        logger.warning(
+            'Media download failed from %s (%s)',
+            redacted,
+            type(exc).__name__,
+            extra={
+                'event': 'media_download_failed',
+                'source_url': redacted,
+                'duration_ms': duration_ms,
+                'error_type': type(exc).__name__,
+                'status_code': getattr(exc, 'code', None)
+                if isinstance(exc, urllib.error.HTTPError)
+                else None,
+                'outcome': 'failed',
+            },
+        )
         # Clean up partial download files
         # storage-boundary-exempt: cleanup partial download on failure
         temp_target.unlink(missing_ok=True)
