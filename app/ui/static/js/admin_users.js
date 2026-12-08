@@ -35,7 +35,7 @@ document.addEventListener('DOMContentLoaded', () => {
       select.disabled = true;
 
       try {
-        const resp = await fetch(`/admin/users/${userId}/promote`, {
+        const resp = await (window.authFetch || fetch)(`/admin/users/${userId}/promote`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -103,7 +103,7 @@ document.addEventListener('DOMContentLoaded', () => {
       btn.disabled = true;
 
       try {
-        const resp = await fetch(`/admin/users/${userId}/${action}`, {
+        const resp = await (window.authFetch || fetch)(`/admin/users/${userId}/${action}`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -194,7 +194,7 @@ document.addEventListener('DOMContentLoaded', () => {
     btn.textContent = 'Approving…';
 
     try {
-      const resp = await fetch(`/admin/users/${userId}/promote`, {
+      const resp = await (window.authFetch || fetch)(`/admin/users/${userId}/promote`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
         body: JSON.stringify({ role: 'organizer' }),

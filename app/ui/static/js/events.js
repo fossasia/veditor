@@ -300,7 +300,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (apiKeysEmpty) apiKeysEmpty.classList.add('api-key-alert-hidden');
 
     try {
-      const resp = await fetch(`/events/${eventId}/api-keys`);
+      const resp = await (window.authFetch || fetch)(`/events/${eventId}/api-keys`);
       if (!resp.ok) {
         renderApiKeysStatus(`Failed to load keys (${resp.status})`, true);
         return;
@@ -400,7 +400,7 @@ document.addEventListener('DOMContentLoaded', () => {
           b.disabled = true;
           b.textContent = 'Revoking...';
           try {
-            const delResp = await fetch(`/events/${eventId}/api-keys/${keyId}`, { method: 'DELETE' });
+            const delResp = await (window.authFetch || fetch)(`/events/${eventId}/api-keys/${keyId}`, { method: 'DELETE' });
             if (delResp.ok) {
               if (newKeyAlert) newKeyAlert.classList.add('api-key-alert-hidden');
               if (newKeyInput) newKeyInput.value = '';
@@ -450,7 +450,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const currentGen = ++webhookLoadGeneration;
 
     try {
-      const resp = await fetch(`/events/${eventId}/webhook`);
+      const resp = await (window.authFetch || fetch)(`/events/${eventId}/webhook`);
       if (currentActiveEventId !== eventId || currentGen !== webhookLoadGeneration) return;
       if (!resp.ok) {
         setWebhookBadge('Error', 'neutral');
@@ -558,7 +558,7 @@ document.addEventListener('DOMContentLoaded', () => {
       btnGenerateKey.textContent = hasKey ? 'Regenerating...' : 'Generating...';
 
       try {
-        const resp = await fetch(`/events/${currentActiveEventId}/api-keys`, {
+        const resp = await (window.authFetch || fetch)(`/events/${currentActiveEventId}/api-keys`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ name: 'Platform Integration Key' }),
@@ -673,7 +673,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (url) body.url = url;
         if (secret) body.secret = secret;
 
-        const resp = await fetch(`/events/${currentActiveEventId}/webhook/test`, {
+        const resp = await (window.authFetch || fetch)(`/events/${currentActiveEventId}/webhook/test`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(body),
@@ -713,7 +713,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const payload = { url };
         if (secret) payload.secret = secret;
 
-        const resp = await fetch(`/events/${currentActiveEventId}/webhook`, {
+        const resp = await (window.authFetch || fetch)(`/events/${currentActiveEventId}/webhook`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload),
@@ -756,7 +756,7 @@ document.addEventListener('DOMContentLoaded', () => {
       btnDeleteWebhook.textContent = 'Clearing...';
 
       try {
-        const resp = await fetch(`/events/${currentActiveEventId}/webhook`, {
+        const resp = await (window.authFetch || fetch)(`/events/${currentActiveEventId}/webhook`, {
           method: 'DELETE',
         });
         if (resp.ok) {
