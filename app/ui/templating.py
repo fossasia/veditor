@@ -10,6 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from starlette.requests import Request
 
+from .. import i18n as app_i18n
 from .. import models
 from ..auth import CurrentUser
 from ..config import settings
@@ -28,8 +29,16 @@ _TEMPLATES_DIR = Path(__file__).parent / 'templates'
 
 _env = jinja2.Environment(
     loader=jinja2.FileSystemLoader(str(_TEMPLATES_DIR)),
+    extensions=['jinja2.ext.i18n'],
     autoescape=jinja2.select_autoescape(['html', 'jinja', 'xml']),
     cache_size=0,
+)
+_env.install_gettext_callables(  # type: ignore[attr-defined]
+    gettext=app_i18n.gettext,
+    ngettext=app_i18n.ngettext,
+    newstyle=True,
+    pgettext=app_i18n.pgettext,
+    npgettext=app_i18n.npgettext,
 )
 _env_globals: dict[str, Any] = _env.globals
 _env_globals['UTC'] = UTC
@@ -139,7 +148,15 @@ def auth_context_processor(request: Request) -> dict[str, Any]:
     }
 
 
+def i18n_context_processor(_request: Request) -> dict[str, Any]:
+    return {
+        'locale': app_i18n.get_current_locale(),
+        'supported_locales': app_i18n.SUPPORTED_LOCALES,
+    }
+
+
 auth_context_processors: list[Callable[[Request], dict[str, Any]]] = [
-    auth_context_processor
+    auth_context_processor,
+    i18n_context_processor,
 ]
 templates = Jinja2Templates(env=_env, context_processors=auth_context_processors)
