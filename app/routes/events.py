@@ -333,6 +333,42 @@ def update_event(
     return event
 
 
+def delete_event_records_and_media(
+    event: models.Event,
+    db: Session,
+    storage: StorageBackend,
+) -> None:
+    """Cancel talk jobs, delete event DB records, then delete stored recordings."""
+    talks = list(event.talks)
+    for talk in talks:
+        _cancel_talk_jobs(talk.id, storage)
+
+    rec_keys = [
+        key
+        for key in db.scalars(
+            select(models.RoomRecording.storage_key).where(
+                models.RoomRecording.event_id == event.id,
+                models.RoomRecording.storage_key.is_not(None),
+            )
+        )
+        if key
+    ]
+
+    for talk in talks:
+        db.execute(delete(models.Review).where(models.Review.talk_id == talk.id))
+        db.execute(delete(models.Job).where(models.Job.talk_id == talk.id))
+        db.delete(talk)
+
+    db.delete(event)
+    db.commit()
+
+    for key in rec_keys:
+        try:
+            storage.delete(key)
+        except (OSError, ValueError) as exc:
+            logger.warning('Failed deleting recording storage %s: %s', key, exc)
+
+
 @router.delete('/{event_id}')
 def delete_event(
     event_id: int,
@@ -352,17 +388,7 @@ def delete_event(
     if not event:
         raise HTTPException(status_code=HTTPStatus.NOT_FOUND, detail='Event not found')
 
-    talks = list(event.talks)
-    for talk in talks:
-        _cancel_talk_jobs(talk.id, storage)
-
-    for talk in talks:
-        db.execute(delete(models.Review).where(models.Review.talk_id == talk.id))
-        db.execute(delete(models.Job).where(models.Job.talk_id == talk.id))
-        db.delete(talk)
-
-    db.delete(event)
-    db.commit()
+    delete_event_records_and_media(event, db, storage)
     return {'status': 'ok', 'deleted_id': event_id}
 
 

@@ -41,19 +41,32 @@ from ..auth import (
     require_role,
 )
 from ..config import get_setting, settings
-from ..consts import AuthRole, JobKind, JobStatus, SSOScopeType, TalkStatus
+from ..consts import (
+    AuthRole,
+    JobKind,
+    JobStatus,
+    RecordingStatus,
+    SSOScopeType,
+    TalkStatus,
+)
 from ..db import get_db
 from ..ingest import (
+    BumperUploadTooLargeError,
     IngestPathRejectedError,
     InsufficientStorageError,
-    get_bumper_staging_dir,
     get_upload_staging_dir,
     stage_custom_clip,
     stage_recording,
+    stage_uploaded_bumper,
     validate_media_file,
 )
 from ..models import Talk
-from ..pipeline.detect import container_duration_seconds
+from ..pipeline.detect import (
+    compute_talk_cut_bounds,
+    container_creation_time,
+    container_duration_seconds,
+    resolve_recording_start,
+)
 from ..queue import heavy_queue, light_queue
 from ..schemas import (
     JobRead,
@@ -67,6 +80,7 @@ from ..states import advance
 from ..storage import StorageBackend, cleanup_intermediates, get_storage_backend
 from ..tasks import (
     STAGE_CONFIG,
+    cleanup_staged_backups,
     dispatch_assembly,
     job_cut,
     job_cut_multi,
@@ -74,6 +88,7 @@ from ..tasks import (
     job_ingest,
     job_ingest_room_url,
     job_send_speaker_handoff_email,
+    restore_staged_media,
 )
 from ..webhook import dispatch_talk_webhook
 
@@ -84,6 +99,27 @@ router = APIRouter(
     prefix='/talks',
     tags=['talks'],
 )
+
+
+def _cancel_detecting_talks(
+    talks: list[models.Talk],
+    db: Session,
+) -> set[int]:
+    """Cancel active jobs for DETECTING talks; mark cancelled ones BROKEN if a later cancel fails."""
+    cancelled_tids: set[int] = set()
+    try:
+        for t in talks:
+            if t.status == TalkStatus.DETECTING:
+                _cancel_talk_jobs(t.id)
+                cancelled_tids.add(t.id)
+    except Exception:
+        for t in talks:
+            if t.id in cancelled_tids:
+                t.status = TalkStatus.BROKEN
+        if cancelled_tids:
+            db.commit()
+        raise
+    return cancelled_tids
 
 
 def _lock_event_for_room_operation(db: Session, event_id: int) -> None:
@@ -727,35 +763,17 @@ def upload_bumper_file(
             detail="Bumper kind must be 'intro' or 'outro'",
         )
 
-    staging_dir = get_bumper_staging_dir()
-    ext = Path(file.filename or 'bumper.mp4').suffix or '.mp4'
-    staged_path = (
-        staging_dir / f'bumper_{talk_id}_{kind}_{uuid.uuid4().hex}{ext}'
-    ).resolve()
-
-    max_size = settings.max_bumper_upload_size_bytes
-    total_bytes = 0
     try:
-        # Keep only the latest unsubmitted upload for each talk and bumper kind.
-        for previous_path in staging_dir.glob(f'bumper_{talk_id}_{kind}_*'):
-            if previous_path != staged_path and previous_path.is_file():
-                # storage-boundary-exempt: remove superseded bumper staging upload
-                previous_path.unlink()
-
-        # storage-boundary-exempt: bumper staging upload
-        with open(staged_path, 'wb') as f_out:
-            while chunk := file.file.read(1024 * 1024):
-                total_bytes += len(chunk)
-                if total_bytes > max_size:
-                    raise HTTPException(
-                        status_code=HTTPStatus.CONTENT_TOO_LARGE,
-                        detail=f'Bumper file exceeds maximum allowed size of {max_size} bytes',
-                    )
-                f_out.write(chunk)
-    except Exception:
-        # storage-boundary-exempt: bumper staging cleanup
-        staged_path.unlink(missing_ok=True)
-        raise
+        staged_path = stage_uploaded_bumper(
+            file.file,
+            file.filename,
+            f'bumper_{talk_id}_{kind}_',
+        )
+    except BumperUploadTooLargeError as exc:
+        raise HTTPException(
+            status_code=HTTPStatus.CONTENT_TOO_LARGE,
+            detail=str(exc),
+        ) from exc
 
     return {
         'path': f'bumpers/{staged_path.name}',
@@ -2277,6 +2295,7 @@ async def attach_room_recording(
     source_path: Annotated[str | None, Form()] = None,
     recording_start: Annotated[datetime | None, Form()] = None,
     target_date: Annotated[date | None, Form()] = None,
+    stage_only: Annotated[bool, Form()] = False,
 ) -> RoomRecordingAttachResponse:
     """Attach a continuous room recording to scheduled sessions in that room.
 
@@ -2289,6 +2308,11 @@ async def attach_room_recording(
             detail='Room name is required',
         )
     room = room.strip()
+    creator_id = (
+        db.scalar(select(models.User.id).where(models.User.id == user.user_id))
+        if (not user.is_machine and not user.is_sso and user.user_id is not None)
+        else None
+    )
 
     # Resolve and authorize event
     if event_id is not None:
@@ -2328,6 +2352,12 @@ async def attach_room_recording(
             detail=f'Event {event_id} not found',
         )
     tz = event.event_tz
+    if recording_start is not None:
+        recording_start = (
+            recording_start.replace(tzinfo=tz)
+            if recording_start.tzinfo is None
+            else recording_start.astimezone(tz)
+        ).astimezone(UTC)
 
     all_room_talks = list(
         db.scalars(
@@ -2415,19 +2445,30 @@ async def attach_room_recording(
                 detail='video_url must start with http:// or https://',
             )
 
-        talk_ids = [t.id for t in eligible_talks]
-        talks_to_cancel = [
-            t.id for t in eligible_talks if t.status == TalkStatus.DETECTING
-        ]
-        for tid in talks_to_cancel:
-            _cancel_talk_jobs(tid)
-
-        prev_statuses = {t.id: t.status for t in eligible_talks}
-        for talk in eligible_talks:
-            talk.status = TalkStatus.DETECTING
-        db.commit()
-
         rec_start_iso = recording_start.isoformat() if recording_start else None
+        talk_ids: list[int] = []
+        prev_statuses: dict[int, TalkStatus] = {}
+        cancelled_tids: set[int] = set()
+        if not stage_only:
+            talk_ids = [t.id for t in eligible_talks]
+            cancelled_tids = _cancel_detecting_talks(eligible_talks, db)
+            prev_statuses = {t.id: t.status for t in eligible_talks}
+            for talk in eligible_talks:
+                talk.status = TalkStatus.DETECTING
+
+        room_rec = models.RoomRecording(
+            event_id=event_id,
+            room=room,
+            source_url=clean_url,
+            recording_start=recording_start,
+            target_date=target_date,
+            status=RecordingStatus.PENDING_ANALYSIS,
+            created_by_user_id=creator_id,
+        )
+        db.add(room_rec)
+        db.commit()
+        db.refresh(room_rec)
+
         try:
             heavy_queue.enqueue(
                 job_ingest_room_url,
@@ -2436,12 +2477,19 @@ async def attach_room_recording(
                 clean_url,
                 recording_start_iso=rec_start_iso,
                 talk_ids=talk_ids,
-                job_timeout=3600,
+                recording_id=room_rec.id,
+                stage_only=stage_only,
+                target_date=target_date,
+                job_timeout=STAGE_CONFIG[JobKind.INGEST]['job_timeout'],
             )
         except (OSError, RedisError, RuntimeError) as exc:
             logger.error('Failed to enqueue room URL ingest job: %s', exc)
             for talk in eligible_talks:
-                talk.status = prev_statuses.get(talk.id, TalkStatus.WAITING_FILES)
+                if talk.id in cancelled_tids:
+                    talk.status = TalkStatus.BROKEN
+                elif talk.id in prev_statuses:
+                    talk.status = prev_statuses[talk.id]
+            room_rec.status = RecordingStatus.BROKEN
             db.commit()
             raise HTTPException(
                 status_code=HTTPStatus.SERVICE_UNAVAILABLE,
@@ -2449,7 +2497,8 @@ async def attach_room_recording(
             ) from exc
 
         logger.info(
-            "Queued URL room recording ingest for %d talks in room '%s' (event %d) from %s",
+            "Queued URL room recording ingest (stage_only=%s) for %d talks in room '%s' (event %d) from %s",
+            stage_only,
             len(talk_ids),
             room,
             event_id,
@@ -2463,6 +2512,7 @@ async def attach_room_recording(
             talk_ids=talk_ids,
             recording_duration_seconds=None,
             target_date=target_date,
+            recording_id=room_rec.id,
         )
 
     # Stage media
@@ -2548,16 +2598,15 @@ async def attach_room_recording(
     # Validate media file & probe duration
     try:
 
-        def _probe_media(p: Path) -> tuple[float | None, str | None]:
+        def _probe_media(p: Path) -> tuple[float | None, datetime | None]:
             validate_media_file(p)
             with av.open(str(p)) as container:
-                dur = container_duration_seconds(container)
-                c_time = container.metadata.get('creation_time')
-                if not c_time and container.streams.video:
-                    c_time = container.streams.video[0].metadata.get('creation_time')
-                return dur, c_time
+                return (
+                    container_duration_seconds(container),
+                    container_creation_time(container),
+                )
 
-        duration, creation_time_str = await anyio.to_thread.run_sync(
+        duration, creation_time = await anyio.to_thread.run_sync(
             _probe_media, staged_path
         )
     except IngestPathRejectedError as exc:
@@ -2603,33 +2652,23 @@ async def attach_room_recording(
             detail=f'Insufficient storage: required {required_bytes} bytes, but only {available_bytes} bytes available',
         )
 
-    # Filter talks by schedule window if recording_start is specified
-    rec_start = recording_start
-    if rec_start is None and creation_time_str:
-        try:
-            parsed_dt = datetime.fromisoformat(creation_time_str)
-            if parsed_dt.tzinfo is None:
-                parsed_dt = parsed_dt.replace(tzinfo=UTC)
-            cand_end = parsed_dt + timedelta(seconds=duration)
-            if any(
-                (t.start.replace(tzinfo=UTC) if t.start.tzinfo is None else t.start)
-                < cand_end
-                and (t.end.replace(tzinfo=UTC) if t.end.tzinfo is None else t.end)
-                > parsed_dt
-                for t in eligible_talks
-            ):
-                rec_start = parsed_dt
-        except ValueError, TypeError:
-            pass
-
+    # Resolve recording start time and match talks in window
+    rec_start = resolve_recording_start(
+        eligible_talks,
+        duration,
+        explicit_start=recording_start,
+        creation_time=creation_time,
+        target_date=target_date,
+        event_tz=tz,
+    )
     if rec_start is None:
-        rec_start = min(
-            t.start.replace(tzinfo=UTC) if t.start.tzinfo is None else t.start
-            for t in eligible_talks
+        if is_ephemeral_upload:
+            # storage-boundary-exempt: upload staging cleanup
+            staged_path.unlink(missing_ok=True)
+        raise HTTPException(
+            status_code=HTTPStatus.CONFLICT,
+            detail='Recording does not overlap any eligible talks',
         )
-
-    if rec_start.tzinfo is None:
-        rec_start = rec_start.replace(tzinfo=UTC)
 
     rec_end = rec_start + timedelta(seconds=duration)
     matched_talks = [
@@ -2644,19 +2683,47 @@ async def attach_room_recording(
             # storage-boundary-exempt: upload staging cleanup
             staged_path.unlink(missing_ok=True)
         raise HTTPException(
-            status_code=HTTPStatus.BAD_REQUEST,
-            detail=f"No scheduled talks in room '{room}' match recording window ({rec_start} to {rec_end})",
+            status_code=HTTPStatus.CONFLICT,
+            detail='Recording does not overlap any eligible talks',
         )
 
     # Zero-copy stage into each talk's storage & advance state
     talk_ids = []
     staged_keys = []
     replaced_backups: dict[str, str] = {}
-    talks_to_cancel = [t.id for t in matched_talks if t.status == TalkStatus.DETECTING]
 
-    # Cancel previous detection jobs before modifying or overwriting storage assets
-    for tid in talks_to_cancel:
-        _cancel_talk_jobs(tid)
+    room_rec = models.RoomRecording(
+        event_id=event_id,
+        room=room,
+        recording_start=rec_start,
+        target_date=target_date,
+        duration_seconds=duration,
+        status=RecordingStatus.READY,
+        created_by_user_id=creator_id,
+    )
+    db.add(room_rec)
+    db.flush()
+    room_rec.storage_key = f'recordings/{room_rec.id}/recording.mp4'
+    await anyio.to_thread.run_sync(
+        storage.link_or_copy, room_rec.storage_key, staged_path
+    )
+
+    if stage_only:
+        db.commit()
+        if is_ephemeral_upload:
+            # storage-boundary-exempt: upload staging cleanup
+            staged_path.unlink(missing_ok=True)
+        return schemas.RoomRecordingAttachResponse(
+            attached_count=0,
+            room=room,
+            event_id=event_id,
+            talk_ids=[],
+            recording_duration_seconds=duration,
+            target_date=target_date,
+            recording_id=room_rec.id,
+        )
+
+    _cancel_detecting_talks(matched_talks, db)
 
     try:
         for talk in matched_talks:
@@ -2671,64 +2738,25 @@ async def attach_room_recording(
             await anyio.to_thread.run_sync(storage.link_or_copy, raw_key, staged_path)
             staged_keys.append(raw_key)
 
+            talk.room_recording_id = room_rec.id
             talk.status = TalkStatus.DETECTING
             talk.raw_duration_seconds = duration
 
-            talk_start_utc = (
-                talk.start.replace(tzinfo=UTC)
-                if talk.start.tzinfo is None
-                else talk.start
+            talk.cut_start, talk.cut_end = compute_talk_cut_bounds(
+                talk.start, talk.end, rec_start, duration
             )
-            talk_end_utc = (
-                talk.end.replace(tzinfo=UTC) if talk.end.tzinfo is None else talk.end
-            )
-            offset_start = max(0.0, (talk_start_utc - rec_start).total_seconds())
-            offset_end = min(duration, (talk_end_utc - rec_start).total_seconds())
-            if offset_end > offset_start:
-                talk.cut_start = offset_start
-                talk.cut_end = offset_end
-                talk.cut_segments = [{'start': offset_start, 'end': offset_end}]
-            else:
-                talk.cut_start = None
-                talk.cut_end = None
-                talk.cut_segments = None
+            talk.cut_segments = [{'start': talk.cut_start, 'end': talk.cut_end}]
 
             talk_ids.append(talk.id)
 
         db.commit()
 
-        # Success: clean up temporary backup files
-        for b_key in replaced_backups.values():
-            try:
-                storage.delete(b_key)
-            except (OSError, ValueError) as exc:
-                logger.debug('Failed removing backup %s: %s', b_key, exc)
+        cleanup_staged_backups(storage, replaced_backups)
     except Exception:
         db.rollback()
-        for key in staged_keys:
-            if key in replaced_backups:
-                b_key = replaced_backups[key]
-                try:
-                    await anyio.to_thread.run_sync(
-                        storage.link_or_copy, key, storage.get(b_key)
-                    )
-                    storage.delete(b_key)
-                except (OSError, ValueError, TypeError) as exc:
-                    logger.debug(
-                        'Failed restoring %s from backup %s: %s', key, b_key, exc
-                    )
-            else:
-                try:
-                    storage.delete(key)
-                except (OSError, ValueError) as exc:
-                    logger.debug('Failed cleaning up staged key %s: %s', key, exc)
-
-        for raw_k, b_key in replaced_backups.items():
-            if raw_k not in staged_keys:
-                try:
-                    storage.delete(b_key)
-                except (OSError, ValueError) as exc:
-                    logger.debug('Failed deleting dangling backup %s: %s', b_key, exc)
+        await anyio.to_thread.run_sync(
+            restore_staged_media, storage, staged_keys, replaced_backups
+        )
         raise
     finally:
         if is_ephemeral_upload:
@@ -2774,4 +2802,5 @@ async def attach_room_recording(
         talk_ids=talk_ids,
         recording_duration_seconds=duration,
         target_date=target_date,
+        recording_id=room_rec.id,
     )
