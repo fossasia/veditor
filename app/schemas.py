@@ -234,9 +234,10 @@ class TalkBase(BaseModel):
     def _sync_speaker_emails(self) -> Self:
         if 'speaker_emails' in self.model_fields_set:
             self.speaker_emails = normalize_speaker_emails(self.speaker_emails)
+            self.speaker_email = self.speaker_emails[0] if self.speaker_emails else None
         elif 'speaker_email' in self.model_fields_set or self.speaker_email:
             self.speaker_emails = normalize_speaker_emails(self.speaker_email)
-        self.speaker_email = self.speaker_emails[0] if self.speaker_emails else None
+            self.speaker_email = self.speaker_emails[0] if self.speaker_emails else None
         return self
 
 

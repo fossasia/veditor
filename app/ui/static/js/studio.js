@@ -1187,7 +1187,7 @@ function maybeShowSpeakerEditModal() {
   const speakers = parseSpeakerEmails(shell.dataset.speakerEmails || shell.dataset.speakerEmail);
 
   if (
-    (status === 'preview' && editedByOther) ||
+    (status === 'preview' && (editedByOther || !shell.dataset.cutByEmail)) ||
     (isSpeakerOnly && ['cutting', 'generating_previews'].includes(status) && editedByOther) ||
     (isSpeakerOnly && ['assembling', 'transcoding', 'uploading', 'done'].includes(status) && (speakers.length > 1 || editedByOther))
   ) {
@@ -1195,7 +1195,13 @@ function maybeShowSpeakerEditModal() {
       status,
       cut_by_email: shell.dataset.cutByEmail || '',
       cut_at: shell.dataset.cutAt || '',
-    }).catch(() => {});
+    }).catch((err) => {
+      Modal.alert({
+        title: 'Action Failed',
+        message: err?.message || 'Unable to update talk status.',
+        variant: 'danger',
+      });
+    });
   }
 }
 
@@ -2293,7 +2299,16 @@ document.addEventListener('DOMContentLoaded', () => {
           const payload = { title, room };
           const editSpeakersInput = document.getElementById('edit-talk-speaker-emails');
           if (editSpeakersInput) {
-            payload.speaker_emails = parseSpeakerEmails(editSpeakersInput.value);
+            const initialSpeakers = parseSpeakerEmails(
+              shell?.dataset.speakerEmails || shell?.dataset.speakerEmail || ''
+            );
+            const updatedSpeakers = parseSpeakerEmails(editSpeakersInput.value);
+            if (
+              updatedSpeakers.length !== initialSpeakers.length ||
+              updatedSpeakers.some((email, idx) => email !== initialSpeakers[idx])
+            ) {
+              payload.speaker_emails = updatedSpeakers;
+            }
           }
           if (startVal) payload.start = new Date(startVal).toISOString();
           if (endVal) payload.end = new Date(endVal).toISOString();

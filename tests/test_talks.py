@@ -1540,7 +1540,14 @@ def test_multi_speaker_handoff_and_cut_conflict(
         r: decode_sso_token(parse_qs(urlsplit(u).query)['sso_token'][0])
         for r, u in sent
     }
-    assert all(p is not None and p.email == r for r, p in tokens.items())
+    assert all(
+        p is not None
+        and p.email == r
+        and p.scope_type == SSOScopeType.TALK
+        and p.scope_id == talk.id
+        and p.role == AuthRole.SPEAKER
+        for r, p in tokens.items()
+    )
 
     talk.status = TalkStatus.PENDING_BOUNDS
     talk.raw_duration_seconds = 60.0
@@ -1585,6 +1592,20 @@ def test_multi_speaker_handoff_and_cut_conflict(
         assert r2.status_code == HTTPStatus.CONFLICT
         assert r2.json()['conflict']['cut_by_email'] == 'alice@panel.org'
 
+        talk.status = TalkStatus.PENDING_BOUNDS
+        db_session.commit()
+        r2_pending = client.post(
+            f'/talks/{talk.id}/cut',
+            json={
+                'cut_start': '00:00:02',
+                'cut_end': '00:00:06',
+                'expected_cut_at': None,
+            },
+            headers={'X-SSO-Token': tok_bob},
+        )
+        assert r2_pending.status_code == HTTPStatus.CONFLICT
+        assert r2_pending.json()['conflict']['cut_by_email'] == 'alice@panel.org'
+
         talk.speaker_emails = ['bob@panel.org']
         db_session.commit()
         r3 = client.post(
@@ -1597,3 +1618,86 @@ def test_multi_speaker_handoff_and_cut_conflict(
             headers={'X-SSO-Token': tok_alice},
         )
         assert r3.status_code == HTTPStatus.FORBIDDEN
+
+
+def test_talk_upsert_and_schedule_reimport_preserve_speakers(
+    db_session: Session,
+) -> None:
+    """Omitting speaker fields in upsert or lacking emails in re-import preserves speakers."""
+    api_key = f'preserve_{hash_api_key("p")[:8]}'
+    event = models.Event(name='Preserve Conf', source='manual')
+    db_session.add(event)
+    db_session.flush()
+    db_session.add(
+        models.Client(hashed_key=hash_api_key(api_key), event_ids=[event.id])
+    )
+    talk = models.Talk(
+        event_id=event.id,
+        title='Panel Session',
+        room='Room A',
+        start=datetime(2026, 10, 1, 10, 0, tzinfo=UTC),
+        end=datetime(2026, 10, 1, 11, 0, tzinfo=UTC),
+        speaker_emails=['alice@panel.org', 'bob@panel.org'],
+        status=TalkStatus.WAITING_FILES,
+    )
+    db_session.add(talk)
+    db_session.commit()
+
+    # Metadata-only upsert without speaker fields preserves existing speaker_emails.
+    upsert_res = client.post(
+        '/talks',
+        json={
+            'event_id': event.id,
+            'title': 'Panel Session',
+            'room': 'Room B',
+            'start': '2026-10-01T10:00:00Z',
+            'end': '2026-10-01T11:30:00Z',
+        },
+        headers={'X-API-Key': api_key},
+    )
+    assert upsert_res.status_code == HTTPStatus.OK
+    assert upsert_res.json()['speaker_emails'] == [
+        'alice@panel.org',
+        'bob@panel.org',
+    ]
+
+    # Schedule re-import with persons lacking inline emails preserves existing speakers.
+    reimport_res = client.post(
+        '/talks/schedule/import',
+        json={
+            'event_id': event.id,
+            'talks': [
+                {
+                    'title': 'Panel Session',
+                    'start': '2026-10-01T10:00:00Z',
+                    'duration': 60,
+                    'persons': [{'name': 'Alice'}, {'name': 'Bob'}],
+                }
+            ],
+        },
+        headers={'X-API-Key': api_key},
+    )
+    assert reimport_res.status_code == HTTPStatus.OK
+    db_session.refresh(talk)
+    assert talk.speaker_emails == ['alice@panel.org', 'bob@panel.org']
+
+    # Whitespace-only inline email falls back to speakers lookup by code.
+    lookup_res = client.post(
+        '/talks/schedule/import',
+        json={
+            'event_id': event.id,
+            'speakers': [{'code': 'SPK1', 'email': 'carol@panel.org'}],
+            'talks': [
+                {
+                    'title': 'Panel Session',
+                    'start': '2026-10-01T10:00:00Z',
+                    'duration': 60,
+                    'persons': [{'email': '   ', 'code': 'SPK1'}],
+                }
+            ],
+        },
+        headers={'X-API-Key': api_key},
+    )
+    assert lookup_res.status_code == HTTPStatus.OK
+    db_session.refresh(talk)
+    assert talk.speaker_emails == ['carol@panel.org']

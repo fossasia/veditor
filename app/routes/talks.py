@@ -1516,15 +1516,6 @@ def _extract_string_value(val: Any) -> str | None:
     return s if s else None
 
 
-_SPEAKER_IMPORT_KEYS = (
-    'speaker_emails',
-    'speaker_email',
-    'persons',
-    'speakers',
-    'speaker',
-)
-
-
 def _extract_talk_speaker_emails(
     t_info: dict[str, Any],
     speakers_lookup: dict[Any, dict[str, str]],
@@ -1559,8 +1550,8 @@ def _extract_talk_speaker_emails(
         entries.append(speaker)
     for entry in entries:
         if isinstance(entry, dict):
-            if entry.get('email'):
-                _add(entry['email'])
+            if email := _extract_string_value(entry.get('email')):
+                _add(email)
             else:
                 code = next(
                     (
@@ -2017,7 +2008,6 @@ async def import_schedule(
                 'start': start_dt,
                 'end': end_dt,
                 'speaker_emails': speaker_emails,
-                'has_speaker_field': any(key in t_info for key in _SPEAKER_IMPORT_KEYS),
                 'external_id': talk_external_id,
             }
         )
@@ -2276,7 +2266,7 @@ async def import_schedule(
             existing.room = resolve_import_room(v_talk['room'])
             existing.start = v_talk['start']
             existing.end = v_talk['end']
-            if v_talk.get('has_speaker_field'):
+            if v_talk.get('speaker_emails'):
                 existing.speaker_emails = v_talk['speaker_emails']
             if ext_id and not existing.external_id:
                 existing.external_id = ext_id
