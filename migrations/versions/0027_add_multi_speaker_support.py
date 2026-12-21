@@ -1,7 +1,7 @@
 """Add multi-speaker support and cut edit tracking to talks.
 
-Revision ID: 0026
-Revises: 0025
+Revision ID: 0027
+Revises: 0026
 """
 
 from collections.abc import Sequence
@@ -11,8 +11,8 @@ from alembic import op
 from sqlalchemy.dialects import postgresql
 
 
-revision: str = '0026'
-down_revision: str | Sequence[str] | None = '0025'
+revision: str = '0027'
+down_revision: str | Sequence[str] | None = '0026'
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
@@ -59,7 +59,7 @@ def downgrade() -> None:
         DO $$
         BEGIN
             IF EXISTS (SELECT 1 FROM talks WHERE cardinality(speaker_emails) > 1) THEN
-                RAISE EXCEPTION 'Cannot downgrade migration 0026 while talks have multiple speaker_emails; reduce each talk to at most one speaker first.';
+                RAISE EXCEPTION 'Cannot downgrade migration 0027 while talks have multiple speaker_emails; reduce each talk to at most one speaker first.';
             END IF;
         END $$;
         """

@@ -56,6 +56,8 @@ a:hover { color: var(--v-primary-hover); }
   align-items: center;
   gap: 12px;
   min-width: 0;
+  flex: 1;
+  overflow: hidden;
 }
 
 .sidebar-toggle-btn {
@@ -226,6 +228,10 @@ html[data-sidebar="collapsed"] .main-content {
   gap: 6px;
   font-size: 0.85rem;
   color: var(--v-text-secondary);
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  flex: 1;
 }
 
 .breadcrumb .current { color: var(--v-text-primary); font-weight: 600; }
@@ -256,7 +262,63 @@ html[data-sidebar="collapsed"] .main-content {
   text-decoration: underline solid currentColor;
 }
 
-.topbar-actions { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+.topbar-actions { margin-left: auto; display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+
+@media (max-width: 640px) {
+  .topbar {
+    padding: 0 10px;
+    gap: 8px;
+  }
+  .topbar-left {
+    gap: 8px;
+    min-width: 0;
+  }
+  .topbar-actions {
+    gap: 6px;
+    min-width: 0;
+  }
+  .topbar-control-group {
+    gap: 6px;
+  }
+  .topbar-control-group #signup-link {
+    display: none;
+  }
+  .topbar-control-group > .badge-role {
+    display: none;
+  }
+  .topbar-brand .logo-text {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .topbar-control-group > #theme-toggle-btn {
+    display: none;
+  }
+}
+
+@media (max-width: 360px) {
+  .topbar {
+    padding: 0 6px;
+    gap: 4px;
+  }
+  .topbar-left {
+    gap: 4px;
+  }
+  .topbar-actions {
+    gap: 4px;
+  }
+  .topbar-brand {
+    padding-right: 4px;
+  }
+  .sidebar-toggle-btn {
+    padding: 4px;
+  }
+  .topbar-control-group #login-link {
+    padding: 3px 6px;
+    font-size: 0.75rem;
+  }
+}
 
 /* ── Topbar Controls ─────────────────────────────────────────── */
 .topbar-control-group {
@@ -265,7 +327,8 @@ html[data-sidebar="collapsed"] .main-content {
   gap: 8px;
 }
 
-.role-badge-select {
+.role-badge-select,
+.lang-switcher {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -279,6 +342,26 @@ html[data-sidebar="collapsed"] .main-content {
   height: 30px;
 }
 
+.lang-switcher {
+  height: 32px;
+  padding: 0 0 0 10px;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.lang-switcher:hover {
+  background: var(--v-bg-surface-hover);
+  border-color: var(--v-border-strong);
+}
+
+.lang-switcher svg {
+  flex-shrink: 0;
+  pointer-events: none;
+}
+
+.lang-switcher:focus-within {
+  border-color: var(--v-border-focus);
+}
+
 .role-badge-select label {
   color: var(--v-text-muted);
   font-size: 0.72rem;
@@ -289,7 +372,8 @@ html[data-sidebar="collapsed"] .main-content {
   cursor: pointer;
 }
 
-.role-badge-select select {
+.role-badge-select select,
+.lang-switcher select {
   background: transparent;
   border: none;
   outline: none;
@@ -299,6 +383,22 @@ html[data-sidebar="collapsed"] .main-content {
   color: var(--v-text-primary);
   cursor: pointer;
   padding: 0;
+}
+
+.lang-switcher select {
+  height: 100%;
+  padding: 0 28px 0 0;
+  line-height: 1.4;
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+}
+
+.lang-switcher select option {
+  background: var(--v-bg-surface);
+  color: var(--v-text-primary);
 }
 
 
@@ -414,6 +514,14 @@ html[data-sidebar="collapsed"] .main-content {
   margin-bottom: 3px;
 }
 
+.v-modal-hint {
+  font-size: 0.72rem;
+  color: var(--v-text-muted);
+  display: block;
+  margin-top: 4px;
+  line-height: 1.35;
+}
+
 .v-modal-file-input {
   padding: 6px;
 }
@@ -513,6 +621,7 @@ html[data-sidebar="collapsed"] .main-content {
   font-family: inherit;
   outline: none;
   transition: border-color .12s;
+  color-scheme: dark;
 }
 
 .input-field:focus {
@@ -1303,6 +1412,12 @@ details[open] > summary.user-bubble-btn {
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: 100%;
+}
+
+.user-dropdown .badge-role {
+  display: inline-flex;
+  align-self: flex-start;
+  margin-top: 4px;
 }
 
 
