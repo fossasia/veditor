@@ -327,7 +327,8 @@ html[data-sidebar="collapsed"] .main-content {
   gap: 8px;
 }
 
-.role-badge-select {
+.role-badge-select,
+.lang-switcher {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -341,6 +342,26 @@ html[data-sidebar="collapsed"] .main-content {
   height: 30px;
 }
 
+.lang-switcher {
+  height: 32px;
+  padding: 0 0 0 10px;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.lang-switcher:hover {
+  background: var(--v-bg-surface-hover);
+  border-color: var(--v-border-strong);
+}
+
+.lang-switcher svg {
+  flex-shrink: 0;
+  pointer-events: none;
+}
+
+.lang-switcher:focus-within {
+  border-color: var(--v-border-focus);
+}
+
 .role-badge-select label {
   color: var(--v-text-muted);
   font-size: 0.72rem;
@@ -351,7 +372,8 @@ html[data-sidebar="collapsed"] .main-content {
   cursor: pointer;
 }
 
-.role-badge-select select {
+.role-badge-select select,
+.lang-switcher select {
   background: transparent;
   border: none;
   outline: none;
@@ -361,6 +383,22 @@ html[data-sidebar="collapsed"] .main-content {
   color: var(--v-text-primary);
   cursor: pointer;
   padding: 0;
+}
+
+.lang-switcher select {
+  height: 100%;
+  padding: 0 28px 0 0;
+  line-height: 1.4;
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+}
+
+.lang-switcher select option {
+  background: var(--v-bg-surface);
+  color: var(--v-text-primary);
 }
 
 
