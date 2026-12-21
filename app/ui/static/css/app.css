@@ -521,6 +521,7 @@ html[data-sidebar="collapsed"] .main-content {
   font-family: inherit;
   outline: none;
   transition: border-color .12s;
+  color-scheme: dark;
 }
 
 .input-field:focus {

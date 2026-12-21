@@ -667,7 +667,8 @@ window.submitAttachRoomRecording = async function() {
       fd.append('target_date', targetDate);
     }
     if (startTimeVal) {
-      fd.append('recording_start', `${targetDate}T${startTimeVal}:00`);
+      const normalizedTime = startTimeVal.split(':').length === 2 ? `${startTimeVal}:00` : startTimeVal;
+      fd.append('recording_start', `${targetDate}T${normalizedTime}`);
     }
     if (isFileMode) {
       fd.append('file', fileInput.files[0]);
