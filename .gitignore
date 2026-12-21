@@ -46,6 +46,9 @@ coverage.xml
 cover/
 
 
+# Compiled translation binaries (compiled in memory from .po)
+*.mo
+
 # Environments
 .env
 .venv
