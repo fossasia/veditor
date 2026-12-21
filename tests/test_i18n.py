@@ -204,6 +204,7 @@ def test_set_locale_and_in_memory_js_catalog_endpoints(tmp_path: Path) -> None:
             assert 'javascript' in res_de_js.headers['content-type']
             assert '"Save": "Speichern"' in res_de_js.text
             assert 'Sign In' not in res_de_js.text
+            assert 'window.VEDITOR_I18N_PLURAL = function(n)' in res_de_js.text
         finally:
             _clear_i18n_caches()
 
@@ -321,3 +322,28 @@ def test_base_topbar_renders_real_german_catalog() -> None:
     assert prefixed.status_code == 200
     assert '<script src="/veditor/i18n/de.js"></script>' in prefixed.text
     assert 'data-locale-url="/veditor/i18n/locale"' in prefixed.text
+
+
+def test_js_catalog_plural_rule_for_multi_form_locale(tmp_path: Path) -> None:
+    po_dir = tmp_path / 'pl' / 'LC_MESSAGES'
+    po_dir.mkdir(parents=True, exist_ok=True)
+    catalog = Catalog(locale='pl', domain=i18n.LOCALE_DOMAIN, charset='utf-8')
+    catalog.add(
+        ('%(num)d file', '%(num)d files'),
+        ('%(num)d plik', '%(num)d pliki', '%(num)d plików'),
+        locations=[('app/ui/static/js/studio.js', 10)],
+    )
+    with (po_dir / f'{i18n.LOCALE_DOMAIN}.po').open('wb') as po_file:
+        write_po(po_file, catalog)
+
+    with (
+        patch.object(i18n, '_LOCALES_DIR', tmp_path),
+        patch.dict(i18n.SUPPORTED_LOCALES, {'pl': 'Polski'}),
+    ):
+        _clear_i18n_caches()
+        try:
+            script = i18n.load_js_catalog_script('pl')
+            assert 'window.VEDITOR_I18N_PLURAL = function(n)' in script
+            assert 'n % 10 >= 2 && n % 10 <= 4' in script
+        finally:
+            _clear_i18n_caches()

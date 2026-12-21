@@ -171,7 +171,12 @@ def load_js_catalog_script(locale: str) -> str:
     payload = json.dumps(
         build_js_entries(catalog), ensure_ascii=False, sort_keys=True, indent=2
     )
-    return f'window.VEDITOR_I18N = {payload};\n'
+    plural_expr = catalog.plural_expr
+    gettext_module.c2py(plural_expr)
+    return (
+        f'window.VEDITOR_I18N = {payload};\n'
+        f'window.VEDITOR_I18N_PLURAL = function(n) {{ return Number({plural_expr}); }};\n'
+    )
 
 
 def set_current_locale(

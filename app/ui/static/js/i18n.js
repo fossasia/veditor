@@ -17,7 +17,11 @@
     const entry = catalog[singular];
     let text;
     if (Array.isArray(entry) && entry.length > 0) {
-      const idx = count === 1 ? 0 : Math.min(1, entry.length - 1);
+      const pluralFn = typeof window.VEDITOR_I18N_PLURAL === 'function'
+        ? window.VEDITOR_I18N_PLURAL
+        : (n) => (n === 1 ? 0 : 1);
+      const rawIdx = Number(pluralFn(count));
+      const idx = Number.isInteger(rawIdx) && rawIdx >= 0 && rawIdx < entry.length ? rawIdx : 0;
       text = entry[idx];
     } else {
       text = count === 1 ? singular : plural;
