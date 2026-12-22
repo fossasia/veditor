@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: VEditor VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-02 05:13+0530\n"
+"POT-Creation-Date: 2026-12-22 10:41+0530\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -31,21 +31,21 @@ msgstr ""
 msgid "Please verify your email address before signing in."
 msgstr ""
 
-#: app/routes/auth.py:253 app/routes/auth.py:684 app/routes/auth.py:910
+#: app/routes/auth.py:253 app/routes/auth.py:692 app/routes/auth.py:922
 msgid "Please enter a valid email address."
 msgstr ""
 
-#: app/routes/auth.py:265 app/routes/auth.py:1103 app/ui/static/js/auth.js:10
+#: app/routes/auth.py:265 app/routes/auth.py:1123 app/ui/static/js/auth.js:10
 #: app/ui/static/js/auth.js:50
 msgid "Password must be at least 8 characters long."
 msgstr ""
 
-#: app/routes/auth.py:277 app/routes/auth.py:1115 app/ui/static/js/auth.js:19
+#: app/routes/auth.py:277 app/routes/auth.py:1135 app/ui/static/js/auth.js:19
 #: app/ui/static/js/auth.js:59
 msgid "Password must not exceed 256 characters."
 msgstr ""
 
-#: app/routes/auth.py:288 app/routes/auth.py:1127 app/ui/static/js/auth.js:28
+#: app/routes/auth.py:288 app/routes/auth.py:1147 app/ui/static/js/auth.js:28
 #: app/ui/static/js/auth.js:68
 msgid "Passwords do not match."
 msgstr ""
@@ -60,61 +60,61 @@ msgid ""
 "click Resend Verification Email below to try again."
 msgstr ""
 
-#: app/routes/auth.py:510 app/routes/auth.py:576
+#: app/routes/auth.py:510 app/routes/auth.py:580
 msgid "Verification link is missing or invalid."
 msgstr ""
 
-#: app/routes/auth.py:520 app/routes/auth.py:586
+#: app/routes/auth.py:520 app/routes/auth.py:590
 msgid "Verification link is invalid or has expired."
 msgstr ""
 
-#: app/routes/auth.py:535 app/routes/auth.py:601
+#: app/routes/auth.py:536 app/routes/auth.py:606
 msgid "User account not found, deactivated, or email has changed."
 msgstr ""
 
-#: app/routes/auth.py:546 app/routes/auth.py:625
+#: app/routes/auth.py:549 app/routes/auth.py:632
 msgid "This email address has already been verified. Please sign in."
 msgstr ""
 
-#: app/routes/auth.py:704
+#: app/routes/auth.py:712
 #, python-format
 msgid "Please wait %(num)d second before requesting another verification email."
 msgid_plural "Please wait %(num)d seconds before requesting another verification email."
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/routes/auth.py:721 app/routes/auth.py:944
+#: app/routes/auth.py:730 app/routes/auth.py:957
 msgid "The service is temporarily unavailable. Please try again later."
 msgstr ""
 
-#: app/routes/auth.py:764
+#: app/routes/auth.py:775
 msgid ""
 "If an unverified account exists with that email address, a new "
 "verification link has been sent."
 msgstr ""
 
-#: app/routes/auth.py:928
+#: app/routes/auth.py:940
 #, python-format
 msgid "Please wait %(num)d second before requesting another password reset."
 msgid_plural "Please wait %(num)d seconds before requesting another password reset."
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/routes/auth.py:976
+#: app/routes/auth.py:991
 msgid ""
 "If an account exists with that email address, a password reset link has "
 "been sent. Please check your inbox."
 msgstr ""
 
-#: app/routes/auth.py:996 app/routes/auth.py:1060
+#: app/routes/auth.py:1012 app/routes/auth.py:1078
 msgid "Password reset link is missing or invalid."
 msgstr ""
 
-#: app/routes/auth.py:1008 app/routes/auth.py:1072
+#: app/routes/auth.py:1024 app/routes/auth.py:1090
 msgid "Password reset link is invalid or has expired."
 msgstr ""
 
-#: app/routes/auth.py:1028 app/routes/auth.py:1092 app/routes/auth.py:1162
+#: app/routes/auth.py:1045 app/routes/auth.py:1111 app/routes/auth.py:1183
 msgid "Password reset link is invalid, expired, or has already been used."
 msgstr ""
 

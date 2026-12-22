@@ -10,7 +10,6 @@ from pathlib import Path
 
 from babel.messages.catalog import Catalog
 from babel.messages.extract import DEFAULT_KEYWORDS, extract_from_dir
-from babel.messages.frontend import parse_mapping_cfg
 from babel.messages.pofile import read_po, write_po
 
 
@@ -21,10 +20,28 @@ if str(REPO_ROOT) not in sys.path:
 from app.i18n import DEFAULT_LOCALE, LOCALE_DOMAIN, SUPPORTED_LOCALES
 
 
-BABEL_CFG = REPO_ROOT / 'babel.cfg'
 APP_DIR = REPO_ROOT / 'app'
 LOCALES_DIR = APP_DIR / 'locales'
 POT_PATH = LOCALES_DIR / f'{LOCALE_DOMAIN}.pot'
+
+PY_JINJA_METHOD_MAP = [
+    ('**.py', 'python'),
+    ('ui/templates/**.html.jinja', 'jinja2'),
+]
+JS_METHOD_MAP = [('ui/static/js/**.js', 'javascript')]
+EXTRACTION_OPTIONS_MAP: dict[str, dict[str, str]] = {
+    '**.py': {'encoding': 'utf-8'},
+    'ui/templates/**.html.jinja': {
+        'encoding': 'utf-8',
+        'newstyle_gettext': 'True',
+        'silent': 'false',
+    },
+    'ui/static/js/**.js': {
+        'encoding': 'utf-8',
+        'jsx': 'False',
+        'parse_template_string': 'True',
+    },
+}
 
 JS_KEYWORDS = {
     't': None,
@@ -53,25 +70,15 @@ def _write_po_atomic(path: Path, catalog: Catalog) -> None:
 
 def extract_pot() -> Catalog:
     """Extract translatable messages from app Python, Jinja, and JS files."""
-    with BABEL_CFG.open('r', encoding='utf-8') as cfg_file:
-        method_map, options_map = parse_mapping_cfg(cfg_file, filename=str(BABEL_CFG))
-
-    py_jinja_map = [
-        (pat, method) for pat, method in method_map if method != 'javascript'
-    ]
-    js_map = [(pat, method) for pat, method in method_map if method == 'javascript']
-
     catalog = Catalog(project='VEditor', domain=LOCALE_DOMAIN, charset='utf-8')
     for active_map, keywords in (
-        (py_jinja_map, DEFAULT_KEYWORDS),
-        (js_map, JS_KEYWORDS),
+        (PY_JINJA_METHOD_MAP, DEFAULT_KEYWORDS),
+        (JS_METHOD_MAP, JS_KEYWORDS),
     ):
-        if not active_map:
-            continue
         for filename, lineno, message, comments, context in extract_from_dir(
             APP_DIR,
             method_map=active_map,
-            options_map=options_map,
+            options_map=EXTRACTION_OPTIONS_MAP,
             keywords=keywords,
         ):
             catalog.add(
