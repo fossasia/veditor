@@ -26,7 +26,7 @@ document.addEventListener('DOMContentLoaded', () => {
       roomsList.textContent = window.t('No rooms configured.');
       return;
     }
-    const uiLocale = document.documentElement.lang || undefined;
+    const uiLocale = document.documentElement?.lang || undefined;
     rooms.forEach(room => {
       const row = document.createElement('div');
       row.className = 'room-list-row';
@@ -37,10 +37,11 @@ document.addEventListener('DOMContentLoaded', () => {
         ? new Date(room.created_at).toLocaleDateString(uiLocale)
         : window.t('Unknown date');
       const talksLabel = window.nt('%(num)d talk', '%(num)d talks', room.talks_count);
+      const description = room.description || window.t('No description');
       details.querySelector('span').textContent = window.t(
         '%(desc)s · %(talks)s · Created %(date)s',
         {
-          desc: room.description || window.t('No description'),
+          desc: description,
           talks: talksLabel,
           date: created,
         },
@@ -351,7 +352,7 @@ document.addEventListener('DOMContentLoaded', () => {
         btnGenerateKey.setAttribute('data-has-key', 'true');
       }
 
-      const uiLocale = document.documentElement.lang || undefined;
+      const uiLocale = document.documentElement?.lang || undefined;
       keys.forEach(k => {
         const createdStr = k.created_at
           ? new Date(k.created_at).toLocaleDateString(uiLocale, {
@@ -508,9 +509,10 @@ document.addEventListener('DOMContentLoaded', () => {
             ? window.t('Configured (%(secret)s)', { secret: data.masked_secret })
             : '••••••••••••••••';
           if (webhookSecretHint) {
+            const secretLabel = data.masked_secret || window.t('masked');
             webhookSecretHint.textContent = window.t(
               'Secret is configured (%(secret)s). Enter a new secret to rotate it.',
-              { secret: data.masked_secret || window.t('masked') },
+              { secret: secretLabel },
             );
           }
         } else {
@@ -739,7 +741,10 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         const data = await resp.json();
         if (resp.ok && data.success) {
-          showWebhookAlert(`✓ ${data.message || window.t('Webhook ping delivered successfully!')}`, 'success');
+          const successMsg = data.status_code != null
+            ? window.t('Webhook ping delivered successfully (HTTP %(status)s).', { status: data.status_code })
+            : window.t('Webhook ping delivered successfully!');
+          showWebhookAlert(`✓ ${successMsg}`, 'success');
         } else {
           showWebhookAlert(`✕ ${data.message || data.detail || window.t('Test ping failed.')}`, 'danger');
         }

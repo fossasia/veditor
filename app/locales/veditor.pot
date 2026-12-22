@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: VEditor VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-22 10:56+0530\n"
+"POT-Creation-Date: 2026-12-22 11:37+0530\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -21,16 +21,16 @@ msgstr ""
 msgid "You do not have the permission to access that page"
 msgstr ""
 
-#: app/routes/studio.py:1112 app/routes/studio.py:1116
+#: app/routes/studio.py:1111 app/routes/studio.py:1114
 msgid "Speaker review window must be a positive integer"
 msgstr ""
 
-#: app/routes/studio.py:1131
+#: app/routes/studio.py:1129
 #, python-format
 msgid "Invalid date format: '%(value)s', expected YYYY-MM-DD"
 msgstr ""
 
-#: app/routes/studio.py:1146
+#: app/routes/studio.py:1145
 #, python-format
 msgid "Invalid timezone: '%(value)s'"
 msgstr ""
@@ -39,279 +39,263 @@ msgstr ""
 msgid "Event name is required."
 msgstr ""
 
-#: app/routes/studio.py:1244 app/routes/studio.py:1329
+#: app/routes/studio.py:1243 app/routes/studio.py:1326
 msgid "End date must be greater than or equal to start date."
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:61
-msgid "Normalizing"
-msgstr ""
-
-#: app/ui/static/js/dashboard.js:63
-msgid "Rendering"
-msgstr ""
-
-#: app/ui/static/js/dashboard.js:67
-msgid "Publishing"
-msgstr ""
-
-#: app/ui/static/js/dashboard.js:70
-msgid "Failed"
-msgstr ""
-
-#: app/ui/static/js/dashboard.js:297 app/ui/static/js/dashboard.js:884
+#: app/ui/static/js/dashboard.js:302 app/ui/static/js/dashboard.js:898
 msgid "Unable to load rooms"
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:382
+#: app/ui/static/js/dashboard.js:387
 msgid "Failed to load room days"
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:419
+#: app/ui/static/js/dashboard.js:425
 #, python-format
 msgid "%(num)d session"
 msgid_plural "%(num)d sessions"
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/ui/static/js/dashboard.js:423
+#: app/ui/static/js/dashboard.js:437
 #, python-format
 msgid "Day %(day)d: %(date)s (%(sessions)s)"
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:429
+#: app/ui/static/js/dashboard.js:443
 #, python-format
 msgid "%(date)s (%(sessions)s)"
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:445
+#: app/ui/static/js/dashboard.js:459
 #, python-format
 msgid "Select Day (%(num)d day found)"
 msgid_plural "Select Day (%(num)d days found)"
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/ui/static/js/dashboard.js:478
+#: app/ui/static/js/dashboard.js:492
 msgid "Select Day"
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:538
+#: app/ui/static/js/dashboard.js:552
 #, python-format
 msgid "Day %(day)d"
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:543
+#: app/ui/static/js/dashboard.js:557
 #, python-format
 msgid "Attach to %(day)s Sessions (%(room)s)"
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:548
+#: app/ui/static/js/dashboard.js:562
 msgid "Select Day to Attach Recording"
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:550
+#: app/ui/static/js/dashboard.js:564
 #, python-format
 msgid "Attach to All Sessions in %(room)s"
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:605 app/ui/static/js/dashboard.js:617
-#: app/ui/static/js/dashboard.js:624 app/ui/static/js/dashboard.js:636
-#: app/ui/static/js/dashboard.js:644 app/ui/static/js/dashboard.js:658
-#: app/ui/static/js/dashboard.js:666 app/ui/static/js/dashboard.js:675
-#: app/ui/static/js/dashboard.js:684 app/ui/static/js/dashboard.js:695
-#: app/ui/static/js/dashboard.js:708 app/ui/static/js/dashboard.js:715
-#: app/ui/static/js/dashboard.js:725 app/ui/static/js/dashboard.js:1053
-#: app/ui/static/js/dashboard.js:1064 app/ui/static/js/dashboard.js:1073
+#: app/ui/static/js/dashboard.js:619 app/ui/static/js/dashboard.js:631
+#: app/ui/static/js/dashboard.js:638 app/ui/static/js/dashboard.js:650
+#: app/ui/static/js/dashboard.js:658 app/ui/static/js/dashboard.js:672
+#: app/ui/static/js/dashboard.js:680 app/ui/static/js/dashboard.js:689
+#: app/ui/static/js/dashboard.js:698 app/ui/static/js/dashboard.js:709
+#: app/ui/static/js/dashboard.js:722 app/ui/static/js/dashboard.js:729
+#: app/ui/static/js/dashboard.js:739 app/ui/static/js/dashboard.js:1067
+#: app/ui/static/js/dashboard.js:1078 app/ui/static/js/dashboard.js:1087
 msgid "Validation Error"
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:606
+#: app/ui/static/js/dashboard.js:620
 msgid "Please enter or select a room name."
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:618
+#: app/ui/static/js/dashboard.js:632
 msgid "Loading schedule for this room. Please wait a moment."
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:625 app/ui/static/js/dashboard.js:667
+#: app/ui/static/js/dashboard.js:639 app/ui/static/js/dashboard.js:681
 msgid "Failed to load schedule for this room. Please re-select the room."
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:637 app/ui/static/js/dashboard.js:676
+#: app/ui/static/js/dashboard.js:651 app/ui/static/js/dashboard.js:690
 msgid ""
 "The previously selected target date was removed from the schedule. Please"
 " select and confirm a new target date."
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:645 app/ui/static/js/dashboard.js:696
+#: app/ui/static/js/dashboard.js:659 app/ui/static/js/dashboard.js:710
 msgid "Please select a target day for this multi-day room recording."
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:659
+#: app/ui/static/js/dashboard.js:673
 msgid ""
 "The selected event or room was changed during validation. Please review "
 "your selection and submit again."
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:685
+#: app/ui/static/js/dashboard.js:699
 msgid ""
 "The target date was changed during validation. Please review your "
 "selection and submit again."
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:709
+#: app/ui/static/js/dashboard.js:723
 msgid "Please choose or drop a video file to upload."
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:716
+#: app/ui/static/js/dashboard.js:730
 msgid "Please provide a valid video recording URL."
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:726
+#: app/ui/static/js/dashboard.js:740
 msgid "Select a recording date before setting a start time."
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:731
+#: app/ui/static/js/dashboard.js:745
 msgid "Attaching Recording..."
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:761 app/ui/static/js/dashboard.js:995
-#: app/ui/static/js/dashboard.js:1108 app/ui/static/js/dashboard.js:1170
-#: app/ui/static/js/dashboard.js:1259
+#: app/ui/static/js/dashboard.js:775 app/ui/static/js/dashboard.js:1009
+#: app/ui/static/js/dashboard.js:1122 app/ui/static/js/dashboard.js:1184
+#: app/ui/static/js/dashboard.js:1273
 #, python-format
 msgid "Server returned %(status)s"
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:769
+#: app/ui/static/js/dashboard.js:783
 msgid "Attachment Successful"
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:770
+#: app/ui/static/js/dashboard.js:784
 #, python-format
 msgid "Successfully attached video to %(num)d session in \"%(room)s\"!"
 msgid_plural "Successfully attached video to %(num)d sessions in \"%(room)s\"!"
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/ui/static/js/dashboard.js:781
+#: app/ui/static/js/dashboard.js:795
 msgid "Attachment Failed"
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:782
+#: app/ui/static/js/dashboard.js:796
 #, python-format
 msgid "Attachment failed: %(error)s"
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:880 app/ui/static/js/dashboard.js:1341
+#: app/ui/static/js/dashboard.js:894 app/ui/static/js/dashboard.js:1355
 #: app/ui/static/js/events.js:20
 msgid "Loading rooms..."
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:912
+#: app/ui/static/js/dashboard.js:926
 msgid "Select an event before adding a room."
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:932 app/ui/static/js/dashboard.js:943
-#: app/ui/static/js/events.js:131 app/ui/static/js/events.js:143
+#: app/ui/static/js/dashboard.js:946 app/ui/static/js/dashboard.js:957
+#: app/ui/static/js/events.js:132 app/ui/static/js/events.js:144
 msgid "Unable to add room."
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:960
+#: app/ui/static/js/dashboard.js:974
 msgid "Submit"
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:969
+#: app/ui/static/js/dashboard.js:983
 msgid "Importing..."
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:982
+#: app/ui/static/js/dashboard.js:996
 msgid "Invalid JSON format"
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:990
+#: app/ui/static/js/dashboard.js:1004
 msgid "Please select a JSON file or paste JSON content"
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:1000
+#: app/ui/static/js/dashboard.js:1014
 msgid "Import Successful"
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:1001
+#: app/ui/static/js/dashboard.js:1015
 #, python-format
 msgid "Successfully imported %(num)d session into \"%(event)s\"!"
 msgid_plural "Successfully imported %(num)d sessions into \"%(event)s\"!"
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/ui/static/js/dashboard.js:1015
+#: app/ui/static/js/dashboard.js:1029
 msgid "Import Failed"
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:1016
+#: app/ui/static/js/dashboard.js:1030
 #, python-format
 msgid "Import failed: %(error)s"
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:1054
+#: app/ui/static/js/dashboard.js:1068
 msgid "Please enter a talk title."
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:1065
+#: app/ui/static/js/dashboard.js:1079
 msgid "Cannot clear scheduled talk times."
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:1074
+#: app/ui/static/js/dashboard.js:1088
 msgid "End time must be after start time."
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:1079
+#: app/ui/static/js/dashboard.js:1093
 msgid "Creating..."
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:1079 app/ui/static/js/events.js:772
+#: app/ui/static/js/dashboard.js:1093 app/ui/static/js/events.js:777
 msgid "Saving..."
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:1133
+#: app/ui/static/js/dashboard.js:1147
 msgid "Operation Failed"
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:1135
+#: app/ui/static/js/dashboard.js:1149
 #, python-format
 msgid "Failed to edit talk: %(error)s"
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:1136
+#: app/ui/static/js/dashboard.js:1150
 #, python-format
 msgid "Failed to create talk: %(error)s"
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:1147
+#: app/ui/static/js/dashboard.js:1161
 #, python-format
 msgid "Talk #%(id)s"
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:1154
+#: app/ui/static/js/dashboard.js:1168
 #, python-format
 msgid ""
 "Are you sure you want to delete talk #%(id)s: \"%(title)s\"?\n"
 "This will permanently delete all associated recording and media files."
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:1175
+#: app/ui/static/js/dashboard.js:1189
 msgid "Delete Failed"
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:1176
+#: app/ui/static/js/dashboard.js:1190
 #, python-format
 msgid "Delete failed: %(error)s"
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:1233
+#: app/ui/static/js/dashboard.js:1247
 msgid "Delete Talks"
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:1234
+#: app/ui/static/js/dashboard.js:1248
 #, python-format
 msgid ""
 "Are you sure you want to delete %(num)d selected talk?\n"
@@ -322,51 +306,51 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/ui/static/js/dashboard.js:1239
+#: app/ui/static/js/dashboard.js:1253
 msgid "Delete All"
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:1248
+#: app/ui/static/js/dashboard.js:1262
 msgid "Deleting..."
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:1264
+#: app/ui/static/js/dashboard.js:1278
 msgid "Delete Successful"
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:1265
+#: app/ui/static/js/dashboard.js:1279
 #, python-format
 msgid "Successfully deleted %(num)d talk."
 msgid_plural "Successfully deleted %(num)d talks."
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/ui/static/js/dashboard.js:1274
+#: app/ui/static/js/dashboard.js:1288
 msgid "Bulk Delete Failed"
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:1275
+#: app/ui/static/js/dashboard.js:1289
 #, python-format
 msgid "Bulk delete failed: %(error)s"
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:1587
+#: app/ui/static/js/dashboard.js:1601
 msgid "Note must be at least 20 characters."
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:1595
+#: app/ui/static/js/dashboard.js:1609
 msgid "Note must be at most 500 characters."
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:1601
+#: app/ui/static/js/dashboard.js:1615
 msgid "Submitting…"
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:1635
+#: app/ui/static/js/dashboard.js:1673
 msgid "Failed to submit request. Please try again."
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:1650
+#: app/ui/static/js/dashboard.js:1688
 msgid "Network error. Please try again."
 msgstr ""
 
@@ -390,107 +374,116 @@ msgid_plural "%(num)d talks"
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/ui/static/js/events.js:43
+#: app/ui/static/js/events.js:40
+msgid "No description"
+msgstr ""
+
+#: app/ui/static/js/events.js:41
 #, python-format
 msgid "%(desc)s · %(talks)s · Created %(date)s"
 msgstr ""
 
-#: app/ui/static/js/events.js:56
+#: app/ui/static/js/events.js:57
 msgid "Save Room"
 msgstr ""
 
-#: app/ui/static/js/events.js:66 app/ui/static/js/events.js:83
+#: app/ui/static/js/events.js:67 app/ui/static/js/events.js:84
 msgid "Delete room"
 msgstr ""
 
-#: app/ui/static/js/events.js:67
+#: app/ui/static/js/events.js:68
 #, python-format
 msgid ""
 "Delete “%(name)s”? Talks will keep their records but lose this room "
 "assignment."
 msgstr ""
 
-#: app/ui/static/js/events.js:80
+#: app/ui/static/js/events.js:81
 msgid "Unable to delete room."
 msgstr ""
 
-#: app/ui/static/js/events.js:130 app/ui/static/js/events.js:142
+#: app/ui/static/js/events.js:131 app/ui/static/js/events.js:143
 msgid "Add room"
 msgstr ""
 
-#: app/ui/static/js/events.js:209
+#: app/ui/static/js/events.js:210
 #, python-format
 msgid "Custom (%(num)d hour)"
 msgid_plural "Custom (%(num)d hours)"
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/ui/static/js/events.js:233
+#: app/ui/static/js/events.js:234
 msgid "this event"
 msgstr ""
 
-#: app/ui/static/js/events.js:324
+#: app/ui/static/js/events.js:325
 msgid "Loading API keys..."
 msgstr ""
 
-#: app/ui/static/js/events.js:331
+#: app/ui/static/js/events.js:332
 #, python-format
 msgid "Failed to load keys (%(status)s)"
 msgstr ""
 
-#: app/ui/static/js/events.js:350 app/ui/static/js/events.js:633
+#: app/ui/static/js/events.js:351 app/ui/static/js/events.js:635
 msgid "↻ Regenerate Key"
 msgstr ""
 
-#: app/ui/static/js/events.js:371
+#: app/ui/static/js/events.js:372
 msgid "Never"
 msgstr ""
 
-#: app/ui/static/js/events.js:380
+#: app/ui/static/js/events.js:381
 msgid "API Key"
 msgstr ""
 
-#: app/ui/static/js/events.js:408 app/ui/static/js/events.js:424
-#: app/ui/static/js/events.js:446 app/ui/static/js/events.js:455
+#: app/ui/static/js/events.js:409 app/ui/static/js/events.js:425
+#: app/ui/static/js/events.js:447 app/ui/static/js/events.js:456
 msgid "Revoke"
 msgstr ""
 
-#: app/ui/static/js/events.js:420 app/ui/static/js/events.js:441
-#: app/ui/static/js/events.js:450
+#: app/ui/static/js/events.js:421 app/ui/static/js/events.js:442
+#: app/ui/static/js/events.js:451
 msgid "Revoke API Key"
 msgstr ""
 
-#: app/ui/static/js/events.js:421
+#: app/ui/static/js/events.js:422
 msgid ""
 "Are you sure you want to revoke this API key? External integrations using"
 " this key will stop working."
 msgstr ""
 
-#: app/ui/static/js/events.js:432
+#: app/ui/static/js/events.js:433
 msgid "Revoking..."
 msgstr ""
 
-#: app/ui/static/js/events.js:442
+#: app/ui/static/js/events.js:443
 msgid "Failed to revoke key"
 msgstr ""
 
-#: app/ui/static/js/events.js:451
+#: app/ui/static/js/events.js:452
 #, python-format
 msgid "Error revoking key: %(error)s"
 msgstr ""
 
-#: app/ui/static/js/events.js:461
+#: app/ui/static/js/events.js:462
 #, python-format
 msgid "Error loading keys: %(error)s"
 msgstr ""
 
-#: app/ui/static/js/events.js:498 app/ui/static/js/events.js:536
+#: app/ui/static/js/events.js:499 app/ui/static/js/events.js:538
+#: app/ui/static/js/modal.js:54
 msgid "Error"
 msgstr ""
 
-#: app/ui/static/js/events.js:508
+#: app/ui/static/js/events.js:509
 #, python-format
 msgid "Configured (%(secret)s)"
+msgstr ""
+
+#: app/ui/static/js/events.js:512
+msgid "masked"
 msgstr ""
 
 #: app/ui/static/js/events.js:513
@@ -498,144 +491,169 @@ msgstr ""
 msgid "Secret is configured (%(secret)s). Enter a new secret to rotate it."
 msgstr ""
 
-#: app/ui/static/js/events.js:520
+#: app/ui/static/js/events.js:522
 msgid "No secret configured. Generate or enter one to sign payloads."
 msgstr ""
 
-#: app/ui/static/js/events.js:523
+#: app/ui/static/js/events.js:525
 msgid "Active"
 msgstr ""
 
-#: app/ui/static/js/events.js:544
+#: app/ui/static/js/events.js:546
 #, python-format
 msgid "Event #%(id)s"
 msgstr ""
 
-#: app/ui/static/js/events.js:591
+#: app/ui/static/js/events.js:593
 msgid "Regenerate API Key"
 msgstr ""
 
-#: app/ui/static/js/events.js:592
+#: app/ui/static/js/events.js:594
 msgid ""
 "An active API key already exists for this event. Regenerating will revoke"
 " the current key immediately. Are you sure you want to proceed?"
 msgstr ""
 
-#: app/ui/static/js/events.js:595
+#: app/ui/static/js/events.js:597
 msgid "Regenerate"
 msgstr ""
 
-#: app/ui/static/js/events.js:604
+#: app/ui/static/js/events.js:606
 msgid "Regenerating..."
 msgstr ""
 
-#: app/ui/static/js/events.js:604
+#: app/ui/static/js/events.js:606
 msgid "Generating..."
 msgstr ""
 
-#: app/ui/static/js/events.js:619 app/ui/static/js/events.js:626
+#: app/ui/static/js/events.js:621 app/ui/static/js/events.js:628
 msgid "Generate API Key"
 msgstr ""
 
-#: app/ui/static/js/events.js:620
+#: app/ui/static/js/events.js:622
 msgid "Failed to generate key"
 msgstr ""
 
-#: app/ui/static/js/events.js:627
+#: app/ui/static/js/events.js:629
 #, python-format
 msgid "Error generating key: %(error)s"
 msgstr ""
 
-#: app/ui/static/js/events.js:643 app/ui/static/js/events.js:656
-#: app/ui/static/js/events.js:701
+#: app/ui/static/js/events.js:645 app/ui/static/js/events.js:658
+#: app/ui/static/js/events.js:703
 msgid "Copied!"
 msgstr ""
 
-#: app/ui/static/js/events.js:683
+#: app/ui/static/js/events.js:685
 msgid "New secret generated. Click \"Save Webhook\" to apply."
 msgstr ""
 
-#: app/ui/static/js/events.js:685
+#: app/ui/static/js/events.js:687
 msgid "Generated new secret. Remember to save your settings."
 msgstr ""
 
-#: app/ui/static/js/events.js:694
+#: app/ui/static/js/events.js:696
 msgid ""
 "No visible secret to copy. If already configured, generate or type a new "
 "secret to view/copy."
 msgstr ""
 
-#: app/ui/static/js/events.js:707
+#: app/ui/static/js/events.js:709
 msgid "Failed to copy secret to clipboard. Please copy it manually."
 msgstr ""
 
-#: app/ui/static/js/events.js:723
+#: app/ui/static/js/events.js:725
 msgid "Please enter an endpoint URL before testing."
 msgstr ""
 
-#: app/ui/static/js/events.js:728
+#: app/ui/static/js/events.js:730
 msgid "Testing..."
 msgstr ""
 
-#: app/ui/static/js/events.js:742
+#: app/ui/static/js/events.js:745
+#, python-format
+msgid "Webhook ping delivered successfully (HTTP %(status)s)."
+msgstr ""
+
+#: app/ui/static/js/events.js:746
 msgid "Webhook ping delivered successfully!"
 msgstr ""
 
-#: app/ui/static/js/events.js:744
+#: app/ui/static/js/events.js:749
 msgid "Test ping failed."
 msgstr ""
 
-#: app/ui/static/js/events.js:748
+#: app/ui/static/js/events.js:753
 #, python-format
 msgid "Error dispatching test webhook: %(error)s"
 msgstr ""
 
-#: app/ui/static/js/events.js:767
+#: app/ui/static/js/events.js:772
 msgid "Endpoint URL is required to configure webhooks."
 msgstr ""
 
-#: app/ui/static/js/events.js:785
+#: app/ui/static/js/events.js:790
 msgid "Webhook configuration saved successfully."
 msgstr ""
 
-#: app/ui/static/js/events.js:794
+#: app/ui/static/js/events.js:799
 msgid "Failed to save webhook"
 msgstr ""
 
-#: app/ui/static/js/events.js:799
+#: app/ui/static/js/events.js:804
 #, python-format
 msgid "Error saving webhook: %(error)s"
 msgstr ""
 
-#: app/ui/static/js/events.js:813
+#: app/ui/static/js/events.js:818
 msgid "Remove Webhook"
 msgstr ""
 
-#: app/ui/static/js/events.js:814
+#: app/ui/static/js/events.js:819
 msgid ""
 "Are you sure you want to remove the outbound webhook configuration for "
 "this event?"
 msgstr ""
 
-#: app/ui/static/js/events.js:815
+#: app/ui/static/js/events.js:820
 msgid "Remove"
 msgstr ""
 
-#: app/ui/static/js/events.js:824
+#: app/ui/static/js/events.js:829
 msgid "Clearing..."
 msgstr ""
 
-#: app/ui/static/js/events.js:831
+#: app/ui/static/js/events.js:836
 msgid "Webhook settings cleared."
 msgstr ""
 
-#: app/ui/static/js/events.js:834
+#: app/ui/static/js/events.js:839
 msgid "Failed to clear webhook settings."
 msgstr ""
 
-#: app/ui/static/js/events.js:838
+#: app/ui/static/js/events.js:843
 #, python-format
 msgid "Error clearing webhook: %(error)s"
+msgstr ""
+
+#: app/ui/static/js/modal.js:54
+msgid "Notice"
+msgstr ""
+
+#: app/ui/static/js/modal.js:56
+msgid "OK"
+msgstr ""
+
+#: app/ui/static/js/modal.js:133
+msgid "Confirm Action"
+msgstr ""
+
+#: app/ui/static/js/modal.js:134
+msgid "Are you sure you want to proceed?"
+msgstr ""
+
+#: app/ui/static/js/modal.js:135
+msgid "Confirm"
 msgstr ""
 
 #: app/ui/templates/base.html.jinja:29
@@ -728,111 +746,128 @@ msgstr ""
 msgid "Talks"
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:59 app/ui/templates/dashboard.html.jinja:30
-#: app/ui/templates/dashboard.html.jinja:184
+#: app/ui/static/js/dashboard.js:63 app/ui/templates/dashboard.html.jinja:30
+#: app/ui/templates/dashboard.html.jinja:188
 msgid "Cutting"
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:60 app/ui/templates/dashboard.html.jinja:31
-#: app/ui/templates/dashboard.html.jinja:185
+#: app/ui/static/js/dashboard.js:64 app/ui/templates/dashboard.html.jinja:31
+#: app/ui/templates/dashboard.html.jinja:189
 msgid "Generating Previews"
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:62 app/ui/templates/dashboard.html.jinja:32
-#: app/ui/templates/dashboard.html.jinja:188
+#: app/ui/static/js/dashboard.js:65 app/ui/templates/dashboard.html.jinja:32
+msgid "Normalizing"
+msgstr ""
+
+#: app/ui/static/js/dashboard.js:66 app/ui/templates/dashboard.html.jinja:33
+#: app/ui/templates/dashboard.html.jinja:192
 msgid "Assembling"
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:64 app/ui/templates/dashboard.html.jinja:33
-#: app/ui/templates/dashboard.html.jinja:189
+#: app/ui/static/js/dashboard.js:67 app/ui/templates/dashboard.html.jinja:34
+msgid "Rendering"
+msgstr ""
+
+#: app/ui/static/js/dashboard.js:68 app/ui/templates/dashboard.html.jinja:35
+#: app/ui/templates/dashboard.html.jinja:193
 msgid "Transcoding"
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:65 app/ui/templates/dashboard.html.jinja:34
-#: app/ui/templates/dashboard.html.jinja:190
+#: app/ui/static/js/dashboard.js:69 app/ui/templates/dashboard.html.jinja:36
+#: app/ui/templates/dashboard.html.jinja:194
 msgid "Uploading"
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:69 app/ui/templates/dashboard.html.jinja:37
-#: app/ui/templates/dashboard.html.jinja:193
+#: app/ui/static/js/dashboard.js:71 app/ui/templates/dashboard.html.jinja:37
+msgid "Publishing"
+msgstr ""
+
+#: app/ui/static/js/dashboard.js:73 app/ui/templates/dashboard.html.jinja:40
+#: app/ui/templates/dashboard.html.jinja:197
 msgid "Rejected"
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:71 app/ui/templates/dashboard.html.jinja:38
-#: app/ui/templates/dashboard.html.jinja:194
+#: app/ui/static/js/dashboard.js:74 app/ui/templates/dashboard.html.jinja:41
+msgid "Failed"
+msgstr ""
+
+#: app/ui/static/js/dashboard.js:75 app/ui/templates/dashboard.html.jinja:42
+#: app/ui/templates/dashboard.html.jinja:198
 msgid "Broken"
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:53 app/ui/templates/dashboard.html.jinja:41
+#: app/ui/static/js/dashboard.js:58 app/ui/templates/dashboard.html.jinja:45
 msgid "Waiting for files"
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:54 app/ui/templates/dashboard.html.jinja:43
-#: app/ui/templates/dashboard.html.jinja:181
+#: app/ui/static/js/dashboard.js:59 app/ui/templates/dashboard.html.jinja:47
+#: app/ui/templates/dashboard.html.jinja:185
 msgid "Detecting"
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:56 app/ui/templates/dashboard.html.jinja:45
+#: app/ui/static/js/dashboard.js:61 app/ui/templates/dashboard.html.jinja:49
 msgid "Pending Bumpers"
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:55 app/ui/templates/dashboard.html.jinja:47
-#: app/ui/templates/dashboard.html.jinja:144
+#: app/ui/static/js/dashboard.js:60 app/ui/templates/dashboard.html.jinja:51
+#: app/ui/templates/dashboard.html.jinja:148
 msgid "Pending Review"
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:66 app/ui/templates/dashboard.html.jinja:51
-#: app/ui/templates/dashboard.html.jinja:152
+#: app/ui/static/js/dashboard.js:70 app/ui/templates/dashboard.html.jinja:55
+#: app/ui/templates/dashboard.html.jinja:156
 msgid "Preview Ready"
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:58 app/ui/templates/dashboard.html.jinja:53
-#: app/ui/templates/dashboard.html.jinja:191
+#: app/ui/static/js/dashboard.js:62 app/ui/templates/dashboard.html.jinja:57
+#: app/ui/templates/dashboard.html.jinja:195
 msgid "Needs Work"
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:68 app/ui/templates/dashboard.html.jinja:55
-#: app/ui/templates/dashboard.html.jinja:156
+#: app/ui/static/js/dashboard.js:72 app/ui/templates/dashboard.html.jinja:59
+#: app/ui/templates/dashboard.html.jinja:160
 msgid "Finished"
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:1618 app/ui/templates/dashboard.html.jinja:85
+#: app/ui/static/js/dashboard.js:1661 app/ui/templates/dashboard.html.jinja:89
 msgid "Organizer Request Pending Review"
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:1618 app/ui/templates/dashboard.html.jinja:86
+#: app/ui/static/js/dashboard.js:1664 app/ui/templates/dashboard.html.jinja:90
 msgid "Pending"
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:1618 app/ui/templates/dashboard.html.jinja:88
+#: app/ui/static/js/dashboard.js:1668 app/ui/templates/dashboard.html.jinja:92
 msgid ""
 "Your request for organizer access has been submitted and is pending "
 "administrator review."
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:101
+#: app/ui/templates/dashboard.html.jinja:105
 msgid "Organizer Privileges Required"
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:102
+#: app/ui/templates/dashboard.html.jinja:106
 msgid ""
 "You are signed in as a standard user. You need organizer privileges to "
 "register talks and ingest recordings."
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:106
+#: app/ui/templates/dashboard.html.jinja:110
 msgid "Request Organizer Role"
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:118
+#: app/ui/templates/dashboard.html.jinja:122
 msgid "Request Organizer Access"
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:119
-#: app/ui/templates/dashboard.html.jinja:399
-#: app/ui/templates/dashboard.html.jinja:430
-#: app/ui/templates/dashboard.html.jinja:454
-#: app/ui/templates/dashboard.html.jinja:553
+#: app/ui/static/js/modal.js:57 app/ui/static/js/modal.js:137
+#: app/ui/templates/dashboard.html.jinja:123
+#: app/ui/templates/dashboard.html.jinja:403
+#: app/ui/templates/dashboard.html.jinja:434
+#: app/ui/templates/dashboard.html.jinja:458
+#: app/ui/templates/dashboard.html.jinja:557
 #: app/ui/templates/events.html.jinja:199
 #: app/ui/templates/events.html.jinja:277
 #: app/ui/templates/events.html.jinja:302
@@ -840,422 +875,422 @@ msgstr ""
 msgid "Close dialog"
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:122
+#: app/ui/templates/dashboard.html.jinja:126
 msgid ""
 "Organizer access lets you create events, register talks, and ingest "
 "recordings. Optionally describe your role or the event you are "
 "organizing."
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:124
+#: app/ui/templates/dashboard.html.jinja:128
 msgid "Note"
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:124
+#: app/ui/templates/dashboard.html.jinja:128
 msgid "optional"
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:125
+#: app/ui/templates/dashboard.html.jinja:129
 msgid "e.g. I am organizing FOSSASIA Summit 2027 and need to upload recordings..."
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:1159 app/ui/static/js/dashboard.js:1240
-#: app/ui/static/js/events.js:72 app/ui/static/js/events.js:425
-#: app/ui/static/js/events.js:596 app/ui/static/js/events.js:816
-#: app/ui/templates/dashboard.html.jinja:131
-#: app/ui/templates/dashboard.html.jinja:419
-#: app/ui/templates/dashboard.html.jinja:440
-#: app/ui/templates/dashboard.html.jinja:538
-#: app/ui/templates/dashboard.html.jinja:601
+#: app/ui/static/js/dashboard.js:1173 app/ui/static/js/dashboard.js:1254
+#: app/ui/static/js/events.js:73 app/ui/static/js/events.js:426
+#: app/ui/static/js/events.js:598 app/ui/static/js/events.js:821
+#: app/ui/static/js/modal.js:136 app/ui/templates/dashboard.html.jinja:135
+#: app/ui/templates/dashboard.html.jinja:423
+#: app/ui/templates/dashboard.html.jinja:444
+#: app/ui/templates/dashboard.html.jinja:542
+#: app/ui/templates/dashboard.html.jinja:605
 #: app/ui/templates/events.html.jinja:261
 #: app/ui/templates/events.html.jinja:284
 #: app/ui/templates/events.html.jinja:439
 msgid "Cancel"
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:1646 app/ui/static/js/dashboard.js:1654
-#: app/ui/templates/dashboard.html.jinja:132
+#: app/ui/static/js/dashboard.js:1684 app/ui/static/js/dashboard.js:1692
+#: app/ui/templates/dashboard.html.jinja:136
 msgid "Submit Request"
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:140
+#: app/ui/templates/dashboard.html.jinja:144
 msgid "Total Talks"
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:148
+#: app/ui/templates/dashboard.html.jinja:152
 msgid "Processing"
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:173
+#: app/ui/templates/dashboard.html.jinja:177
 msgid "Filter by talk title..."
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:180
+#: app/ui/templates/dashboard.html.jinja:184
 msgid "Waiting For Files"
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:182
+#: app/ui/templates/dashboard.html.jinja:186
 msgid "Pending Approval"
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:57 app/ui/templates/dashboard.html.jinja:183
+#: app/ui/templates/dashboard.html.jinja:187
 msgid "Pending Bounds"
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:186
+#: app/ui/templates/dashboard.html.jinja:190
 msgid "Preview"
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:187
+#: app/ui/templates/dashboard.html.jinja:191
 msgid "Pending Intro Outro"
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:192
+#: app/ui/templates/dashboard.html.jinja:196
 msgid "Done"
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:196
+#: app/ui/templates/dashboard.html.jinja:200
 msgid "Filter by status"
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:198
+#: app/ui/templates/dashboard.html.jinja:202
 msgid "All Statuses"
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:207
+#: app/ui/templates/dashboard.html.jinja:211
 msgid "Filter by room"
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:209
+#: app/ui/templates/dashboard.html.jinja:213
 msgid "All Rooms"
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:216
+#: app/ui/templates/dashboard.html.jinja:220
 msgid "Sort talks by"
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:218
+#: app/ui/templates/dashboard.html.jinja:222
 msgid "Sort by start time"
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:219
+#: app/ui/templates/dashboard.html.jinja:223
 msgid "Sort by title"
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:220
+#: app/ui/templates/dashboard.html.jinja:224
 msgid "Sort by room"
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:221
+#: app/ui/templates/dashboard.html.jinja:225
 msgid "Sort by status"
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:224
+#: app/ui/templates/dashboard.html.jinja:228
 msgid "Sort direction"
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:226
+#: app/ui/templates/dashboard.html.jinja:230
 msgid "Descending"
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:227
+#: app/ui/templates/dashboard.html.jinja:231
 msgid "Ascending"
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:238
+#: app/ui/templates/dashboard.html.jinja:242
 msgid "Filter"
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:242
+#: app/ui/templates/dashboard.html.jinja:246
 msgid "Clear"
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:1202 app/ui/templates/dashboard.html.jinja:251
+#: app/ui/static/js/dashboard.js:1216 app/ui/templates/dashboard.html.jinja:255
 #, python-format
 msgid "%(num)d talk selected"
 msgid_plural "%(num)d talks selected"
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/ui/templates/dashboard.html.jinja:254
+#: app/ui/templates/dashboard.html.jinja:258
 msgid "Deselect All"
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:257
+#: app/ui/templates/dashboard.html.jinja:261
 msgid "Delete Selected"
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:268
-#: app/ui/templates/dashboard.html.jinja:314
-#: app/ui/templates/dashboard.html.jinja:576
+#: app/ui/templates/dashboard.html.jinja:272
+#: app/ui/templates/dashboard.html.jinja:318
+#: app/ui/templates/dashboard.html.jinja:580
 msgid "Room"
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:271
+#: app/ui/templates/dashboard.html.jinja:275
 msgid "Event"
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:274
+#: app/ui/templates/dashboard.html.jinja:278
 msgid "Conference Talks"
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:185 app/ui/templates/dashboard.html.jinja:276
+#: app/ui/static/js/dashboard.js:190 app/ui/templates/dashboard.html.jinja:280
 #, python-format
 msgid "%(num)d result"
 msgid_plural "%(num)d results"
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/ui/templates/dashboard.html.jinja:282
+#: app/ui/templates/dashboard.html.jinja:286
 #: app/ui/templates/events.html.jinja:10 app/ui/templates/events.html.jinja:96
 msgid "Events"
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:286
-#: app/ui/templates/dashboard.html.jinja:421
+#: app/ui/templates/dashboard.html.jinja:290
+#: app/ui/templates/dashboard.html.jinja:425
 msgid "Import Schedule"
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:292
+#: app/ui/templates/dashboard.html.jinja:296
 msgid "Attach Room Video"
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:298
+#: app/ui/templates/dashboard.html.jinja:302
 msgid "New Talk"
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:310
+#: app/ui/templates/dashboard.html.jinja:314
 msgid "Select all talks"
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:313
-#: app/ui/templates/dashboard.html.jinja:571
+#: app/ui/templates/dashboard.html.jinja:317
+#: app/ui/templates/dashboard.html.jinja:575
 msgid "Talk Title"
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:315
+#: app/ui/templates/dashboard.html.jinja:319
 msgid "Start Time"
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:316
+#: app/ui/templates/dashboard.html.jinja:320
 msgid "Duration"
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:317
+#: app/ui/templates/dashboard.html.jinja:321
 msgid "Status"
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:318
+#: app/ui/templates/dashboard.html.jinja:322
 #: app/ui/templates/events.html.jinja:110
 msgid "Actions"
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:331
+#: app/ui/templates/dashboard.html.jinja:335
 #, python-format
 msgid "ID #%(id)d"
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:331
+#: app/ui/templates/dashboard.html.jinja:335
 #, python-format
 msgid "Event #%(id)d"
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:353
+#: app/ui/templates/dashboard.html.jinja:357
 msgid "Open Studio"
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:831 app/ui/templates/dashboard.html.jinja:356
+#: app/ui/static/js/dashboard.js:845 app/ui/templates/dashboard.html.jinja:360
 msgid "Edit Talk"
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:1153 app/ui/templates/dashboard.html.jinja:359
+#: app/ui/static/js/dashboard.js:1167 app/ui/templates/dashboard.html.jinja:363
 msgid "Delete Talk"
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:369
-#: app/ui/templates/dashboard.html.jinja:378
+#: app/ui/templates/dashboard.html.jinja:373
+#: app/ui/templates/dashboard.html.jinja:382
 msgid "No matching talks"
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:370
+#: app/ui/templates/dashboard.html.jinja:374
 msgid "No talks match the active search or filter."
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:379
+#: app/ui/templates/dashboard.html.jinja:383
 msgid "No talks match your current filter or search criteria."
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:380
+#: app/ui/templates/dashboard.html.jinja:384
 msgid "Clear Filters"
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:382
+#: app/ui/templates/dashboard.html.jinja:386
 msgid "No talks in workspace"
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:384
+#: app/ui/templates/dashboard.html.jinja:388
 msgid "Use the buttons above to import a conference schedule or add a talk."
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:398
+#: app/ui/templates/dashboard.html.jinja:402
 msgid "Import Schedule (JSON)"
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:404
+#: app/ui/templates/dashboard.html.jinja:408
 msgid ""
 "Upload a standard Pretalx/Frab schedule file, or paste a JSON array of "
 "sessions."
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:408
+#: app/ui/templates/dashboard.html.jinja:412
 msgid "Schedule JSON File"
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:413
+#: app/ui/templates/dashboard.html.jinja:417
 msgid "Or Paste JSON"
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:911 app/ui/static/js/dashboard.js:931
-#: app/ui/static/js/dashboard.js:942 app/ui/static/js/events.js:15
-#: app/ui/static/js/events.js:137 app/ui/templates/dashboard.html.jinja:429
-#: app/ui/templates/dashboard.html.jinja:441
-#: app/ui/templates/dashboard.html.jinja:579
+#: app/ui/static/js/dashboard.js:925 app/ui/static/js/dashboard.js:945
+#: app/ui/static/js/dashboard.js:956 app/ui/static/js/events.js:15
+#: app/ui/static/js/events.js:138 app/ui/templates/dashboard.html.jinja:433
+#: app/ui/templates/dashboard.html.jinja:445
+#: app/ui/templates/dashboard.html.jinja:583
 #: app/ui/templates/events.html.jinja:283
 msgid "Add Room"
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:434
+#: app/ui/templates/dashboard.html.jinja:438
 msgid "Room Name"
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:436
+#: app/ui/templates/dashboard.html.jinja:440
 msgid "Description"
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:453
+#: app/ui/templates/dashboard.html.jinja:457
 msgid "Attach Room Recording"
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:459
+#: app/ui/templates/dashboard.html.jinja:463
 msgid ""
 "Attach a continuous room recording from a video/livestream URL or file "
 "upload to all scheduled sessions in that room."
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:463
+#: app/ui/templates/dashboard.html.jinja:467
 msgid "Select Event"
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:466
+#: app/ui/templates/dashboard.html.jinja:470
 #: app/ui/templates/events.html.jinja:186
 msgid "No events found"
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:476
+#: app/ui/templates/dashboard.html.jinja:480
 msgid "Select Room"
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:288 app/ui/static/js/dashboard.js:303
-#: app/ui/static/js/dashboard.js:322 app/ui/templates/dashboard.html.jinja:479
+#: app/ui/static/js/dashboard.js:293 app/ui/static/js/dashboard.js:308
+#: app/ui/static/js/dashboard.js:327 app/ui/templates/dashboard.html.jinja:483
 msgid "No rooms found"
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:489
+#: app/ui/templates/dashboard.html.jinja:493
 msgid "Select Day / Date"
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:344 app/ui/templates/dashboard.html.jinja:491
+#: app/ui/static/js/dashboard.js:349 app/ui/templates/dashboard.html.jinja:495
 msgid "All Days / Select Day"
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:496
+#: app/ui/templates/dashboard.html.jinja:500
 msgid "Recording Start Time (Optional)"
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:498
+#: app/ui/templates/dashboard.html.jinja:502
 msgid ""
 "If recording starts before the session (e.g. 08:30 for a 09:00 event), "
 "enter start time to place the initial pointer at 09:00 without cutting "
 "footage."
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:502
+#: app/ui/templates/dashboard.html.jinja:506
 msgid "Recording Source"
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:503
+#: app/ui/templates/dashboard.html.jinja:507
 msgid "Recording source switcher"
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:505
+#: app/ui/templates/dashboard.html.jinja:509
 msgid "Video URL"
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:508
+#: app/ui/templates/dashboard.html.jinja:512
 msgid "Upload File"
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:514
+#: app/ui/templates/dashboard.html.jinja:518
 msgid "Recording Video URL (Direct HTTP/HTTPS, Google Drive, Dropbox)"
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:519
+#: app/ui/templates/dashboard.html.jinja:523
 msgid "Upload Video File"
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:520
+#: app/ui/templates/dashboard.html.jinja:524
 msgid "Drop video file or click to browse"
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:529
+#: app/ui/templates/dashboard.html.jinja:533
 msgid "Choose a video file"
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:529
+#: app/ui/templates/dashboard.html.jinja:533
 msgid "or drag & drop here"
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:531
+#: app/ui/templates/dashboard.html.jinja:535
 msgid "MP4, MKV, MOV, WebM up to max allowed upload size"
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:552 app/ui/templates/dashboard.html.jinja:540
+#: app/ui/static/js/dashboard.js:566 app/ui/templates/dashboard.html.jinja:544
 msgid "Attach Recording"
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:801 app/ui/templates/dashboard.html.jinja:552
+#: app/ui/static/js/dashboard.js:815 app/ui/templates/dashboard.html.jinja:556
 msgid "Register New Talk"
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:558
+#: app/ui/templates/dashboard.html.jinja:562
 #: app/ui/templates/events.html.jinja:28 app/ui/templates/events.html.jinja:106
 #: app/ui/templates/events.html.jinja:205
 msgid "Event Name"
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:572
+#: app/ui/templates/dashboard.html.jinja:576
 msgid "e.g. Building Open Video Systems"
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:873 app/ui/static/js/dashboard.js:887
-#: app/ui/static/js/dashboard.js:896 app/ui/templates/dashboard.html.jinja:578
+#: app/ui/static/js/dashboard.js:887 app/ui/static/js/dashboard.js:901
+#: app/ui/static/js/dashboard.js:910 app/ui/templates/dashboard.html.jinja:582
 msgid "No room"
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:584
+#: app/ui/templates/dashboard.html.jinja:588
 msgid "Attach Speaker (Email)"
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:590
+#: app/ui/templates/dashboard.html.jinja:594
 msgid "Start Time (Optional)"
 msgstr ""
 
-#: app/ui/templates/dashboard.html.jinja:594
+#: app/ui/templates/dashboard.html.jinja:598
 msgid "End Time (Optional)"
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:803 app/ui/static/js/dashboard.js:804
-#: app/ui/templates/dashboard.html.jinja:603
+#: app/ui/static/js/dashboard.js:817 app/ui/static/js/dashboard.js:818
+#: app/ui/templates/dashboard.html.jinja:607
 msgid "Create Talk"
 msgstr ""
 
@@ -1401,7 +1436,7 @@ msgstr ""
 msgid "Edit Event"
 msgstr ""
 
-#: app/ui/static/js/events.js:51 app/ui/templates/events.html.jinja:173
+#: app/ui/static/js/events.js:52 app/ui/templates/events.html.jinja:173
 msgid "Edit"
 msgstr ""
 
@@ -1411,8 +1446,8 @@ msgstr ""
 msgid "Delete Event"
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:1158 app/ui/static/js/events.js:62
-#: app/ui/static/js/events.js:71 app/ui/templates/events.html.jinja:176
+#: app/ui/static/js/dashboard.js:1172 app/ui/static/js/events.js:63
+#: app/ui/static/js/events.js:72 app/ui/templates/events.html.jinja:176
 msgid "Delete"
 msgstr ""
 
@@ -1424,7 +1459,7 @@ msgstr ""
 msgid "Edit Event Name"
 msgstr ""
 
-#: app/ui/static/js/dashboard.js:833 app/ui/static/js/dashboard.js:834
+#: app/ui/static/js/dashboard.js:847 app/ui/static/js/dashboard.js:848
 #: app/ui/templates/events.html.jinja:263
 msgid "Save Changes"
 msgstr ""
@@ -1494,7 +1529,7 @@ msgstr ""
 msgid "Active API Key"
 msgstr ""
 
-#: app/ui/static/js/events.js:342 app/ui/static/js/events.js:634
+#: app/ui/static/js/events.js:343 app/ui/static/js/events.js:636
 #: app/ui/templates/events.html.jinja:335
 msgid "+ Generate API Key"
 msgstr ""
@@ -1533,7 +1568,7 @@ msgid ""
 "submissions, published videos) to your external platform."
 msgstr ""
 
-#: app/ui/static/js/events.js:532 app/ui/templates/events.html.jinja:368
+#: app/ui/static/js/events.js:534 app/ui/templates/events.html.jinja:368
 msgid "Not Configured"
 msgstr ""
 
@@ -1567,7 +1602,7 @@ msgstr ""
 msgid "Copy Secret"
 msgstr ""
 
-#: app/ui/static/js/events.js:518 app/ui/static/js/events.js:528
+#: app/ui/static/js/events.js:520 app/ui/static/js/events.js:530
 #: app/ui/templates/events.html.jinja:387
 msgid "Enter shared secret or generate one"
 msgstr ""
@@ -1576,19 +1611,19 @@ msgstr ""
 msgid "Show or hide secret"
 msgstr ""
 
-#: app/ui/static/js/events.js:530 app/ui/templates/events.html.jinja:390
+#: app/ui/static/js/events.js:532 app/ui/templates/events.html.jinja:390
 msgid "Used by your server to verify payload authenticity. Keep this private."
 msgstr ""
 
-#: app/ui/static/js/events.js:753 app/ui/templates/events.html.jinja:402
+#: app/ui/static/js/events.js:758 app/ui/templates/events.html.jinja:402
 msgid "Test Webhook"
 msgstr ""
 
-#: app/ui/static/js/events.js:804 app/ui/templates/events.html.jinja:405
+#: app/ui/static/js/events.js:809 app/ui/templates/events.html.jinja:405
 msgid "Save Webhook"
 msgstr ""
 
-#: app/ui/static/js/events.js:843 app/ui/templates/events.html.jinja:409
+#: app/ui/static/js/events.js:848 app/ui/templates/events.html.jinja:409
 msgid "Clear Webhook"
 msgstr ""
 

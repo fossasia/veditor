@@ -29,12 +29,16 @@
   {% set processing_labels = {
     'cutting': _('Cutting'),
     'generating_previews': _('Generating Previews'),
+    'normalizing': _('Normalizing'),
     'assembling': _('Assembling'),
+    'rendering': _('Rendering'),
     'transcoding': _('Transcoding'),
     'uploading': _('Uploading'),
+    'publishing': _('Publishing'),
   } %}
   {% set danger_labels = {
     'rejected': _('Rejected'),
+    'failed': _('Failed'),
     'broken': _('Broken'),
   } %}
   {% if status == 'waiting_for_files' %}
@@ -43,7 +47,7 @@
     <span class="badge badge-processing"><span class="spinner spinner-sm"></span>{{ _('Detecting') }}</span>
   {% elif status == 'pending_intro_outro' %}
     <span class="badge badge-pending"><span class="badge-dot"></span>{{ _('Pending Bumpers') }}</span>
-  {% elif status in ['pending_approval', 'pending_bounds'] %}
+  {% elif status in ['approval_pending', 'pending_approval', 'pending_bounds'] %}
     <span class="badge badge-pending"><span class="badge-dot"></span>{{ _('Pending Review') }}</span>
   {% elif status in processing_labels %}
     <span class="badge badge-processing"><span class="spinner spinner-sm"></span>{{ processing_labels[status] }}</span>

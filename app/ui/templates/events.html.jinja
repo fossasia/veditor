@@ -128,7 +128,7 @@
                 {{ event.start_date | babel_date }} – {{ event.end_date | babel_date }}
                 <span class="text-muted">({{ ngettext('%(num)d day', '%(num)d days', event.duration_days) }})</span>
               {% else %}
-                {{ event.start_date | babel_date('MMM d') }} – {{ event.end_date | babel_date }}
+                {{ event.start_date | babel_date('MMMd') }} – {{ event.end_date | babel_date }}
                 <span class="text-muted">({{ ngettext('%(num)d day', '%(num)d days', event.duration_days) }})</span>
               {% endif %}
             {% elif event.start_date %}

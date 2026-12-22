@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Any
 
 import jinja2
-from babel.dates import format_date, format_datetime
+from babel.dates import format_date, format_skeleton
 from fastapi.templating import Jinja2Templates
 from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
@@ -83,13 +83,16 @@ _env.filters['timecode'] = format_timecode_filter
 def babel_date_filter(value: date | datetime | None, fmt: str = 'medium') -> str:
     if value is None:
         return ''
-    return format_date(value, format=fmt, locale=app_i18n.get_current_locale())
+    locale = app_i18n.get_current_locale()
+    if fmt in ('short', 'medium', 'long', 'full'):
+        return format_date(value, format=fmt, locale=locale)
+    return format_skeleton(fmt, value, fuzzy=True, locale=locale)
 
 
-def babel_datetime_filter(value: datetime | None, fmt: str = 'MMM dd, HH:mm') -> str:
+def babel_datetime_filter(value: datetime | None, fmt: str = 'MMMd') -> str:
     if value is None:
         return ''
-    return format_datetime(value, format=fmt, locale=app_i18n.get_current_locale())
+    return f'{babel_date_filter(value, fmt=fmt)}, {value:%H:%M}'
 
 
 _env.filters['babel_date'] = babel_date_filter

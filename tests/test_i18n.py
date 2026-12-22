@@ -357,7 +357,16 @@ def test_de_po_catalog_complete_and_valid() -> None:
     with po_path.open('rb') as po_file:
         catalog = read_po(po_file, locale='de', domain=i18n.LOCALE_DOMAIN)
 
-    missing = [msg.id for msg in catalog if msg.id and not msg.string]
+    missing = [
+        msg.id
+        for msg in catalog
+        if msg.id
+        and (
+            any(not part for part in msg.string)
+            if isinstance(msg.string, tuple)
+            else not msg.string
+        )
+    ]
     fuzzy = [msg.id for msg in catalog if msg.id and msg.fuzzy]
     assert missing == []
     assert fuzzy == []
@@ -462,6 +471,7 @@ def test_events_and_dashboard_templates_render_german() -> None:
     assert 'Veranstaltung erstellen' in events_html
     assert '2 Veranstaltungen' in events_html
     assert '05.03.2026' in events_html
+    assert '10. März – 12.03.2026' in events_html
     assert 'Eintägig' in events_html
     assert '3 Tage' in events_html
 
@@ -469,6 +479,7 @@ def test_events_and_dashboard_templates_render_german() -> None:
     assert 'Alle Status' in dashboard_html
     assert 'Wartet auf Dateien' in dashboard_html
     assert 'Freigabe ausstehend' in dashboard_html
+    assert '5. März, 09:00' in dashboard_html
     assert '2 Ergebnisse' in dashboard_html
     assert 'Raumaufnahme verknüpfen' in dashboard_html
     assert 'Neuen Vortrag registrieren' in dashboard_html
@@ -480,6 +491,10 @@ def test_js_catalog_includes_events_and_dashboard_entries() -> None:
     resp = client.get('/i18n/de.js')
     assert resp.status_code == 200
     assert 'Raum speichern' in resp.text
+    assert 'Keine Beschreibung' in resp.text
+    assert 'maskiert' in resp.text
+    assert 'Webhook-Ping erfolgreich zugestellt (HTTP %(status)s).' in resp.text
+    assert 'Aktion bestätigen' in resp.text
     assert '%(num)d Vortrag' in resp.text
     assert 'Tag zum Verknüpfen der Aufnahme auswählen' in resp.text
     assert '%(num)d Ergebnis' in resp.text

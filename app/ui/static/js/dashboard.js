@@ -20,7 +20,7 @@ const STATUS_BADGE_MAP = {
   approval_pending: { cls: 'badge-pending', label: 'Pending Review' },
   pending_approval: { cls: 'badge-pending', label: 'Pending Review' },
   pending_intro_outro: { cls: 'badge-pending', label: 'Pending Bumpers' },
-  pending_bounds: { cls: 'badge-pending', label: 'Pending Bounds' },
+  pending_bounds: { cls: 'badge-pending', label: 'Pending Review' },
   needs_work: { cls: 'badge-pending', label: 'Needs Work' },
   cutting: { cls: 'badge-processing', spin: true, label: 'Cutting' },
   generating_previews: { cls: 'badge-processing', spin: true, label: 'Generating Previews' },
@@ -44,32 +44,37 @@ function renderStatusBadgeEl(status) {
   const icon = document.createElement('span');
   icon.className = cfg && cfg.spin ? 'spinner spinner-sm' : 'badge-dot';
   badge.appendChild(icon);
-  badge.appendChild(document.createTextNode(cfg ? window.t(cfg.label) : status));
+  badge.appendChild(
+    document.createTextNode(
+      cfg ? (typeof window.t === 'function' ? window.t(cfg.label) : cfg.label) : status,
+    ),
+  );
   return badge;
 }
 
 // Keep static gettext extraction for table-driven status labels above.
-const _TRANSLATED_STATUS_LABELS = [
-  window.t('Waiting for files'),
-  window.t('Detecting'),
-  window.t('Pending Review'),
-  window.t('Pending Bumpers'),
-  window.t('Pending Bounds'),
-  window.t('Needs Work'),
-  window.t('Cutting'),
-  window.t('Generating Previews'),
-  window.t('Normalizing'),
-  window.t('Assembling'),
-  window.t('Rendering'),
-  window.t('Transcoding'),
-  window.t('Uploading'),
-  window.t('Preview Ready'),
-  window.t('Publishing'),
-  window.t('Finished'),
-  window.t('Rejected'),
-  window.t('Failed'),
-  window.t('Broken'),
-];
+const _TRANSLATED_STATUS_LABELS = typeof window.t === 'function'
+  ? [
+      window.t('Waiting for files'),
+      window.t('Detecting'),
+      window.t('Pending Review'),
+      window.t('Pending Bumpers'),
+      window.t('Needs Work'),
+      window.t('Cutting'),
+      window.t('Generating Previews'),
+      window.t('Normalizing'),
+      window.t('Assembling'),
+      window.t('Rendering'),
+      window.t('Transcoding'),
+      window.t('Uploading'),
+      window.t('Preview Ready'),
+      window.t('Publishing'),
+      window.t('Finished'),
+      window.t('Rejected'),
+      window.t('Failed'),
+      window.t('Broken'),
+    ]
+  : [];
 
 function getActiveTalkIds() {
   return [...document.querySelectorAll('tr[data-talk-id]')]
@@ -412,12 +417,21 @@ async function _loadRoomDays(room, preserveDate = null, eventId = null) {
     dateSel.textContent = '';
     let targetRemoved = false;
 
+    const uiLocale = document.documentElement?.lang || undefined;
     const formatDayOption = (d) => {
       const opt = document.createElement('option');
       opt.value = d.date;
       if (d.session_count != null) {
         const sessText = window.nt('%(num)d session', '%(num)d sessions', d.session_count);
-        const dateLabel = d.formatted_date || d.date;
+        let dateLabel = d.formatted_date || d.date;
+        const isoMatch = typeof d.date === 'string' && d.date.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        if (isoMatch) {
+          dateLabel = new Date(
+            Number(isoMatch[1]),
+            Number(isoMatch[2]) - 1,
+            Number(isoMatch[3]),
+          ).toLocaleDateString(uiLocale, { year: 'numeric', month: 'short', day: 'numeric' });
+        }
         if (d.day_number != null) {
           if (opt.dataset) opt.dataset.dayNumber = String(d.day_number);
           opt.textContent = window.t('Day %(day)d: %(date)s (%(sessions)s)', {
@@ -1615,21 +1629,45 @@ document.addEventListener('DOMContentLoaded', () => {
           closeModal();
           if (banner) {
             banner.classList.add('role-request-pending');
-            banner.innerHTML = `
-              <div class="role-request-icon-wrap" aria-hidden="true">
-                <svg class="role-request-hero-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <circle cx="12" cy="12" r="10"></circle>
-                  <polyline points="12 6 12 12 16 14"></polyline>
-                </svg>
-              </div>
-              <div class="role-request-body">
-                <div class="role-request-title-row">
-                  <h3 class="role-request-title">${window.t('Organizer Request Pending Review')}</h3>
-                  <span class="role-request-badge">${window.t('Pending')}</span>
-                </div>
-                <p class="role-request-description">${window.t('Your request for organizer access has been submitted and is pending administrator review.')}</p>
-              </div>
-            `;
+            const svgNS = 'http://www.w3.org/2000/svg';
+            const iconWrap = document.createElement('div');
+            iconWrap.className = 'role-request-icon-wrap';
+            iconWrap.setAttribute('aria-hidden', 'true');
+            const svg = document.createElementNS(svgNS, 'svg');
+            svg.setAttribute('class', 'role-request-hero-icon');
+            svg.setAttribute('width', '24');
+            svg.setAttribute('height', '24');
+            svg.setAttribute('viewBox', '0 0 24 24');
+            svg.setAttribute('fill', 'none');
+            svg.setAttribute('stroke', 'currentColor');
+            svg.setAttribute('stroke-width', '2');
+            svg.setAttribute('stroke-linecap', 'round');
+            svg.setAttribute('stroke-linejoin', 'round');
+            const circle = document.createElementNS(svgNS, 'circle');
+            circle.setAttribute('cx', '12');
+            circle.setAttribute('cy', '12');
+            circle.setAttribute('r', '10');
+            const polyline = document.createElementNS(svgNS, 'polyline');
+            polyline.setAttribute('points', '12 6 12 12 16 14');
+            svg.append(circle, polyline);
+            iconWrap.appendChild(svg);
+
+            const body = document.createElement('div');
+            body.className = 'role-request-body';
+            const titleRow = document.createElement('div');
+            titleRow.className = 'role-request-title-row';
+            const heading = document.createElement('h3');
+            heading.className = 'role-request-title';
+            heading.textContent = window.t('Organizer Request Pending Review');
+            const badge = document.createElement('span');
+            badge.className = 'role-request-badge';
+            badge.textContent = window.t('Pending');
+            titleRow.append(heading, badge);
+            const desc = document.createElement('p');
+            desc.className = 'role-request-description';
+            desc.textContent = window.t('Your request for organizer access has been submitted and is pending administrator review.');
+            body.append(titleRow, desc);
+            banner.replaceChildren(iconWrap, body);
           }
         } else {
           let msg = window.t('Failed to submit request. Please try again.');
