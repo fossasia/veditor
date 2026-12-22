@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from unittest.mock import patch
 
@@ -331,7 +332,12 @@ def test_de_po_has_no_untranslated_entries() -> None:
     with po_path.open('rb') as po_file:
         catalog = read_po(po_file, locale='de')
 
-    missing = [msg.id for msg in catalog if msg.id and not msg.string]
+    missing = [
+        msg.id
+        for msg in catalog
+        if msg.id
+        and (not all(msg.string) if isinstance(msg.string, tuple) else not msg.string)
+    ]
     assert missing == []
 
 
@@ -414,9 +420,17 @@ def test_de_js_catalog_includes_auth_validation_strings() -> None:
     client = TestClient(app)
     resp = client.get('/i18n/de.js')
     assert resp.status_code == 200
-    assert 'Das Passwort muss mindestens 8 Zeichen lang sein.' in resp.text
-    assert 'Das Passwort darf höchstens 256 Zeichen lang sein.' in resp.text
-    assert 'Die Passwörter stimmen nicht überein.' in resp.text
+    payload = resp.text.split('window.VEDITOR_I18N = ', 1)[1].split(';\n', 1)[0]
+    translations = json.loads(payload)
+    assert translations['Password must be at least 8 characters long.'] == (
+        'Das Passwort muss mindestens 8 Zeichen lang sein.'
+    )
+    assert translations['Password must not exceed 256 characters.'] == (
+        'Das Passwort darf höchstens 256 Zeichen lang sein.'
+    )
+    assert translations['Passwords do not match.'] == (
+        'Die Passwörter stimmen nicht überein.'
+    )
 
 
 def test_js_catalog_plural_rule_for_multi_form_locale(tmp_path: Path) -> None:
