@@ -7,7 +7,7 @@ function validateSignup(form) {
 
   if (password.length < 8) {
     if (errorEl) {
-      errorEl.textContent = 'Password must be at least 8 characters long.';
+      errorEl.textContent = window.t('Password must be at least 8 characters long.');
       errorEl.classList.remove('auth-error-hidden');
     }
     if (form.password) form.password.focus();
@@ -16,7 +16,7 @@ function validateSignup(form) {
 
   if (password.length > 256) {
     if (errorEl) {
-      errorEl.textContent = 'Password must not exceed 256 characters.';
+      errorEl.textContent = window.t('Password must not exceed 256 characters.');
       errorEl.classList.remove('auth-error-hidden');
     }
     if (form.password) form.password.focus();
@@ -25,7 +25,7 @@ function validateSignup(form) {
 
   if (password !== passwordConfirm) {
     if (errorEl) {
-      errorEl.textContent = 'Passwords do not match.';
+      errorEl.textContent = window.t('Passwords do not match.');
       errorEl.classList.remove('auth-error-hidden');
     }
     if (form.password_confirm) form.password_confirm.focus();
@@ -47,7 +47,7 @@ function validatePasswordReset(form) {
 
   if (password.length < 8) {
     if (errorEl) {
-      errorEl.textContent = 'Password must be at least 8 characters long.';
+      errorEl.textContent = window.t('Password must be at least 8 characters long.');
       errorEl.classList.remove('auth-error-hidden');
     }
     if (form.password) form.password.focus();
@@ -56,7 +56,7 @@ function validatePasswordReset(form) {
 
   if (password.length > 256) {
     if (errorEl) {
-      errorEl.textContent = 'Password must not exceed 256 characters.';
+      errorEl.textContent = window.t('Password must not exceed 256 characters.');
       errorEl.classList.remove('auth-error-hidden');
     }
     if (form.password) form.password.focus();
@@ -65,7 +65,7 @@ function validatePasswordReset(form) {
 
   if (password !== passwordConfirm) {
     if (errorEl) {
-      errorEl.textContent = 'Passwords do not match.';
+      errorEl.textContent = window.t('Passwords do not match.');
       errorEl.classList.remove('auth-error-hidden');
     }
     if (form.password_confirm) form.password_confirm.focus();

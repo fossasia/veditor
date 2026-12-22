@@ -1,9 +1,9 @@
 {% extends "base.html.jinja" %}
 
-{% block title %}Verification Failed - VEditor{% endblock %}
+{% block title %}{{ _('Verification Failed - VEditor') }}{% endblock %}
 
 {% block breadcrumb %}
-  <span class="current">Verification Failed</span>
+  <span class="current">{{ _('Verification Failed') }}</span>
 {% endblock %}
 
 {% block sidebar %}{% endblock %}
@@ -16,25 +16,25 @@
 <div class="auth-container">
   <div class="auth-card">
     <div class="auth-header">
-      <h1 class="auth-title">Verification Failed</h1>
-      <p class="auth-subtitle">We could not verify your email address</p>
+      <h1 class="auth-title">{{ _('Verification Failed') }}</h1>
+      <p class="auth-subtitle">{{ _('We could not verify your email address') }}</p>
     </div>
 
     <div class="alert alert-danger" role="alert">
-      <span>{{ error or "The verification link is invalid, expired, or has already been used." }}</span>
+      <span>{{ error or _('The verification link is invalid, expired, or has already been used.') }}</span>
     </div>
 
     <div class="auth-info-box">
-      <p>Verification links are valid for 24 hours. You can request a fresh verification link to activate your account.</p>
+      <p>{{ _('Verification links are valid for 24 hours. You can request a fresh verification link to activate your account.') }}</p>
     </div>
 
     <div class="auth-action-row">
-      <a href="/verify-email/resend?email={{ email | urlencode }}" class="btn btn-primary btn-auth-submit">Request New Link</a>
-      <a href="/login" class="btn btn-secondary btn-auth-submit">Back to Sign In</a>
+      <a href="/verify-email/resend?email={{ email | urlencode }}" class="btn btn-primary btn-auth-submit">{{ _('Request New Link') }}</a>
+      <a href="/login" class="btn btn-secondary btn-auth-submit">{{ _('Back to Sign In') }}</a>
     </div>
 
     <div class="auth-footer">
-      <span>Need an account? <a href="/signup">Sign up</a></span>
+      <span>{{ _('Need an account?') }} <a href="/signup">{{ _('Sign up') }}</a></span>
     </div>
   </div>
 </div>

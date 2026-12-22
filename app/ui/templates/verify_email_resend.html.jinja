@@ -1,9 +1,9 @@
 {% extends "base.html.jinja" %}
 
-{% block title %}Resend Verification Email - VEditor{% endblock %}
+{% block title %}{{ _('Resend Verification Email - VEditor') }}{% endblock %}
 
 {% block breadcrumb %}
-  <span class="current">Resend Verification</span>
+  <span class="current">{{ _('Resend Verification') }}</span>
 {% endblock %}
 
 {% block sidebar %}{% endblock %}
@@ -16,8 +16,8 @@
 <div class="auth-container">
   <div class="auth-card">
     <div class="auth-header">
-      <h1 class="auth-title">Resend Verification</h1>
-      <p class="auth-subtitle">Enter your email to receive a new activation link</p>
+      <h1 class="auth-title">{{ _('Resend Verification') }}</h1>
+      <p class="auth-subtitle">{{ _('Enter your email to receive a new activation link') }}</p>
     </div>
 
     {% if error %}
@@ -37,19 +37,19 @@
         <input type="hidden" name="next" value="{{ next }}">
       {% endif %}
       <div class="form-group">
-        <label class="form-label" for="email">Email Address</label>
+        <label class="form-label" for="email">{{ _('Email Address') }}</label>
         <input type="email" id="email" name="email" class="input-field" required autofocus maxlength="255" value="{{ email or '' }}" placeholder="name@example.com">
       </div>
 
-      <button type="submit" class="btn btn-primary btn-lg btn-auth-submit">Send Verification Link</button>
+      <button type="submit" class="btn btn-primary btn-lg btn-auth-submit">{{ _('Send Verification Link') }}</button>
     </form>
 
     <div class="auth-action-row">
-      <a href="/login{% if next %}?next={{ next | urlencode }}{% endif %}" class="btn btn-secondary btn-auth-submit">Back to Sign In</a>
+      <a href="/login{% if next %}?next={{ next | urlencode }}{% endif %}" class="btn btn-secondary btn-auth-submit">{{ _('Back to Sign In') }}</a>
     </div>
 
     <div class="auth-footer">
-      <span>Need an account? <a href="/signup{% if next %}?next={{ next | urlencode }}{% endif %}">Sign up</a></span>
+      <span>{{ _('Need an account?') }} <a href="/signup{% if next %}?next={{ next | urlencode }}{% endif %}">{{ _('Sign up') }}</a></span>
     </div>
   </div>
 </div>
