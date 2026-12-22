@@ -1,10 +1,11 @@
 import logging
 from collections.abc import Callable
-from datetime import UTC
+from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
 
 import jinja2
+from babel.dates import format_date, format_datetime
 from fastapi.templating import Jinja2Templates
 from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
@@ -77,6 +78,22 @@ def format_timecode_filter(seconds: float | None) -> str:
 
 
 _env.filters['timecode'] = format_timecode_filter
+
+
+def babel_date_filter(value: date | datetime | None, fmt: str = 'medium') -> str:
+    if value is None:
+        return ''
+    return format_date(value, format=fmt, locale=app_i18n.get_current_locale())
+
+
+def babel_datetime_filter(value: datetime | None, fmt: str = 'MMM dd, HH:mm') -> str:
+    if value is None:
+        return ''
+    return format_datetime(value, format=fmt, locale=app_i18n.get_current_locale())
+
+
+_env.filters['babel_date'] = babel_date_filter
+_env.filters['babel_datetime'] = babel_datetime_filter
 
 
 def auth_context_processor(request: Request) -> dict[str, Any]:

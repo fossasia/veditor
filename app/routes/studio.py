@@ -25,6 +25,7 @@ from ..auth import CurrentUser, hash_api_key
 from ..config import get_setting, settings
 from ..consts import AuthRole, RecordingStatus, SSOScopeType, TalkStatus
 from ..db import get_db
+from ..i18n import gettext as _
 from ..ingest import (
     BumperUploadTooLargeError,
     IngestPathRejectedError,
@@ -1081,7 +1082,7 @@ def list_studio_events(
         )
         resp.set_cookie(
             key='flash_error',
-            value='You do not have the permission to access that page',
+            value=_('You do not have the permission to access that page'),
             max_age=10,
             path='/',
             httponly=True,
@@ -1107,10 +1108,10 @@ def _parse_speaker_review_window_hours(raw_hours: str | None) -> int | None:
     try:
         hours = int(cleaned)
     except (ValueError, TypeError) as exc:
-        raise ValueError('Speaker review window must be a positive integer') from exc
+        raise ValueError(_('Speaker review window must be a positive integer')) from exc
 
     if hours <= 0:
-        raise ValueError('Speaker review window must be a positive integer')
+        raise ValueError(_('Speaker review window must be a positive integer'))
     return hours
 
 
@@ -1125,7 +1126,8 @@ def _parse_date(raw_date: str | None) -> date | None:
         return date.fromisoformat(cleaned)
     except (ValueError, TypeError) as exc:
         raise ValueError(
-            f"Invalid date format: '{raw_date}', expected YYYY-MM-DD"
+            _("Invalid date format: '%(value)s', expected YYYY-MM-DD")
+            % {'value': raw_date}
         ) from exc
 
 
@@ -1139,7 +1141,9 @@ def _parse_timezone(raw_timezone: str | None) -> str | None:
     try:
         ZoneInfo(cleaned)
     except (ZoneInfoNotFoundError, ValueError, KeyError) as exc:
-        raise ValueError(f"Invalid timezone: '{raw_timezone}'") from exc
+        raise ValueError(
+            _("Invalid timezone: '%(value)s'") % {'value': raw_timezone}
+        ) from exc
     return cleaned
 
 
@@ -1221,7 +1225,7 @@ def create_studio_event(
             request,
             user,
             db,
-            error='Event name is required.',
+            error=_('Event name is required.'),
             status_code=HTTPStatus.BAD_REQUEST,
         )
 
@@ -1236,7 +1240,7 @@ def create_studio_event(
             and parsed_end_date
             and parsed_end_date < parsed_start_date
         ):
-            raise ValueError('End date must be greater than or equal to start date.')
+            raise ValueError(_('End date must be greater than or equal to start date.'))
         parsed_timezone = _parse_timezone(timezone)
     except ValueError as exc:
         return _render_studio_events_page(
@@ -1319,7 +1323,7 @@ def edit_studio_event(
         parsed_start = _parse_date(start_date)
         parsed_end = _parse_date(end_date)
         if parsed_start and parsed_end and parsed_end < parsed_start:
-            raise ValueError('End date must be greater than or equal to start date.')
+            raise ValueError(_('End date must be greater than or equal to start date.'))
         event.start_date = parsed_start
         event.end_date = parsed_end
         event.timezone = _parse_timezone(timezone)

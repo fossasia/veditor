@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+from datetime import UTC, date, datetime
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from babel.messages.catalog import Catalog
-from babel.messages.pofile import write_po
+from babel.messages.pofile import read_po, write_po
 from fastapi import FastAPI, Request, Response
 from fastapi.responses import FileResponse, PlainTextResponse
 from fastapi.testclient import TestClient
@@ -347,3 +349,138 @@ def test_js_catalog_plural_rule_for_multi_form_locale(tmp_path: Path) -> None:
             assert 'n % 10 >= 2 && n % 10 <= 4' in script
         finally:
             _clear_i18n_caches()
+
+
+def test_de_po_catalog_complete_and_valid() -> None:
+    _clear_i18n_caches()
+    po_path = LOCALES_DIR / 'de' / 'LC_MESSAGES' / f'{i18n.LOCALE_DOMAIN}.po'
+    with po_path.open('rb') as po_file:
+        catalog = read_po(po_file, locale='de', domain=i18n.LOCALE_DOMAIN)
+
+    missing = [msg.id for msg in catalog if msg.id and not msg.string]
+    fuzzy = [msg.id for msg in catalog if msg.id and msg.fuzzy]
+    assert missing == []
+    assert fuzzy == []
+    assert i18n.load_translations('de').gettext('Events') == 'Veranstaltungen'
+
+
+def test_events_and_dashboard_templates_render_german() -> None:
+    _clear_i18n_caches()
+    fake_request = Request(
+        {'type': 'http', 'method': 'GET', 'path': '/studio/events', 'headers': []}
+    )
+    user = SimpleNamespace(
+        role=AuthRole.ORGANIZER, is_sso=False, organizer_requested=False
+    )
+    sample_events = [
+        SimpleNamespace(
+            id=1,
+            name='Single Day Summit',
+            start_date=date(2026, 3, 5),
+            end_date=date(2026, 3, 5),
+            duration_days=1,
+            timezone='UTC',
+            created_by_user=SimpleNamespace(email='org@example.com'),
+            created_by_user_id=1,
+            speaker_magic_link_expire_hours=None,
+        ),
+        SimpleNamespace(
+            id=2,
+            name='Multi Day Conf',
+            start_date=date(2026, 3, 10),
+            end_date=date(2026, 3, 12),
+            duration_days=3,
+            timezone=None,
+            created_by_user=None,
+            created_by_user_id=2,
+            speaker_magic_link_expire_hours=48,
+        ),
+    ]
+    sample_talks = [
+        SimpleNamespace(
+            id=10,
+            event_id=1,
+            event=sample_events[0],
+            status='waiting_for_files',
+            title='Opening Keynote',
+            room='Main Hall',
+            start=datetime(2026, 3, 5, 9, 0, tzinfo=UTC),
+            end=datetime(2026, 3, 5, 9, 45, tzinfo=UTC),
+            speaker_email=None,
+        ),
+        SimpleNamespace(
+            id=11,
+            event_id=1,
+            event=sample_events[0],
+            status='done',
+            title='Closing Session',
+            room=None,
+            start=None,
+            end=None,
+            speaker_email='speaker@example.com',
+        ),
+    ]
+
+    tokens = i18n.set_current_locale('de')
+    try:
+        events_html = templating.templates.get_template('events.html.jinja').render(
+            request=fake_request,
+            events=sample_events,
+            error=None,
+            global_speaker_magic_link_expire_hours=72,
+            available_timezones=['UTC'],
+            user=user,
+            locale='de',
+            supported_locales=i18n.SUPPORTED_LOCALES,
+        )
+        dashboard_html = templating.templates.get_template(
+            'dashboard.html.jinja'
+        ).render(
+            request=fake_request,
+            talks=sample_talks,
+            stats={'total': 2, 'pending': 0, 'processing': 0, 'preview': 0, 'done': 1},
+            all_statuses=['waiting_for_files', 'pending_approval', 'done'],
+            all_rooms=['Main Hall'],
+            q='',
+            status_filter='',
+            room_filter='',
+            sort_by='start',
+            sort_dir='desc',
+            event_id=None,
+            user_events=sample_events,
+            error=None,
+            current_event=None,
+            room=None,
+            filter_action='/studio',
+            user=user,
+            locale='de',
+            supported_locales=i18n.SUPPORTED_LOCALES,
+        )
+    finally:
+        i18n.reset_current_locale(tokens)
+
+    assert 'Veranstaltung erstellen' in events_html
+    assert '2 Veranstaltungen' in events_html
+    assert '05.03.2026' in events_html
+    assert 'Eintägig' in events_html
+    assert '3 Tage' in events_html
+
+    assert 'Vortrags-Dashboard' in dashboard_html
+    assert 'Alle Status' in dashboard_html
+    assert 'Wartet auf Dateien' in dashboard_html
+    assert 'Freigabe ausstehend' in dashboard_html
+    assert '2 Ergebnisse' in dashboard_html
+    assert 'Raumaufnahme verknüpfen' in dashboard_html
+    assert 'Neuen Vortrag registrieren' in dashboard_html
+
+
+def test_js_catalog_includes_events_and_dashboard_entries() -> None:
+    _clear_i18n_caches()
+    client = TestClient(app)
+    resp = client.get('/i18n/de.js')
+    assert resp.status_code == 200
+    assert 'Raum speichern' in resp.text
+    assert '%(num)d Vortrag' in resp.text
+    assert 'Tag zum Verknüpfen der Aufnahme auswählen' in resp.text
+    assert '%(num)d Ergebnis' in resp.text
+    assert 'Wartet auf Dateien' in resp.text

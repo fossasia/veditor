@@ -4593,12 +4593,14 @@ def test_multiday_room_recording_client_validation_and_labels(
     """Verify Issue #376 regression test: multi-day room recording client validation and submit label behavior."""
     dash_js = client.get('/static/js/dashboard.js')
     assert dash_js.status_code == 200
+    i18n_js = client.get('/static/js/i18n.js')
+    assert i18n_js.status_code == 200
     js_content = dash_js.text
 
     # Verify key client-side guards are present in dashboard.js
     assert '_hasMultipleDays' in js_content
     assert '_loadRoomDays' in js_content
-    assert "btn.textContent = 'Select Day to Attach Recording'" in js_content
+    assert 'Select Day to Attach Recording' in js_content
     assert 'Please select a target day for this multi-day room recording.' in js_content
 
     # If node is installed, execute full DOM simulation tests for all scenarios
@@ -4607,6 +4609,7 @@ def test_multiday_room_recording_client_validation_and_labels(
         node_script = """
 const assert = require('assert');
 const code = process.argv[1];
+const i18nCode = process.argv[2];
 
 function setupEnvironment() {
   const elements = {};
@@ -4688,6 +4691,7 @@ function setupEnvironment() {
         tagName: tag.toUpperCase(),
         value: '',
         textContent: '',
+        dataset: {},
         classList: { add: () => {}, remove: () => {} }
       };
       return el;
@@ -4736,6 +4740,7 @@ function setupEnvironment() {
     return { ok: true, json: async () => ({ attached_count: 1, room: 'Room A' }) };
   };
 
+  new Function('window', i18nCode)(window);
   const fn = new Function('window', 'document', 'Modal', 'FormData', 'fetch', 'location', code);
   fn(window, document, Modal, FormData, fetch, location);
 
@@ -5406,7 +5411,7 @@ runTests().catch(err => {
 });
 """
         proc = subprocess.run(
-            [node_bin, '-e', node_script, js_content],
+            [node_bin, '-e', node_script, js_content, i18n_js.text],
             capture_output=True,
             text=True,
             check=True,
