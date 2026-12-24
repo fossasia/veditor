@@ -17,7 +17,7 @@ from app.consts import AuthRole, RecordingStatus
 from app.main import app
 from app.routes.studio import get_evaluated_milestones
 from app.ui import templating
-from scripts.i18n import LOCALES_DIR
+from scripts.i18n import LOCALES_DIR, extract_pot
 
 
 def _write_test_po(base_dir: Path, locale: str) -> None:
@@ -354,10 +354,19 @@ def test_js_catalog_plural_rule_for_multi_form_locale(tmp_path: Path) -> None:
 
 def test_de_po_has_no_untranslated_entries() -> None:
     _clear_i18n_caches()
+    with patch('scripts.i18n._write_po_atomic'):
+        pot_catalog = extract_pot()
+
     po_path = LOCALES_DIR / 'de' / 'LC_MESSAGES' / f'{i18n.LOCALE_DOMAIN}.po'
     with po_path.open('rb') as po_file:
         catalog = read_po(po_file, locale='de')
 
+    po_entries = {(msg.id, msg.context or None): msg for msg in catalog if msg.id}
+    omitted = [
+        msg.id
+        for msg in pot_catalog
+        if msg.id and (msg.id, msg.context or None) not in po_entries
+    ]
     missing = [
         msg.id
         for msg in catalog
@@ -368,6 +377,7 @@ def test_de_po_has_no_untranslated_entries() -> None:
             else not msg.string
         )
     ]
+    assert omitted == []
     assert missing == []
 
 
@@ -390,7 +400,14 @@ def test_studio_template_and_milestones_render_german_and_english() -> None:
         cut_end=None,
         cut_segments=None,
         handed_off_at=None,
-        jobs=[],
+        jobs=[
+            SimpleNamespace(
+                status='running',
+                progress_pct=50,
+                estimated_remaining=12,
+                elapsed_time=5,
+            )
+        ],
         include_intro=True,
         intro_source='generated',
         custom_intro_path='',
@@ -438,6 +455,7 @@ def test_studio_template_and_milestones_render_german_and_english() -> None:
     assert 'ÜBERGABE AN VORTRAGENDE' in html_de
     assert 'Pipeline-Meilensteine' in html_de
     assert 'Bearbeitungsmodus aktivieren' in html_de
+    assert '~12 Sekunden verbleibend' in html_de
 
     tokens_en = i18n.set_current_locale('en')
     try:
@@ -454,6 +472,7 @@ def test_studio_template_and_milestones_render_german_and_english() -> None:
     assert 'Pending Bumpers' in html_en
     assert 'Opening Intro' in html_en
     assert 'Pipeline Milestones' in html_en
+    assert '~12 seconds remaining' in html_en
 
 
 def test_recording_studio_template_renders_german_and_english() -> None:
