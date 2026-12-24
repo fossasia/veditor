@@ -1,10 +1,11 @@
 from __future__ import annotations
 
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from babel.messages.catalog import Catalog
-from babel.messages.pofile import write_po
+from babel.messages.pofile import read_po, write_po
 from fastapi import FastAPI, Request, Response
 from fastapi.responses import FileResponse, PlainTextResponse
 from fastapi.testclient import TestClient
@@ -347,3 +348,279 @@ def test_js_catalog_plural_rule_for_multi_form_locale(tmp_path: Path) -> None:
             assert 'n % 10 >= 2 && n % 10 <= 4' in script
         finally:
             _clear_i18n_caches()
+
+
+def test_de_po_has_no_untranslated_entries() -> None:
+    _clear_i18n_caches()
+    po_path = LOCALES_DIR / 'de' / 'LC_MESSAGES' / f'{i18n.LOCALE_DOMAIN}.po'
+    with po_path.open('rb') as po_file:
+        catalog = read_po(po_file, locale='de')
+
+    missing = [
+        msg.id
+        for msg in catalog
+        if msg.id
+        and (not all(msg.string) if isinstance(msg.string, tuple) else not msg.string)
+    ]
+    assert missing == []
+
+
+def test_admin_templates_and_js_catalog_render_german() -> None:
+    probe_app = FastAPI()
+    probe_app.add_middleware(i18n.LocaleMiddleware)
+
+    def _setting(
+        key: str,
+        value: str,
+        is_overridden: bool = False,
+        input_type: str = 'select',
+        options: list[SimpleNamespace] | None = None,
+    ) -> SimpleNamespace:
+        return SimpleNamespace(
+            key=key,
+            title=key,
+            description=f'Desc {key}',
+            value=value,
+            is_overridden=is_overridden,
+            input_type=input_type,
+            options=options or [],
+        )
+
+    @probe_app.get('/probe/admin')
+    def probe_dashboard(request: Request) -> Response:
+        return templating.templates.TemplateResponse(
+            request,
+            'admin_dashboard.html.jinja',
+            {
+                'db_status': 'Healthy',
+                'redis_status': 'Down',
+                'light_workers': 1,
+                'heavy_workers': 0,
+                'storage_status': 'Unavailable',
+                'free_bytes': 0,
+                'total_bytes': 0,
+                'used_bytes': 0,
+                'settings': [
+                    _setting('detect_duration_tolerance_seconds', '300.0'),
+                    _setting('default_transcode_preset', '1080p_default'),
+                ],
+            },
+        )
+
+    @probe_app.get('/probe/admin/settings')
+    def probe_settings(request: Request) -> Response:
+        return templating.templates.TemplateResponse(
+            request,
+            'admin_settings.html.jinja',
+            {
+                'settings': [
+                    _setting(
+                        'detect_duration_tolerance_seconds',
+                        '300.0',
+                        input_type='range',
+                    )
+                ],
+                'status_msg': 'saved',
+                'error_msg': None,
+            },
+        )
+
+    @probe_app.get('/probe/admin/events')
+    def probe_events(request: Request) -> Response:
+        return templating.templates.TemplateResponse(
+            request,
+            'admin_events.html.jinja',
+            {
+                'macro_stats': {
+                    'total_events': 2,
+                    'total_talks': 3,
+                    'total_done': 1,
+                    'total_processing': 1,
+                    'total_broken': 0,
+                },
+                'events': [
+                    SimpleNamespace(
+                        id=7,
+                        name='FOSSASIA',
+                        total_talks=2,
+                        creator_email=None,
+                        created_by_user_id=9,
+                        progress_pct=50,
+                        done_count=1,
+                        processing_count=1,
+                        pending_count=0,
+                        preview_count=0,
+                        broken_count=0,
+                        waiting_count=0,
+                    )
+                ],
+                'pagination': {
+                    'page': 1,
+                    'limit': 20,
+                    'total_items': 2,
+                    'total_pages': 2,
+                    'has_prev': False,
+                    'has_next': True,
+                    'prev_page': 1,
+                    'next_page': 2,
+                    'start_item': 1,
+                    'end_item': 1,
+                },
+            },
+        )
+
+    @probe_app.get('/probe/admin/events/7')
+    def probe_event_detail(request: Request) -> Response:
+        return templating.templates.TemplateResponse(
+            request,
+            'admin_event_detail.html.jinja',
+            {
+                'event': SimpleNamespace(
+                    id=7,
+                    name='Workshop',
+                    created_by_user=None,
+                    created_by_user_id=9,
+                ),
+                'talks': [
+                    SimpleNamespace(
+                        id=10,
+                        title='Opening',
+                        room='A',
+                        start=None,
+                        end=None,
+                        status='cutting',
+                    ),
+                    SimpleNamespace(
+                        id=11,
+                        title='Closing',
+                        room=None,
+                        start=None,
+                        end=None,
+                        status='broken',
+                    ),
+                ],
+                'event_stats': {
+                    'total': 2,
+                    'done': 0,
+                    'processing': 1,
+                    'pending': 0,
+                    'preview': 0,
+                    'broken': 1,
+                },
+                'progress_pct': 0,
+            },
+        )
+
+    @probe_app.get('/probe/admin/users')
+    def probe_users(request: Request) -> Response:
+        return templating.templates.TemplateResponse(
+            request,
+            'admin_users.html.jinja',
+            {
+                'user': SimpleNamespace(id=1, user_id=1),
+                'users': [
+                    SimpleNamespace(
+                        id=1,
+                        email='admin@example.com',
+                        role='organizer',
+                        is_active=True,
+                        organizer_requested=True,
+                        organizer_request_note='Hello',
+                        created_at=None,
+                    ),
+                    SimpleNamespace(
+                        id=2,
+                        email='req@example.com',
+                        role='user',
+                        is_active=False,
+                        organizer_requested=True,
+                        organizer_request_note='',
+                        created_at=None,
+                    ),
+                ],
+                'macro_stats': {
+                    'total_users': 2,
+                    'active_users': 1,
+                    'inactive_users': 1,
+                    'admin_users': 0,
+                    'organizer_users': 1,
+                    'pending_requests': 1,
+                },
+                'pagination': {
+                    'page': 1,
+                    'limit': 50,
+                    'total_items': 2,
+                    'total_pages': 1,
+                    'has_prev': False,
+                    'has_next': False,
+                    'prev_page': 1,
+                    'next_page': 1,
+                    'start_item': 1,
+                    'end_item': 2,
+                },
+                'search': '',
+                'pending_filter': False,
+            },
+        )
+
+    _clear_i18n_caches()
+    headers = {'Cookie': f'{i18n.LOCALE_COOKIE_NAME}=de'}
+    probe_client = TestClient(probe_app)
+
+    dash = probe_client.get('/probe/admin', headers=headers)
+    assert dash.status_code == 200
+    assert 'Admin-Dashboard' in dash.text
+    assert 'stat-value green' in dash.text
+    assert 'Aktiv' in dash.text
+    assert 'Nicht erreichbar' in dash.text
+    assert 'Nicht verfügbar' in dash.text
+    assert 'Konfigurationsübersicht' in dash.text
+    assert 'Zeitplan-Toleranz' in dash.text
+    assert '±5 Min.' in dash.text
+    assert 'Full HD (1080p)' in dash.text
+
+    settings_page = probe_client.get('/probe/admin/settings', headers=headers)
+    assert settings_page.status_code == 200
+    assert 'Plattform-Einstellungen' in settings_page.text
+    assert 'Einstellungen erfolgreich gespeichert.' in settings_page.text
+    assert '5m (Standard)' in settings_page.text
+    assert 'Änderungen speichern' in settings_page.text
+    assert 'Auf Systemstandards zurücksetzen?' in settings_page.text
+
+    events_page = probe_client.get('/probe/admin/events', headers=headers)
+    assert events_page.status_code == 200
+    assert 'Veranstaltungsübersicht — Admin-Konsole' in events_page.text
+    assert 'Zeige 1–1 von 2 Veranstaltungen' in events_page.text
+    assert '2 Vorträge registriert' in events_page.text
+    assert 'Vorträge ansehen' in events_page.text
+    assert 'Zurück' in events_page.text and 'Weiter' in events_page.text
+
+    detail_page = probe_client.get('/probe/admin/events/7', headers=headers)
+    assert detail_page.status_code == 200
+    assert 'Workshop — Vortragsdetails — Admin-Konsole' in detail_page.text
+    assert '0% fertig' in detail_page.text
+    assert 'Vorträge in Workshop' in detail_page.text
+    assert '2 Vorträge' in detail_page.text
+    assert 'Wird geschnitten' in detail_page.text
+    assert 'Fehlerhaft' in detail_page.text
+    assert 'Im Studio öffnen' in detail_page.text
+
+    users_page = probe_client.get('/probe/admin/users', headers=headers)
+    assert users_page.status_code == 200
+    assert 'Benutzerübersicht — Admin-Konsole' in users_page.text
+    assert 'Plattform-Benutzer' in users_page.text
+    assert 'Organisator angefragt' in users_page.text
+    assert 'Genehmigen' in users_page.text
+    assert 'Deaktivieren' in users_page.text
+    assert (
+        '<strong id="approve-modal-user-email">Dieser Benutzer</strong>'
+        in users_page.text
+    )
+
+    js_catalog = TestClient(app).get('/i18n/de.js')
+    assert js_catalog.status_code == 200
+    assert '%(mins)d Min. (Standard)' in js_catalog.text
+    assert 'Systemstandard' in js_catalog.text
+    assert 'Benutzerdefiniert' in js_catalog.text
+    assert 'Konto deaktivieren' in js_catalog.text
+    assert 'Benutzer #%(id)s zum Organisator ernannt' in js_catalog.text
