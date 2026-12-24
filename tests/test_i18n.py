@@ -1,18 +1,21 @@
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from babel.messages.catalog import Catalog
-from babel.messages.pofile import write_po
+from babel.messages.pofile import read_po, write_po
 from fastapi import FastAPI, Request, Response
 from fastapi.responses import FileResponse, PlainTextResponse
 from fastapi.testclient import TestClient
 
 from app import i18n
 from app.auth import CurrentUser
-from app.consts import AuthRole
+from app.consts import AuthRole, RecordingStatus
 from app.main import app
+from app.routes.studio import get_evaluated_milestones
 from app.ui import templating
 from scripts.i18n import LOCALES_DIR
 
@@ -347,3 +350,192 @@ def test_js_catalog_plural_rule_for_multi_form_locale(tmp_path: Path) -> None:
             assert 'n % 10 >= 2 && n % 10 <= 4' in script
         finally:
             _clear_i18n_caches()
+
+
+def test_de_po_has_no_untranslated_entries() -> None:
+    _clear_i18n_caches()
+    po_path = LOCALES_DIR / 'de' / 'LC_MESSAGES' / f'{i18n.LOCALE_DOMAIN}.po'
+    with po_path.open('rb') as po_file:
+        catalog = read_po(po_file, locale='de')
+
+    missing = [
+        msg.id
+        for msg in catalog
+        if msg.id
+        and (
+            not (isinstance(msg.string, (tuple, list)) and all(msg.string))
+            if msg.pluralizable
+            else not msg.string
+        )
+    ]
+    assert missing == []
+
+
+def test_studio_template_and_milestones_render_german_and_english() -> None:
+    _clear_i18n_caches()
+    fake_request = Request(
+        {'type': 'http', 'method': 'GET', 'path': '/studio/1', 'headers': []}
+    )
+    talk = SimpleNamespace(
+        id=1,
+        title='Intro to VEditor',
+        event_id=7,
+        event=SimpleNamespace(name='FOSSASIA'),
+        room='Track 1',
+        start=datetime(2026, 3, 10, 10, 0, tzinfo=UTC),
+        end=datetime(2026, 3, 10, 10, 30, tzinfo=UTC),
+        status='pending_intro_outro',
+        speaker_email=None,
+        cut_start=None,
+        cut_end=None,
+        cut_segments=None,
+        handed_off_at=None,
+        jobs=[],
+        include_intro=True,
+        intro_source='generated',
+        custom_intro_path='',
+        include_outro=False,
+        outro_source='custom',
+        custom_outro_path='',
+    )
+    ctx_base = {
+        'request': fake_request,
+        'talk': talk,
+        'duration_seconds': 1800,
+        'media_assets': [],
+        'final_asset': None,
+        'preview_urls': [],
+        'is_speaker': False,
+        'is_other_organizer_talk': True,
+        'is_from_admin': False,
+        'back_url': '/studio',
+        'user': CurrentUser(
+            user_id=1,
+            client_id=None,
+            email='admin@example.com',
+            display_name='Admin',
+            role=AuthRole.ADMIN,
+            source='cookie',
+            event_ids=[],
+        ),
+        'supported_locales': i18n.SUPPORTED_LOCALES,
+    }
+
+    tokens_de = i18n.set_current_locale('de')
+    try:
+        milestones_de = get_evaluated_milestones('preview')
+        html_de = templating.templates.get_template('studio.html.jinja').render(
+            **ctx_base,
+            milestones=milestones_de,
+            locale='de',
+        )
+    finally:
+        i18n.reset_current_locale(tokens_de)
+
+    assert milestones_de[1]['title'] == 'Zeitstempelprüfung'
+    assert 'Vor-/Abspann ausstehend' in html_de
+    assert 'Eröffnungs-Intro' in html_de
+    assert 'ÜBERGABE AN VORTRAGENDE' in html_de
+    assert 'Pipeline-Meilensteine' in html_de
+    assert 'Bearbeitungsmodus aktivieren' in html_de
+
+    tokens_en = i18n.set_current_locale('en')
+    try:
+        milestones_en = get_evaluated_milestones('preview')
+        html_en = templating.templates.get_template('studio.html.jinja').render(
+            **ctx_base,
+            milestones=milestones_en,
+            locale='en',
+        )
+    finally:
+        i18n.reset_current_locale(tokens_en)
+
+    assert milestones_en[1]['title'] == 'Timestamp Review'
+    assert 'Pending Bumpers' in html_en
+    assert 'Opening Intro' in html_en
+    assert 'Pipeline Milestones' in html_en
+
+
+def test_recording_studio_template_renders_german_and_english() -> None:
+    _clear_i18n_caches()
+    fake_request = Request(
+        {
+            'type': 'http',
+            'method': 'GET',
+            'path': '/studio/recordings/5',
+            'headers': [],
+        }
+    )
+    talk = SimpleNamespace(
+        id=42,
+        title='Keynote Session',
+        start=datetime(2026, 3, 10, 9, 0, tzinfo=UTC),
+        end=datetime(2026, 3, 10, 9, 30, tzinfo=UTC),
+        speaker_email='speaker@example.com',
+    )
+    ctx_base = {
+        'request': fake_request,
+        'user': None,
+        'recording': SimpleNamespace(
+            id=5,
+            room='Main Hall',
+            status=RecordingStatus.READY,
+            recording_start=datetime(2026, 3, 10, 8, 55, tzinfo=UTC),
+            duration_seconds=3661,
+        ),
+        'room_talks': [talk],
+        'matched_by_id': {
+            42: SimpleNamespace(
+                talk_id=42,
+                overlap_fraction=0.85,
+                is_full=False,
+                cut_start_offset=300,
+                cut_end_offset=2100,
+            )
+        },
+        'can_mutate': True,
+        'supported_locales': i18n.SUPPORTED_LOCALES,
+    }
+
+    tokens_de = i18n.set_current_locale('de')
+    try:
+        html_de = templating.templates.get_template(
+            'recording_studio.html.jinja'
+        ).render(**ctx_base, locale='de')
+    finally:
+        i18n.reset_current_locale(tokens_de)
+
+    assert 'Aufnahmestudio — Main Hall' in html_de
+    assert 'Aufnahmeinformationen' in html_de
+    assert 'Bereit' in html_de
+    assert '85% Überschneidung' in html_de
+    assert 'Eröffnungs-Intro' in html_de
+    assert 'Auswahl freigeben & übergeben' in html_de
+
+    tokens_en = i18n.set_current_locale('en')
+    try:
+        html_en = templating.templates.get_template(
+            'recording_studio.html.jinja'
+        ).render(**ctx_base, locale='en')
+    finally:
+        i18n.reset_current_locale(tokens_en)
+
+    assert 'Recording Studio — Main Hall' in html_en
+    assert '85% overlap' in html_en
+    assert 'Approve & Handoff Selected' in html_en
+
+
+def test_de_js_catalog_includes_studio_and_modal_strings() -> None:
+    _clear_i18n_caches()
+    client = TestClient(app)
+    resp = client.get('/i18n/de.js')
+    assert resp.status_code == 200
+    assert 'Schnitt %(num)d (%(duration)s)' in resp.text
+    assert '~%(num)d Sekunde verbleibend' in resp.text
+    assert '~%(num)d Sekunden verbleibend' in resp.text
+    assert (
+        '%(num)d Vortrag erfolgreich freigegeben und mit Video verknüpft!' in resp.text
+    )
+    assert '%(name)s (Wird hochgeladen…)' in resp.text
+    assert 'Abbrechen' in resp.text
+    assert 'Bestätigen' in resp.text

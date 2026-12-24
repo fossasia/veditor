@@ -25,6 +25,7 @@ from ..auth import CurrentUser, hash_api_key
 from ..config import get_setting, settings
 from ..consts import AuthRole, RecordingStatus, SSOScopeType, TalkStatus
 from ..db import get_db
+from ..i18n import gettext as _
 from ..ingest import (
     BumperUploadTooLargeError,
     IngestPathRejectedError,
@@ -269,29 +270,6 @@ TALK_SORT_COLUMNS = {
     'status': models.Talk.status,
 }
 
-MILESTONES_DEF = [
-    {
-        'num': 1,
-        'title': 'Ingest & Detect',
-        'desc': 'Recording ingestion & talk bounds detection',
-    },
-    {
-        'num': 2,
-        'title': 'Timestamp Review',
-        'desc': 'Human verification of speaker In/Out points',
-    },
-    {
-        'num': 3,
-        'title': 'Processing & Preview',
-        'desc': 'Cut, loudness, title slates & low-res preview',
-    },
-    {
-        'num': 4,
-        'title': 'Transcode & Publish',
-        'desc': 'Final quality master encode & upload',
-    },
-]
-
 STAGE_MILESTONE_MAP: dict[str, int] = {
     TalkStatus.WAITING_FILES: 0,
     TalkStatus.DETECTING: 0,
@@ -312,20 +290,42 @@ STAGE_MILESTONE_MAP: dict[str, int] = {
 
 
 def get_evaluated_milestones(status: str) -> list[dict]:
+    milestones_def = (
+        (
+            1,
+            _('Ingest & Detect'),
+            _('Recording ingestion & talk bounds detection'),
+        ),
+        (
+            2,
+            _('Timestamp Review'),
+            _('Human verification of speaker In/Out points'),
+        ),
+        (
+            3,
+            _('Processing & Preview'),
+            _('Cut, loudness, title slates & low-res preview'),
+        ),
+        (
+            4,
+            _('Transcode & Publish'),
+            _('Final quality master encode & upload'),
+        ),
+    )
     current_idx = STAGE_MILESTONE_MAP.get(status, 0)
     result = []
-    for idx, m in enumerate(MILESTONES_DEF):
-        item = dict(m)
+    for idx, (num, title, desc) in enumerate(milestones_def):
         if status == TalkStatus.DONE or current_idx > idx:
-            item['state'] = 'completed'
+            state = 'completed'
         elif current_idx == idx:
-            if status in (TalkStatus.REJECTED, TalkStatus.BROKEN):
-                item['state'] = 'failed'
-            else:
-                item['state'] = 'active'
+            state = (
+                'failed'
+                if status in (TalkStatus.REJECTED, TalkStatus.BROKEN)
+                else 'active'
+            )
         else:
-            item['state'] = 'pending'
-        result.append(item)
+            state = 'pending'
+        result.append({'num': num, 'title': title, 'desc': desc, 'state': state})
     return result
 
 
@@ -933,9 +933,9 @@ def studio(
 
     # Build categorized media assets that can be watched in the studio
     asset_defs = [
-        ('final', 'final.mp4', 'Master Video (Final)'),
-        ('preview', 'preview.mp4', 'Preview Video'),
-        ('raw', 'raw.mp4', 'Raw Recording'),
+        ('final', 'final.mp4', _('Master Video (Final)')),
+        ('preview', 'preview.mp4', _('Preview Video')),
+        ('raw', 'raw.mp4', _('Raw Recording')),
     ]
     media_assets = []
     seen_urls = set()
@@ -962,7 +962,7 @@ def studio(
             seen_urls.add(url)
             media_assets.append(
                 {
-                    'label': 'Raw Recording',
+                    'label': _('Raw Recording'),
                     'category': 'raw',
                     'url': url,
                 }
@@ -972,7 +972,7 @@ def studio(
     if not final_asset and (final_keys := storage.list_keys(f'{talk.id}/final')):
         url = f'/studio/media/{talk.id}/final/{urllib.parse.quote(Path(final_keys[0]).name)}'
         final_asset = {
-            'label': 'Master Video (Final)',
+            'label': _('Master Video (Final)'),
             'category': 'final',
             'url': url,
         }

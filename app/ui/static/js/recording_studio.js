@@ -102,7 +102,9 @@ document.addEventListener('DOMContentLoaded', function () {
       handoffCard.classList.toggle('is-active', isHandoff);
     }
     if (btnApprove) {
-      btnApprove.textContent = isHandoff ? 'Approve & Handoff Selected Talks' : 'Approve & Attach Selected Talks';
+      btnApprove.textContent = isHandoff
+        ? window.t('Approve & Handoff Selected Talks')
+        : window.t('Approve & Attach Selected Talks');
     }
   }
 
@@ -135,7 +137,7 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     if (talkIds.length === 0) {
-      setStatus('Please select at least one talk to approve.', true);
+      setStatus(window.t('Please select at least one talk to approve.'), true);
       return;
     }
 
@@ -148,15 +150,15 @@ document.addEventListener('DOMContentLoaded', function () {
     var handoff = !!document.getElementById('chk-handoff')?.checked;
 
     if (isUploadingBumper) {
-      setStatus('Please wait for custom bumper uploads to finish.', true);
+      setStatus(window.t('Please wait for custom bumper uploads to finish.'), true);
       return;
     }
     if (includeIntro && introSource === 'custom' && !customIntroPath) {
-      setStatus('Please upload a custom intro before approving.', true);
+      setStatus(window.t('Please upload a custom intro before approving.'), true);
       return;
     }
     if (includeOutro && outroSource === 'custom' && !customOutroPath) {
-      setStatus('Please upload a custom outro before approving.', true);
+      setStatus(window.t('Please upload a custom outro before approving.'), true);
       return;
     }
 
@@ -172,7 +174,7 @@ document.addEventListener('DOMContentLoaded', function () {
     };
 
     btnApprove.disabled = true;
-    btnApprove.textContent = 'Processing...';
+    btnApprove.textContent = window.t('Processing...');
 
     try {
       var fetchFn = window.authFetch || fetch;
@@ -187,23 +189,28 @@ document.addEventListener('DOMContentLoaded', function () {
       var data = await response.json().catch(function () { return {}; });
 
       if (!response.ok) {
-        throw new Error(data.detail || ('Server returned HTTP ' + response.status));
+        throw new Error(
+          data.detail || window.t('Server returned HTTP %(status)s', { status: response.status })
+        );
       }
 
-      var msg = 'Successfully approved and attached video to ' +
-        data.approved_count + ' talk(s)!';
+      var msg = window.nt(
+        'Successfully approved and attached video to %(num)d talk!',
+        'Successfully approved and attached video to %(num)d talks!',
+        data.approved_count
+      );
       if (handoff) {
-        msg += ' Speaker handoff review emails dispatched.';
+        msg += ' ' + window.t('Speaker handoff review emails dispatched.');
       }
 
       setStatus(msg, false);
-      btnApprove.textContent = 'Approved!';
+      btnApprove.textContent = window.t('Approved!');
 
       setTimeout(function () {
         window.location.href = '/studio';
       }, 1800);
     } catch (err) {
-      setStatus('Failed to approve talks: ' + err.message, true);
+      setStatus(window.t('Failed to approve talks: %(error)s', { error: err.message }), true);
       btnApprove.disabled = false;
       updateHandoffState();
     }
@@ -212,9 +219,9 @@ document.addEventListener('DOMContentLoaded', function () {
   if (btnReject) {
     btnReject.addEventListener('click', async function () {
       var confirmed = await Modal.confirm({
-        title: 'Reject Recording',
-        message: 'Are you sure you want to reject this recording?',
-        confirmLabel: 'Reject',
+        title: window.t('Reject Recording'),
+        message: window.t('Are you sure you want to reject this recording?'),
+        confirmText: window.t('Reject'),
         variant: 'danger'
       });
       if (!confirmed) {
@@ -222,7 +229,7 @@ document.addEventListener('DOMContentLoaded', function () {
       }
       clearStatus();
       btnReject.disabled = true;
-      btnReject.textContent = 'Rejecting...';
+      btnReject.textContent = window.t('Rejecting...');
 
       try {
         var fetchFn = window.authFetch || fetch;
@@ -235,17 +242,19 @@ document.addEventListener('DOMContentLoaded', function () {
 
         if (!response.ok) {
           var data = await response.json().catch(function () { return {}; });
-          throw new Error(data.detail || ('Server returned HTTP ' + response.status));
+          throw new Error(
+            data.detail || window.t('Server returned HTTP %(status)s', { status: response.status })
+          );
         }
 
-        setStatus('Recording marked as rejected.', false);
+        setStatus(window.t('Recording marked as rejected.'), false);
         setTimeout(function () {
           window.location.href = '/studio';
         }, 1200);
       } catch (err) {
-        setStatus('Failed to reject recording: ' + err.message, true);
+        setStatus(window.t('Failed to reject recording: %(error)s', { error: err.message }), true);
         btnReject.disabled = false;
-        btnReject.textContent = 'Reject Recording';
+        btnReject.textContent = window.t('Reject Recording');
       }
     });
   }
