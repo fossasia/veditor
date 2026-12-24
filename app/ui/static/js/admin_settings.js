@@ -15,8 +15,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (readout) {
       const mins = Math.round(effectiveSec / 60);
       readout.textContent = effectiveSec === 300
-        ? window.t('%(mins)d mins (Default)', { mins })
-        : window.t('%(mins)d mins', { mins });
+        ? window.nt('%(num)d min (Default)', '%(num)d mins (Default)', mins)
+        : window.nt('%(num)d min', '%(num)d mins', mins);
     }
     if (badge) {
       const isDef = effectiveSec === 300;

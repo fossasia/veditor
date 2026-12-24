@@ -168,13 +168,17 @@ msgstr "QHD (1440p)"
 
 #: app/ui/static/js/admin_settings.js:18
 #, python-format
-msgid "%(mins)d mins (Default)"
-msgstr "%(mins)d Min. (Standard)"
+msgid "%(num)d min (Default)"
+msgid_plural "%(num)d mins (Default)"
+msgstr[0] "%(num)d Min. (Standard)"
+msgstr[1] "%(num)d Min. (Standard)"
 
 #: app/ui/static/js/admin_settings.js:19
 #, python-format
-msgid "%(mins)d mins"
-msgstr "%(mins)d Min."
+msgid "%(num)d min"
+msgid_plural "%(num)d mins"
+msgstr[0] "%(num)d Min."
+msgstr[1] "%(num)d Min."
 
 #: app/ui/static/js/admin_users.js:59
 #, python-format
@@ -676,42 +680,34 @@ msgstr "Keine Vorträge"
 msgid "View Talks"
 msgstr "Vorträge ansehen"
 
-#: app/ui/templates/admin_events.html.jinja:124
+#: app/ui/templates/admin_events.html.jinja:126
 #, python-format
-msgid ""
-"Showing <strong>%(start)s</strong> &ndash; <strong>%(end)s</strong> of "
-"<strong>%(count)s</strong> event"
-msgid_plural ""
-"Showing <strong>%(start)s</strong> &ndash; <strong>%(end)s</strong> of "
-"<strong>%(count)s</strong> events"
-msgstr[0] ""
-"Zeige <strong>%(start)s</strong> &ndash; <strong>%(end)s</strong> von "
-"<strong>%(count)s</strong> Veranstaltung"
-msgstr[1] ""
-"Zeige <strong>%(start)s</strong> &ndash; <strong>%(end)s</strong> von "
-"<strong>%(count)s</strong> Veranstaltungen"
-
-#: app/ui/templates/admin_events.html.jinja:128
-#: app/ui/templates/admin_users.html.jinja:237
-msgid "Previous"
-msgstr "Zurück"
+msgid "Showing %(range)s of %(total)s event"
+msgid_plural "Showing %(range)s of %(total)s events"
+msgstr[0] "Zeige %(range)s von %(total)s Veranstaltung"
+msgstr[1] "Zeige %(range)s von %(total)s Veranstaltungen"
 
 #: app/ui/templates/admin_events.html.jinja:130
 #: app/ui/templates/admin_users.html.jinja:239
+msgid "Previous"
+msgstr "Zurück"
+
+#: app/ui/templates/admin_events.html.jinja:132
+#: app/ui/templates/admin_users.html.jinja:241
 #, python-format
 msgid "Page %(page)s of %(pages)s"
 msgstr "Seite %(page)s von %(pages)s"
 
-#: app/ui/templates/admin_events.html.jinja:132
-#: app/ui/templates/admin_users.html.jinja:245
+#: app/ui/templates/admin_events.html.jinja:134
+#: app/ui/templates/admin_users.html.jinja:247
 msgid "Next"
 msgstr "Weiter"
 
-#: app/ui/templates/admin_events.html.jinja:139
+#: app/ui/templates/admin_events.html.jinja:141
 msgid "No events found"
 msgstr "Keine Veranstaltungen gefunden"
 
-#: app/ui/templates/admin_events.html.jinja:140
+#: app/ui/templates/admin_events.html.jinja:142
 msgid "No events have been created on the platform yet."
 msgstr "Auf der Plattform wurden noch keine Veranstaltungen erstellt."
 
@@ -797,7 +793,7 @@ msgstr ""
 
 #: app/ui/static/js/admin_users.js:111
 #: app/ui/templates/admin_settings.html.jinja:220
-#: app/ui/templates/admin_users.html.jinja:287
+#: app/ui/templates/admin_users.html.jinja:290
 msgid "Cancel"
 msgstr "Abbrechen"
 
@@ -975,7 +971,7 @@ msgstr "Organisator-Anfrage genehmigen"
 #: app/ui/static/js/admin_users.js:195 app/ui/static/js/admin_users.js:221
 #: app/ui/static/js/admin_users.js:270
 #: app/ui/templates/admin_users.html.jinja:193
-#: app/ui/templates/admin_users.html.jinja:288
+#: app/ui/templates/admin_users.html.jinja:291
 msgid "Approve"
 msgstr "Genehmigen"
 
@@ -993,69 +989,64 @@ msgstr "Deaktivieren"
 msgid "Activate"
 msgstr "Aktivieren"
 
-#: app/ui/templates/admin_users.html.jinja:229
+#: app/ui/templates/admin_users.html.jinja:231
 #, python-format
-msgid ""
-"Showing <strong>%(start)s</strong> &ndash; <strong>%(end)s</strong> of "
-"<strong>%(count)s</strong> user"
-msgid_plural ""
-"Showing <strong>%(start)s</strong> &ndash; <strong>%(end)s</strong> of "
-"<strong>%(count)s</strong> users"
-msgstr[0] ""
-"Zeige <strong>%(start)s</strong> &ndash; <strong>%(end)s</strong> von "
-"<strong>%(count)s</strong> Benutzer"
-msgstr[1] ""
-"Zeige <strong>%(start)s</strong> &ndash; <strong>%(end)s</strong> von "
-"<strong>%(count)s</strong> Benutzern"
+msgid "Showing %(range)s of %(total)s user"
+msgid_plural "Showing %(range)s of %(total)s users"
+msgstr[0] "Zeige %(range)s von %(total)s Benutzer"
+msgstr[1] "Zeige %(range)s von %(total)s Benutzern"
 
-#: app/ui/templates/admin_users.html.jinja:254
+#: app/ui/templates/admin_users.html.jinja:256
 #, python-format
 msgid "No users found matching \"%(search)s\""
 msgstr "Keine Benutzer passend zu „%(search)s“ gefunden"
 
-#: app/ui/templates/admin_users.html.jinja:255
+#: app/ui/templates/admin_users.html.jinja:257
 msgid "Check the spelling or try searching for another email."
 msgstr ""
 "Überprüfen Sie die Schreibweise oder suchen Sie nach einer anderen E"
 "-Mail-Adresse."
 
-#: app/ui/templates/admin_users.html.jinja:256
+#: app/ui/templates/admin_users.html.jinja:258
 msgid "Clear search filter"
 msgstr "Suchfilter zurücksetzen"
 
-#: app/ui/templates/admin_users.html.jinja:258
+#: app/ui/templates/admin_users.html.jinja:260
 msgid "No pending organizer requests"
 msgstr "Keine ausstehenden Organisator-Anfragen"
 
-#: app/ui/templates/admin_users.html.jinja:259
+#: app/ui/templates/admin_users.html.jinja:261
 msgid "All user access requests have been reviewed."
 msgstr "Alle Zugriffsanfragen von Benutzern wurden geprüft."
 
-#: app/ui/templates/admin_users.html.jinja:260
+#: app/ui/templates/admin_users.html.jinja:262
 msgid "View all users"
 msgstr "Alle Benutzer anzeigen"
 
-#: app/ui/templates/admin_users.html.jinja:262
+#: app/ui/templates/admin_users.html.jinja:264
 msgid "No users found"
 msgstr "Keine Benutzer gefunden"
 
-#: app/ui/templates/admin_users.html.jinja:263
+#: app/ui/templates/admin_users.html.jinja:265
 msgid "No platform users have registered yet."
 msgstr "Es haben sich noch keine Plattform-Benutzer registriert."
 
-#: app/ui/templates/admin_users.html.jinja:281
+#: app/ui/templates/admin_users.html.jinja:283
 msgid "Approve Organizer Request?"
 msgstr "Organisator-Anfrage genehmigen?"
 
-#: app/ui/templates/admin_users.html.jinja:283
+#: app/ui/templates/admin_users.html.jinja:285
+msgid "this user"
+msgstr "Dieser Benutzer"
+
+#: app/ui/templates/admin_users.html.jinja:286
+#, python-format
 msgid ""
-"<strong id=\"approve-modal-user-email\">this user</strong> will be "
-"promoted to Organizer and granted permissions to create and manage "
-"events. Are you sure you want to proceed?"
+"%(user)s will be promoted to Organizer and granted permissions to create "
+"and manage events. Are you sure you want to proceed?"
 msgstr ""
-"<strong id=\"approve-modal-user-email\">Dieser Benutzer</strong> wird zum"
-" Organisator ernannt und erhält die Berechtigung, Veranstaltungen zu "
-"erstellen und zu verwalten. Möchten Sie fortfahren?"
+"%(user)s wird zum Organisator ernannt und erhält die Berechtigung, "
+"Veranstaltungen zu erstellen und zu verwalten. Möchten Sie fortfahren?"
 
 #: app/ui/templates/base.html.jinja:29
 msgid "Toggle sidebar"
@@ -1118,3 +1109,56 @@ msgstr "Registrieren"
 #: app/ui/templates/base.html.jinja:147
 msgid "Toggle Theme"
 msgstr "Design umschalten"
+
+#~ msgid "%(mins)d mins (Default)"
+#~ msgstr "%(mins)d Min. (Standard)"
+
+#~ msgid "%(mins)d mins"
+#~ msgstr "%(mins)d Min."
+
+#~ msgid ""
+#~ "Showing <strong>%(start)s</strong> &ndash; "
+#~ "<strong>%(end)s</strong> of <strong>%(count)s</strong> "
+#~ "event"
+#~ msgid_plural ""
+#~ "Showing <strong>%(start)s</strong> &ndash; "
+#~ "<strong>%(end)s</strong> of <strong>%(count)s</strong> "
+#~ "events"
+#~ msgstr[0] ""
+#~ "Zeige <strong>%(start)s</strong> &ndash; "
+#~ "<strong>%(end)s</strong> von <strong>%(count)s</strong>"
+#~ " Veranstaltung"
+#~ msgstr[1] ""
+#~ "Zeige <strong>%(start)s</strong> &ndash; "
+#~ "<strong>%(end)s</strong> von <strong>%(count)s</strong>"
+#~ " Veranstaltungen"
+
+#~ msgid ""
+#~ "Showing <strong>%(start)s</strong> &ndash; "
+#~ "<strong>%(end)s</strong> of <strong>%(count)s</strong> "
+#~ "user"
+#~ msgid_plural ""
+#~ "Showing <strong>%(start)s</strong> &ndash; "
+#~ "<strong>%(end)s</strong> of <strong>%(count)s</strong> "
+#~ "users"
+#~ msgstr[0] ""
+#~ "Zeige <strong>%(start)s</strong> &ndash; "
+#~ "<strong>%(end)s</strong> von <strong>%(count)s</strong>"
+#~ " Benutzer"
+#~ msgstr[1] ""
+#~ "Zeige <strong>%(start)s</strong> &ndash; "
+#~ "<strong>%(end)s</strong> von <strong>%(count)s</strong>"
+#~ " Benutzern"
+
+#~ msgid ""
+#~ "<strong id=\"approve-modal-user-email\">this"
+#~ " user</strong> will be promoted to "
+#~ "Organizer and granted permissions to "
+#~ "create and manage events. Are you "
+#~ "sure you want to proceed?"
+#~ msgstr ""
+#~ "<strong id=\"approve-modal-user-email\">Dieser"
+#~ " Benutzer</strong> wird zum Organisator "
+#~ "ernannt und erhält die Berechtigung, "
+#~ "Veranstaltungen zu erstellen und zu "
+#~ "verwalten. Möchten Sie fortfahren?"

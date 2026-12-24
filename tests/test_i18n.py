@@ -634,7 +634,8 @@ def test_admin_templates_and_js_catalog_render_german() -> None:
 
     js_catalog = TestClient(app).get('/i18n/de.js')
     assert js_catalog.status_code == 200
-    assert '%(mins)d Min. (Standard)' in js_catalog.text
+    assert '%(num)d Min. (Standard)' in js_catalog.text
+    assert '%(num)d Min.' in js_catalog.text
     assert 'Systemstandard' in js_catalog.text
     assert 'Benutzerdefiniert' in js_catalog.text
     assert 'Konto deaktivieren' in js_catalog.text

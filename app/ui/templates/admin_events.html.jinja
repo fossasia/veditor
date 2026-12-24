@@ -121,7 +121,9 @@
     {% if events and pagination.total_pages > 1 %}
     <div class="pagination-bar">
       <div class="pagination-info">
-        {% trans start=pagination.start_item, end=pagination.end_item, count=pagination.total_items %}Showing <strong>{{ start }}</strong> &ndash; <strong>{{ end }}</strong> of <strong>{{ count }}</strong> event{% pluralize count %}Showing <strong>{{ start }}</strong> &ndash; <strong>{{ end }}</strong> of <strong>{{ count }}</strong> events{% endtrans %}
+        {% set page_range %}<strong>{{ pagination.start_item }}</strong> &ndash; <strong>{{ pagination.end_item }}</strong>{% endset %}
+        {% set page_total %}<strong>{{ pagination.total_items }}</strong>{% endset %}
+        {{ ngettext('Showing %(range)s of %(total)s event', 'Showing %(range)s of %(total)s events', pagination.total_items, range=page_range, total=page_total) }}
       </div>
       <div class="pagination-controls">
         <a href="/admin/events?page={{ pagination.prev_page }}&limit={{ pagination.limit }}" class="btn btn-ghost btn-sm pagination-btn {% if not pagination.has_prev %}disabled{% endif %}" {% if not pagination.has_prev %}aria-disabled="true" tabindex="-1"{% endif %}>

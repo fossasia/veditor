@@ -226,7 +226,9 @@
     {% if pagination and pagination.total_pages > 1 %}
     <div class="pagination-bar">
       <div class="pagination-info">
-        {% trans start=pagination.start_item, end=pagination.end_item, count=pagination.total_items %}Showing <strong>{{ start }}</strong> &ndash; <strong>{{ end }}</strong> of <strong>{{ count }}</strong> user{% pluralize count %}Showing <strong>{{ start }}</strong> &ndash; <strong>{{ end }}</strong> of <strong>{{ count }}</strong> users{% endtrans %}
+        {% set page_range %}<strong>{{ pagination.start_item }}</strong> &ndash; <strong>{{ pagination.end_item }}</strong>{% endset %}
+        {% set page_total %}<strong>{{ pagination.total_items }}</strong>{% endset %}
+        {{ ngettext('Showing %(range)s of %(total)s user', 'Showing %(range)s of %(total)s users', pagination.total_items, range=page_range, total=page_total) }}
       </div>
       <div class="pagination-controls">
         <a
@@ -280,7 +282,8 @@
         <div class="modal-content-area">
           <h3 class="modal-title" id="approve-modal-title">{{ _('Approve Organizer Request?') }}</h3>
           <p class="modal-desc" id="approve-modal-desc">
-            {% trans %}<strong id="approve-modal-user-email">this user</strong> will be promoted to Organizer and granted permissions to create and manage events. Are you sure you want to proceed?{% endtrans %}
+            {% set modal_user %}<strong id="approve-modal-user-email">{{ _('this user') }}</strong>{% endset %}
+            {{ _('%(user)s will be promoted to Organizer and granted permissions to create and manage events. Are you sure you want to proceed?', user=modal_user) }}
           </p>
         </div>
         <div class="modal-actions">

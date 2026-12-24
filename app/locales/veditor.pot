@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: VEditor VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-24 13:35+0530\n"
+"POT-Creation-Date: 2026-12-24 21:04+0530\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -157,13 +157,17 @@ msgstr ""
 
 #: app/ui/static/js/admin_settings.js:18
 #, python-format
-msgid "%(mins)d mins (Default)"
-msgstr ""
+msgid "%(num)d min (Default)"
+msgid_plural "%(num)d mins (Default)"
+msgstr[0] ""
+msgstr[1] ""
 
 #: app/ui/static/js/admin_settings.js:19
 #, python-format
-msgid "%(mins)d mins"
-msgstr ""
+msgid "%(num)d min"
+msgid_plural "%(num)d mins"
+msgstr[0] ""
+msgstr[1] ""
 
 #: app/ui/static/js/admin_users.js:59
 #, python-format
@@ -661,38 +665,34 @@ msgstr ""
 msgid "View Talks"
 msgstr ""
 
-#: app/ui/templates/admin_events.html.jinja:124
+#: app/ui/templates/admin_events.html.jinja:126
 #, python-format
-msgid ""
-"Showing <strong>%(start)s</strong> &ndash; <strong>%(end)s</strong> of "
-"<strong>%(count)s</strong> event"
-msgid_plural ""
-"Showing <strong>%(start)s</strong> &ndash; <strong>%(end)s</strong> of "
-"<strong>%(count)s</strong> events"
+msgid "Showing %(range)s of %(total)s event"
+msgid_plural "Showing %(range)s of %(total)s events"
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/ui/templates/admin_events.html.jinja:128
-#: app/ui/templates/admin_users.html.jinja:237
+#: app/ui/templates/admin_events.html.jinja:130
+#: app/ui/templates/admin_users.html.jinja:239
 msgid "Previous"
 msgstr ""
 
-#: app/ui/templates/admin_events.html.jinja:130
-#: app/ui/templates/admin_users.html.jinja:239
+#: app/ui/templates/admin_events.html.jinja:132
+#: app/ui/templates/admin_users.html.jinja:241
 #, python-format
 msgid "Page %(page)s of %(pages)s"
 msgstr ""
 
-#: app/ui/templates/admin_events.html.jinja:132
-#: app/ui/templates/admin_users.html.jinja:245
+#: app/ui/templates/admin_events.html.jinja:134
+#: app/ui/templates/admin_users.html.jinja:247
 msgid "Next"
 msgstr ""
 
-#: app/ui/templates/admin_events.html.jinja:139
+#: app/ui/templates/admin_events.html.jinja:141
 msgid "No events found"
 msgstr ""
 
-#: app/ui/templates/admin_events.html.jinja:140
+#: app/ui/templates/admin_events.html.jinja:142
 msgid "No events have been created on the platform yet."
 msgstr ""
 
@@ -771,7 +771,7 @@ msgstr ""
 
 #: app/ui/static/js/admin_users.js:111
 #: app/ui/templates/admin_settings.html.jinja:220
-#: app/ui/templates/admin_users.html.jinja:287
+#: app/ui/templates/admin_users.html.jinja:290
 msgid "Cancel"
 msgstr ""
 
@@ -949,7 +949,7 @@ msgstr ""
 #: app/ui/static/js/admin_users.js:195 app/ui/static/js/admin_users.js:221
 #: app/ui/static/js/admin_users.js:270
 #: app/ui/templates/admin_users.html.jinja:193
-#: app/ui/templates/admin_users.html.jinja:288
+#: app/ui/templates/admin_users.html.jinja:291
 msgid "Approve"
 msgstr ""
 
@@ -967,59 +967,59 @@ msgstr ""
 msgid "Activate"
 msgstr ""
 
-#: app/ui/templates/admin_users.html.jinja:229
+#: app/ui/templates/admin_users.html.jinja:231
 #, python-format
-msgid ""
-"Showing <strong>%(start)s</strong> &ndash; <strong>%(end)s</strong> of "
-"<strong>%(count)s</strong> user"
-msgid_plural ""
-"Showing <strong>%(start)s</strong> &ndash; <strong>%(end)s</strong> of "
-"<strong>%(count)s</strong> users"
+msgid "Showing %(range)s of %(total)s user"
+msgid_plural "Showing %(range)s of %(total)s users"
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/ui/templates/admin_users.html.jinja:254
+#: app/ui/templates/admin_users.html.jinja:256
 #, python-format
 msgid "No users found matching \"%(search)s\""
 msgstr ""
 
-#: app/ui/templates/admin_users.html.jinja:255
+#: app/ui/templates/admin_users.html.jinja:257
 msgid "Check the spelling or try searching for another email."
 msgstr ""
 
-#: app/ui/templates/admin_users.html.jinja:256
+#: app/ui/templates/admin_users.html.jinja:258
 msgid "Clear search filter"
 msgstr ""
 
-#: app/ui/templates/admin_users.html.jinja:258
+#: app/ui/templates/admin_users.html.jinja:260
 msgid "No pending organizer requests"
 msgstr ""
 
-#: app/ui/templates/admin_users.html.jinja:259
+#: app/ui/templates/admin_users.html.jinja:261
 msgid "All user access requests have been reviewed."
 msgstr ""
 
-#: app/ui/templates/admin_users.html.jinja:260
+#: app/ui/templates/admin_users.html.jinja:262
 msgid "View all users"
 msgstr ""
 
-#: app/ui/templates/admin_users.html.jinja:262
+#: app/ui/templates/admin_users.html.jinja:264
 msgid "No users found"
 msgstr ""
 
-#: app/ui/templates/admin_users.html.jinja:263
+#: app/ui/templates/admin_users.html.jinja:265
 msgid "No platform users have registered yet."
 msgstr ""
 
-#: app/ui/templates/admin_users.html.jinja:281
+#: app/ui/templates/admin_users.html.jinja:283
 msgid "Approve Organizer Request?"
 msgstr ""
 
-#: app/ui/templates/admin_users.html.jinja:283
+#: app/ui/templates/admin_users.html.jinja:285
+msgid "this user"
+msgstr ""
+
+#: app/ui/templates/admin_users.html.jinja:286
+#, python-format
 msgid ""
-"<strong id=\"approve-modal-user-email\">this user</strong> will be "
-"promoted to Organizer and granted permissions to create and manage "
-"events. Are you sure you want to proceed?"
+"%(user)s will be promoted to Organizer and granted permissions to create "
+"and manage events. Are you sure you want to proceed?"
 msgstr ""
 
 #: app/ui/templates/base.html.jinja:29
