@@ -12,7 +12,7 @@ from fastapi.testclient import TestClient
 
 from app import i18n
 from app.auth import CurrentUser
-from app.consts import AuthRole
+from app.consts import AuthRole, TalkStatus
 from app.main import app
 from app.ui import templating
 from scripts.i18n import LOCALES_DIR
@@ -360,7 +360,12 @@ def test_de_po_has_no_untranslated_entries() -> None:
         msg.id
         for msg in catalog
         if msg.id
-        and (not all(msg.string) if isinstance(msg.string, tuple) else not msg.string)
+        and (
+            msg.fuzzy
+            or (
+                not all(msg.string) if isinstance(msg.string, tuple) else not msg.string
+            )
+        )
     ]
     assert missing == []
 
@@ -402,6 +407,7 @@ def test_admin_templates_and_js_catalog_render_german() -> None:
                 'used_bytes': 0,
                 'settings': [
                     _setting('detect_duration_tolerance_seconds', '300.0'),
+                    _setting('default_preview_preset', 'custom_4k'),
                     _setting('default_transcode_preset', '1080p_default'),
                 ],
             },
@@ -488,7 +494,7 @@ def test_admin_templates_and_js_catalog_render_german() -> None:
                         room='A',
                         start=None,
                         end=None,
-                        status='cutting',
+                        status=TalkStatus.CUTTING,
                     ),
                     SimpleNamespace(
                         id=11,
@@ -496,7 +502,7 @@ def test_admin_templates_and_js_catalog_render_german() -> None:
                         room=None,
                         start=None,
                         end=None,
-                        status='broken',
+                        status=TalkStatus.BROKEN,
                     ),
                 ],
                 'event_stats': {
@@ -522,7 +528,7 @@ def test_admin_templates_and_js_catalog_render_german() -> None:
                     SimpleNamespace(
                         id=1,
                         email='admin@example.com',
-                        role='organizer',
+                        role=AuthRole.ORGANIZER,
                         is_active=True,
                         organizer_requested=True,
                         organizer_request_note='Hello',
@@ -531,7 +537,7 @@ def test_admin_templates_and_js_catalog_render_german() -> None:
                     SimpleNamespace(
                         id=2,
                         email='req@example.com',
-                        role='user',
+                        role=AuthRole.USER,
                         is_active=False,
                         organizer_requested=True,
                         organizer_request_note='',
@@ -550,11 +556,11 @@ def test_admin_templates_and_js_catalog_render_german() -> None:
                     'page': 1,
                     'limit': 50,
                     'total_items': 2,
-                    'total_pages': 1,
+                    'total_pages': 2,
                     'has_prev': False,
-                    'has_next': False,
+                    'has_next': True,
                     'prev_page': 1,
-                    'next_page': 1,
+                    'next_page': 2,
                     'start_item': 1,
                     'end_item': 2,
                 },
@@ -577,6 +583,7 @@ def test_admin_templates_and_js_catalog_render_german() -> None:
     assert 'Konfigurationsübersicht' in dash.text
     assert 'Zeitplan-Toleranz' in dash.text
     assert '±5 Min.' in dash.text
+    assert 'custom_4k' in dash.text
     assert 'Full HD (1080p)' in dash.text
 
     settings_page = probe_client.get('/probe/admin/settings', headers=headers)
@@ -591,6 +598,10 @@ def test_admin_templates_and_js_catalog_render_german() -> None:
     assert events_page.status_code == 200
     assert 'Veranstaltungsübersicht — Admin-Konsole' in events_page.text
     assert 'Zeige 1–1 von 2 Veranstaltungen' in events_page.text
+    assert (
+        'Zeige <strong>1</strong> &ndash; <strong>1</strong> von '
+        '<strong>2</strong> Veranstaltungen'
+    ) in events_page.text
     assert '2 Vorträge registriert' in events_page.text
     assert 'Vorträge ansehen' in events_page.text
     assert 'Zurück' in events_page.text and 'Weiter' in events_page.text
@@ -609,6 +620,10 @@ def test_admin_templates_and_js_catalog_render_german() -> None:
     assert users_page.status_code == 200
     assert 'Benutzerübersicht — Admin-Konsole' in users_page.text
     assert 'Plattform-Benutzer' in users_page.text
+    assert (
+        'Zeige <strong>1</strong> &ndash; <strong>2</strong> von '
+        '<strong>2</strong> Benutzern'
+    ) in users_page.text
     assert 'Organisator angefragt' in users_page.text
     assert 'Genehmigen' in users_page.text
     assert 'Deaktivieren' in users_page.text

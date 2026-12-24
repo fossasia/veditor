@@ -59,8 +59,8 @@ msgid ""
 "Allowed difference between the scheduled talk time and the video "
 "recording length."
 msgstr ""
-"Zulässige Abweichung zwischen der geplanten Vortragszeit und der Länge der "
-"Videoaufnahme."
+"Zulässige Abweichung zwischen der geplanten Vortragszeit und der Länge "
+"der Videoaufnahme."
 
 #: app/config.py:250
 msgid "Strict (1 minute)"
@@ -127,8 +127,8 @@ msgid ""
 "Quality and resolution profile used for generating quick draft previews "
 "in the editor."
 msgstr ""
-"Qualitäts- und Auflösungsprofil zum Erstellen schneller Entwurfsvorschauen "
-"im Editor."
+"Qualitäts- und Auflösungsprofil zum Erstellen schneller "
+"Entwurfsvorschauen im Editor."
 
 #: app/config.py:285
 msgid "Standard Draft (320x180, Fastest) - Default"
@@ -147,8 +147,8 @@ msgid ""
 "Resolution and quality profile used when rendering the finished published"
 " video."
 msgstr ""
-"Auflösungs- und Qualitätsprofil für das Rendern des fertig veröffentlichten "
-"Videos."
+"Auflösungs- und Qualitätsprofil für das Rendern des fertig "
+"veröffentlichten Videos."
 
 #: app/config.py:298 app/ui/templates/admin_dashboard.html.jinja:114
 msgid "SD (480p)"
@@ -553,7 +553,9 @@ msgstr "Keine Vorträge gefunden"
 
 #: app/ui/templates/admin_event_detail.html.jinja:166
 msgid "This event does not have any talks scheduled or imported yet."
-msgstr "Für diese Veranstaltung wurden noch keine Vorträge geplant oder importiert."
+msgstr ""
+"Für diese Veranstaltung wurden noch keine Vorträge geplant oder "
+"importiert."
 
 #: app/ui/templates/admin_events.html.jinja:2
 msgid "Events Overview — Admin Console"
@@ -733,8 +735,8 @@ msgstr "Laufzeit-Überschreibungen aktiv"
 #: app/ui/templates/admin_settings.html.jinja:48
 msgid "Settings saved successfully. Changes take effect on subsequent video jobs."
 msgstr ""
-"Einstellungen erfolgreich gespeichert. Änderungen gelten für nachfolgende "
-"Video-Aufträge."
+"Einstellungen erfolgreich gespeichert. Änderungen gelten für nachfolgende"
+" Video-Aufträge."
 
 #: app/ui/templates/admin_settings.html.jinja:58
 msgid "Platform settings have been reset to system defaults."
@@ -1014,8 +1016,8 @@ msgstr "Keine Benutzer passend zu „%(search)s“ gefunden"
 #: app/ui/templates/admin_users.html.jinja:255
 msgid "Check the spelling or try searching for another email."
 msgstr ""
-"Überprüfen Sie die Schreibweise oder suchen Sie nach einer anderen "
-"E-Mail-Adresse."
+"Überprüfen Sie die Schreibweise oder suchen Sie nach einer anderen E"
+"-Mail-Adresse."
 
 #: app/ui/templates/admin_users.html.jinja:256
 msgid "Clear search filter"
@@ -1051,8 +1053,8 @@ msgid ""
 "promoted to Organizer and granted permissions to create and manage "
 "events. Are you sure you want to proceed?"
 msgstr ""
-"<strong id=\"approve-modal-user-email\">Dieser Benutzer</strong> wird zum "
-"Organisator ernannt und erhält die Berechtigung, Veranstaltungen zu "
+"<strong id=\"approve-modal-user-email\">Dieser Benutzer</strong> wird zum"
+" Organisator ernannt und erhält die Berechtigung, Veranstaltungen zu "
 "erstellen und zu verwalten. Möchten Sie fortfahren?"
 
 #: app/ui/templates/base.html.jinja:29

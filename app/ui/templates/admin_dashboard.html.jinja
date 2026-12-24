@@ -110,7 +110,7 @@
           <span class="summary-item-val">
             {% if s.key == 'detect_duration_tolerance_seconds' %}{{ _('±%(mins)d mins', mins=(s.value|float / 60)|int) }}
             {% elif s.key == 'loudness_target_lufs' %}{{ _('%(lufs)s LUFS', lufs=s.value|float|round(1)) }}
-            {% elif s.key == 'default_preview_preset' %}{{ _('High Detail (640x360)') if s.value == 'big_video' else _('Standard (320x180)') }}
+            {% elif s.key == 'default_preview_preset' %}{{ {'big_video': _('High Detail (640x360)'), 'small_video': _('Standard (320x180)')}.get(s.value, s.value) }}
             {% elif s.key == 'default_transcode_preset' %}{{ _('SD (480p)') if s.value == '480p' else (_('HD (720p)') if s.value == '720p' else (_('QHD (1440p)') if s.value == '1440p' else _('Full HD (1080p)'))) }}
             {% else %}{{ s.value }}{% endif %}
           </span>

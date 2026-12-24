@@ -226,7 +226,7 @@
     {% if pagination and pagination.total_pages > 1 %}
     <div class="pagination-bar">
       <div class="pagination-info">
-        {% trans start=pagination.start_item, end=pagination.end_item, count=pagination.total_items %}Showing <strong>{{ start }}</strong> &ndash; <strong>{{ end }}</strong> of <strong>{{ count }}</strong> user{% pluralize %}Showing <strong>{{ start }}</strong> &ndash; <strong>{{ end }}</strong> of <strong>{{ count }}</strong> users{% endtrans %}
+        {% trans start=pagination.start_item, end=pagination.end_item, count=pagination.total_items %}Showing <strong>{{ start }}</strong> &ndash; <strong>{{ end }}</strong> of <strong>{{ count }}</strong> user{% pluralize count %}Showing <strong>{{ start }}</strong> &ndash; <strong>{{ end }}</strong> of <strong>{{ count }}</strong> users{% endtrans %}
       </div>
       <div class="pagination-controls">
         <a
