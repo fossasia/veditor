@@ -336,26 +336,44 @@ const ACTIVE_PROCESSING_STATES = [
 ];
 
 const STAGE_TITLES = {
-  detecting: 'Detecting Recording Metadata',
-  cutting: 'Cutting Recording Bounds',
-  generating_previews: 'Generating Preview Video',
-  assembling: 'Assembling Talk Media',
-  transcoding: 'Transcoding Broadcast Master',
-  uploading: 'Publishing & Uploading Media',
+  detecting: window.t('Detecting Recording Metadata'),
+  cutting: window.t('Cutting Recording Bounds'),
+  generating_previews: window.t('Generating Preview Video'),
+  assembling: window.t('Assembling Talk Media'),
+  transcoding: window.t('Transcoding Broadcast Master'),
+  uploading: window.t('Publishing & Uploading Media'),
 };
 
 const JOB_KIND_TITLES = {
-  detect: 'Detecting Recording Metadata',
-  ingest: 'Ingesting Video Recording',
-  cut: 'Cutting Recording Bounds',
-  preview: 'Generating Preview Video',
-  loudness: 'Normalizing Audio Loudness',
-  intro: 'Generating Intro Bumper',
-  outro: 'Generating Outro Bumper',
-  concat: 'Concatenating Video Segments',
-  assembly: 'Assembling Talk Media',
-  transcode: 'Transcoding Broadcast Master',
-  publish: 'Publishing & Uploading Media',
+  detect: window.t('Detecting Recording Metadata'),
+  ingest: window.t('Ingesting Video Recording'),
+  cut: window.t('Cutting Recording Bounds'),
+  preview: window.t('Generating Preview Video'),
+  loudness: window.t('Normalizing Audio Loudness'),
+  intro: window.t('Generating Intro Bumper'),
+  outro: window.t('Generating Outro Bumper'),
+  concat: window.t('Concatenating Video Segments'),
+  assembly: window.t('Assembling Talk Media'),
+  transcode: window.t('Transcoding Broadcast Master'),
+  publish: window.t('Publishing & Uploading Media'),
+};
+
+const STATUS_LABELS = {
+  waiting_for_files: window.t('Waiting for files'),
+  detecting: window.t('Detecting'),
+  pending_approval: window.t('Pending Review'),
+  pending_bounds: window.t('Pending Review'),
+  pending_intro_outro: window.t('Pending Bumpers'),
+  cutting: window.t('Cutting'),
+  generating_previews: window.t('Generating Previews'),
+  assembling: window.t('Assembling'),
+  transcoding: window.t('Transcoding'),
+  uploading: window.t('Uploading'),
+  preview: window.t('Preview Ready'),
+  needs_work: window.t('Needs Work'),
+  done: window.t('Finished'),
+  rejected: window.t('Rejected'),
+  broken: window.t('Broken'),
 };
 
 function updateStudioLoader(talkStatus, activeJob) {
@@ -382,7 +400,7 @@ function updateStudioLoader(talkStatus, activeJob) {
 
   const title = (activeJob && JOB_KIND_TITLES[activeJob.kind])
     || STAGE_TITLES[talkStatus]
-    || 'Processing Video Pipeline';
+    || window.t('Processing Video Pipeline');
 
   const titleEl = document.getElementById('viewport-loader-title');
   const statusLabel = document.getElementById('viewport-loader-status-label');
@@ -392,7 +410,9 @@ function updateStudioLoader(talkStatus, activeJob) {
 
   if (titleEl) titleEl.textContent = title;
   if (statusLabel) {
-    statusLabel.textContent = (talkStatus || (activeJob && activeJob.kind) || 'Processing').replace(/_/g, ' ');
+    statusLabel.textContent = STATUS_LABELS[talkStatus]
+      || (activeJob && JOB_KIND_TITLES[activeJob.kind])
+      || (talkStatus || window.t('Processing')).replace(/_/g, ' ');
   }
 
   if (activeJob) {
@@ -408,9 +428,11 @@ function updateStudioLoader(talkStatus, activeJob) {
         activeJob.estimated_remaining !== null && activeJob.estimated_remaining !== undefined
         && activeJob.estimated_remaining > 0
       ) {
-        timingEl.textContent = `~${Math.round(activeJob.estimated_remaining)} seconds remaining`;
+        const remSec = Math.round(activeJob.estimated_remaining);
+        timingEl.textContent = window.nt('~%(num)d second remaining', '~%(num)d seconds remaining', remSec);
       } else if (activeJob.elapsed_time !== null && activeJob.elapsed_time !== undefined) {
-        timingEl.textContent = `${Math.round(activeJob.elapsed_time)} seconds elapsed`;
+        const elSec = Math.round(activeJob.elapsed_time);
+        timingEl.textContent = window.nt('%(num)d second elapsed', '%(num)d seconds elapsed', elSec);
       } else {
         timingEl.textContent = '';
       }
@@ -800,15 +822,15 @@ function updateCutMarkersUI() {
   if (tlStartMarker) {
     tlStartMarker.classList.toggle('is-out-of-view', inPct < -1 || inPct > 101);
     tlStartMarker.style.left = `${inPct}%`;
-    tlStartMarker.title = `Drag Start Point (Cut ${activeSegmentIndex + 1}) (or press I)`;
+    tlStartMarker.title = window.t('Drag Start Point (Cut %(num)d) (or press I)', { num: activeSegmentIndex + 1 });
   }
   if (tlEndMarker) {
     tlEndMarker.classList.toggle('is-out-of-view', outPct < -1 || outPct > 101);
     tlEndMarker.style.left = `${outPct}%`;
-    tlEndMarker.title = `Drag End Point (Cut ${activeSegmentIndex + 1}) (or press O)`;
+    tlEndMarker.title = window.t('Drag End Point (Cut %(num)d) (or press O)', { num: activeSegmentIndex + 1 });
   }
-  if (btnSetIn) btnSetIn.title = `Set In-Point for Cut ${activeSegmentIndex + 1} (I)`;
-  if (btnSetOut) btnSetOut.title = `Set Out-Point for Cut ${activeSegmentIndex + 1} (O)`;
+  if (btnSetIn) btnSetIn.title = window.t('Set In-Point for Cut %(num)d (I)', { num: activeSegmentIndex + 1 });
+  if (btnSetOut) btnSetOut.title = window.t('Set Out-Point for Cut %(num)d (O)', { num: activeSegmentIndex + 1 });
 
   const tlContent = document.getElementById('tl-content');
   if (tlContent) {
@@ -828,7 +850,10 @@ function updateCutMarkersUI() {
         segDiv.className = `tl-segment-block${idx === activeSegmentIndex ? ' is-active' : ''}`;
         segDiv.style.left = `${sPct}%`;
         segDiv.style.width = `${Math.max(0, ePct - sPct)}%`;
-        segDiv.title = `Cut ${idx + 1}: ${formatTimecode(seg.start)} - ${formatTimecode(seg.end)} (Drag to move cut, click to seek)`;
+        segDiv.title = window.t(
+          'Cut %(num)d: %(start)s - %(end)s (Drag to move cut, click to seek)',
+          { num: idx + 1, start: formatTimecode(seg.start), end: formatTimecode(seg.end) }
+        );
         segDiv.addEventListener('pointerdown', e => {
           if (e.button === 1 || e.shiftKey) return;
           if (isStudioViewOnly()) {
@@ -962,7 +987,10 @@ function updateCutMarkersUI() {
 
         const titleSpan = document.createElement('span');
         const segDur = Math.max(0, seg.end - seg.start);
-        titleSpan.textContent = `Cut ${idx + 1} (${formatSelectedDuration(segDur)})`;
+        titleSpan.textContent = window.t('Cut %(num)d (%(duration)s)', {
+          num: idx + 1,
+          duration: formatSelectedDuration(segDur),
+        });
         tab.appendChild(titleSpan);
 
         const activateTab = () => {
@@ -990,8 +1018,8 @@ function updateCutMarkersUI() {
           const delBtn = document.createElement('button');
           delBtn.type = 'button';
           delBtn.className = 'segment-tab-del';
-          delBtn.title = `Delete Cut ${idx + 1}`;
-          delBtn.setAttribute('aria-label', `Delete Cut ${idx + 1}`);
+          delBtn.title = window.t('Delete Cut %(num)d', { num: idx + 1 });
+          delBtn.setAttribute('aria-label', window.t('Delete Cut %(num)d', { num: idx + 1 }));
           delBtn.textContent = '×';
           delBtn.addEventListener('click', (e) => {
             e.stopPropagation();
@@ -1005,7 +1033,7 @@ function updateCutMarkersUI() {
     if (cutSegments.length === 1) {
       const hint = document.createElement('span');
       hint.className = 'segment-hint';
-      hint.textContent = 'Use "Add Cut" or press S to split cuts';
+      hint.textContent = window.t('Use "Add Cut" or press S to split cuts');
       segmentsList.appendChild(hint);
     }
   }
@@ -1030,7 +1058,7 @@ function updateCutMarkersUI() {
         unitIn.className = 'timestamp-unit';
         const labelIn = document.createElement('span');
         labelIn.className = 'timestamp-label';
-        labelIn.textContent = `Cut ${idx + 1} In`;
+        labelIn.textContent = window.t('Cut %(num)d In', { num: idx + 1 });
         unitIn.appendChild(labelIn);
         unitIn.appendChild(inSpan);
 
@@ -1042,7 +1070,7 @@ function updateCutMarkersUI() {
         unitOut.className = 'timestamp-unit';
         const labelOut = document.createElement('span');
         labelOut.className = 'timestamp-label';
-        labelOut.textContent = `Cut ${idx + 1} Out`;
+        labelOut.textContent = window.t('Cut %(num)d Out', { num: idx + 1 });
         unitOut.appendChild(labelOut);
         unitOut.appendChild(outSpan);
 
@@ -1061,16 +1089,21 @@ function updateCutMarkersUI() {
   const reviewDurLabel = document.getElementById('review-duration-label');
   if (reviewDurLabel) {
     reviewDurLabel.textContent = cutSegments.length > 1
-      ? `Total Cut Duration (${cutSegments.length} cuts):`
-      : 'Cut Duration:';
+      ? window.t('Total Cut Duration (%(num)d cuts):', { num: cutSegments.length })
+      : window.t('Cut Duration:');
   }
 
   const cutDurationBadge = document.getElementById('cut-duration-badge');
   if (cutDurationBadge) {
     if (cutSegments.length > 1) {
-      cutDurationBadge.textContent = `Total Cut (${cutSegments.length} cuts): ${formatSelectedDuration(totalDuration)}`;
+      cutDurationBadge.textContent = window.t('Total Cut (%(num)d cuts): %(duration)s', {
+        num: cutSegments.length,
+        duration: formatSelectedDuration(totalDuration),
+      });
     } else {
-      cutDurationBadge.textContent = `Selected Cut: ${formatSelectedDuration(totalDuration)}`;
+      cutDurationBadge.textContent = window.t('Selected Cut: %(duration)s', {
+        duration: formatSelectedDuration(totalDuration),
+      });
     }
   }
   updateTimelineZoomUI();
@@ -1080,11 +1113,15 @@ function updateCutMarkersUI() {
   const atMaxSegments = cutSegments.length >= MAX_CUT_SEGMENTS;
   if (btnAdd && !isStudioViewOnly()) {
     btnAdd.disabled = atMaxSegments;
-    btnAdd.title = atMaxSegments ? `Maximum limit of ${MAX_CUT_SEGMENTS} cut segments reached` : 'Add another cut segment';
+    btnAdd.title = atMaxSegments
+      ? window.t('Maximum limit of %(num)d cut segments reached', { num: MAX_CUT_SEGMENTS })
+      : window.t('Add another cut segment');
   }
   if (btnSplit && !isStudioViewOnly()) {
     btnSplit.disabled = atMaxSegments;
-    btnSplit.title = atMaxSegments ? `Maximum limit of ${MAX_CUT_SEGMENTS} cut segments reached` : 'Split current cut at playhead (S)';
+    btnSplit.title = atMaxSegments
+      ? window.t('Maximum limit of %(num)d cut segments reached', { num: MAX_CUT_SEGMENTS })
+      : window.t('Split current cut at playhead (S)');
   }
 }
 
@@ -1121,8 +1158,11 @@ function addSegment() {
   if (cutSegments.length >= MAX_CUT_SEGMENTS) {
     if (window.Modal) {
       Modal.alert({
-        title: 'Segment Limit Reached',
-        message: `A talk can have at most ${MAX_CUT_SEGMENTS} cut segments. Please remove or merge segments before adding another.`,
+        title: window.t('Segment Limit Reached'),
+        message: window.t(
+          'A talk can have at most %(num)d cut segments. Please remove or merge segments before adding another.',
+          { num: MAX_CUT_SEGMENTS }
+        ),
         variant: 'warning',
       });
     }
@@ -1165,7 +1205,11 @@ function addSegment() {
 
   if (newStart === -1 || newEnd <= newStart) {
     if (window.Modal) {
-      Modal.alert({ title: 'No Available Space', message: 'No gap remaining on timeline to add a new cut segment. Adjust or split existing cuts.', variant: 'warning' });
+      Modal.alert({
+        title: window.t('No Available Space'),
+        message: window.t('No gap remaining on timeline to add a new cut segment. Adjust or split existing cuts.'),
+        variant: 'warning',
+      });
     }
     return;
   }
@@ -1183,8 +1227,11 @@ function splitCurrentSegment() {
   if (cutSegments.length >= MAX_CUT_SEGMENTS) {
     if (window.Modal) {
       Modal.alert({
-        title: 'Segment Limit Reached',
-        message: `A talk can have at most ${MAX_CUT_SEGMENTS} cut segments. Please remove or merge segments before splitting.`,
+        title: window.t('Segment Limit Reached'),
+        message: window.t(
+          'A talk can have at most %(num)d cut segments. Please remove or merge segments before splitting.',
+          { num: MAX_CUT_SEGMENTS }
+        ),
         variant: 'warning',
       });
     }
@@ -1195,7 +1242,11 @@ function splitCurrentSegment() {
   if (!cur) return;
   if (t <= cur.start + 0.5 || t >= cur.end - 0.5) {
     if (window.Modal) {
-      Modal.alert({ title: 'Cannot Split Here', message: 'Move the playhead inside the active cut segment (at least 0.5s from start/end) to split it.', variant: 'warning' });
+      Modal.alert({
+        title: window.t('Cannot Split Here'),
+        message: window.t('Move the playhead inside the active cut segment (at least 0.5s from start/end) to split it.'),
+        variant: 'warning',
+      });
     }
     return;
   }
@@ -1654,7 +1705,7 @@ function toggleMute() {
 function updateMuteUI() {
   if (!btnMute || !video) return;
   btnMute.classList.toggle('is-muted', video.muted);
-  btnMute.setAttribute('title', video.muted ? 'Unmute (M)' : 'Mute (M)');
+  btnMute.setAttribute('title', video.muted ? window.t('Unmute (M)') : window.t('Mute (M)'));
 }
 
 if (btnMute) btnMute.addEventListener('click', toggleMute);
@@ -1702,19 +1753,19 @@ async function postAPI(path, body = {}, method = 'POST') {
   });
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
-    throw new Error(data.detail || `Server responded with ${res.status}`);
+    throw new Error(data.detail || window.t('Server responded with %(status)s', { status: res.status }));
   }
   return res.json();
 }
 
-function setBtnBusy(btn, isBusy, busyText = 'Processing...') {
+function setBtnBusy(btn, isBusy, busyText = window.t('Processing...')) {
   if (!btn) return;
   btn.disabled = isBusy;
   if (isBusy) {
     if (!btn.dataset.origText) btn.dataset.origText = btn.textContent.trim();
     btn.textContent = busyText;
   } else {
-    btn.textContent = btn.dataset.origText || 'Submit';
+    btn.textContent = btn.dataset.origText || window.t('Submit');
   }
 }
 
@@ -1727,20 +1778,23 @@ window.approveTalk = async function(id) {
 
   if (['detecting', 'cutting', 'generating_previews', 'assembling', 'transcoding', 'uploading'].includes(talkStatus)) {
     await Modal.alert({
-      title: 'Processing in Background',
-      message: `Talk is currently processing in background (${talkStatus}). Please wait for this stage to finish.`,
+      title: window.t('Processing in Background'),
+      message: window.t(
+        'Talk is currently processing in background (%(status)s). Please wait for this stage to finish.',
+        { status: STATUS_LABELS[talkStatus] || talkStatus }
+      ),
     });
     return;
   }
   if (talkStatus === 'waiting_for_files') {
     await Modal.alert({
-      title: 'Video Recording Required',
-      message: 'Please upload a video recording before approving.',
+      title: window.t('Video Recording Required'),
+      message: window.t('Please upload a video recording before approving.'),
     });
     return;
   }
 
-  setBtnBusy(btn, true, 'Processing...');
+  setBtnBusy(btn, true, window.t('Processing...'));
 
   const targetStage = talkStatus === 'preview'
     ? 'transcoding'
@@ -1759,8 +1813,8 @@ window.approveTalk = async function(id) {
     progressFill.style.width = '0%';
     progressFill.classList.add('animated');
   }
-  if (progressPct) progressPct.textContent = 'Processing';
-  if (progressDesc) progressDesc.textContent = 'Executing processing pipeline...';
+  if (progressPct) progressPct.textContent = window.t('Processing');
+  if (progressDesc) progressDesc.textContent = window.t('Executing processing pipeline...');
 
   try {
     if (talkStatus === 'pending_approval') {
@@ -1768,7 +1822,7 @@ window.approveTalk = async function(id) {
     } else if (talkStatus === 'pending_bounds' || talkStatus === 'needs_work') {
       const isPreview = getActiveVideoCategory() === 'preview';
       if (isPreview && cutSegments && cutSegments.length > 1) {
-        throw new Error('Multi-segment cuts cannot be edited or submitted from the preview source. Please switch to the Raw Recording source.');
+        throw new Error(window.t('Multi-segment cuts cannot be edited or submitted from the preview source. Please switch to the Raw Recording source.'));
       }
       const dur = (video?.duration > 0) ? video.duration : (outPointSec || 10);
       const base = isPreview ? (parseFloat(getStudioShell()?.dataset?.cutStart) || 0) : 0;
@@ -1813,7 +1867,11 @@ window.approveTalk = async function(id) {
         });
         if (!res.ok) {
           const err = await res.json().catch(() => ({}));
-          throw new Error(err.detail || `Failed to upload custom ${type} bumper`);
+          throw new Error(
+            err.detail || (type === 'intro'
+              ? window.t('Failed to upload custom intro bumper')
+              : window.t('Failed to upload custom outro bumper'))
+          );
         }
         return (await res.json()).path;
       }
@@ -1841,12 +1899,12 @@ window.approveTalk = async function(id) {
     }
     if (progressFill) progressFill.style.width = '100%';
     if (progressPct) progressPct.textContent = '100%';
-    if (progressDesc) progressDesc.textContent = 'Pipeline complete! Reloading studio...';
+    if (progressDesc) progressDesc.textContent = window.t('Pipeline complete! Reloading studio...');
     setTimeout(() => location.reload(), 400);
   } catch (err) {
     await Modal.alert({
-      title: 'Pipeline Action Failed',
-      message: `Pipeline action failed: ${err.message}`,
+      title: window.t('Pipeline Action Failed'),
+      message: window.t('Pipeline action failed: %(error)s', { error: err.message }),
       variant: 'danger',
     });
     if (progressWrap) progressWrap.style.display = 'none';
@@ -1867,11 +1925,11 @@ function initHandoffCooldown() {
     const remaining = 60 - elapsedSec;
     if (remaining > 0) {
       btn.disabled = true;
-      btn.textContent = `Resend Handoff Email (${remaining}s)`;
+      btn.textContent = window.t('Resend Handoff Email (%(num)ds)', { num: remaining });
       setTimeout(update, 1000);
     } else {
       btn.disabled = false;
-      btn.textContent = 'Resend Handoff Email';
+      btn.textContent = window.t('Resend Handoff Email');
     }
   }
   update();
@@ -1881,7 +1939,7 @@ window.resendHandoffEmail = async function(id) {
   if (isStudioViewOnly()) return;
   const btn = document.getElementById('btn-resend-handoff');
   if (btn && btn.disabled) return;
-  setBtnBusy(btn, true, 'Sending...');
+  setBtnBusy(btn, true, window.t('Sending...'));
   try {
     await postAPI(`/talks/${id}/handoff`, {
       include_intro: false,
@@ -1890,7 +1948,11 @@ window.resendHandoffEmail = async function(id) {
     });
     location.reload();
   } catch (err) {
-    await Modal.alert({ title: 'Resend Failed', message: `Resend failed: ${err.message}`, variant: 'danger' });
+    await Modal.alert({
+      title: window.t('Resend Failed'),
+      message: window.t('Resend failed: %(error)s', { error: err.message }),
+      variant: 'danger',
+    });
     setBtnBusy(btn, false);
   }
 };
@@ -1915,12 +1977,16 @@ window.confirmAbortTalk = async function() {
   if (!modal) return;
   const id = modal.dataset.talkId;
   const btn = document.getElementById('btn-confirm-abort');
-  setBtnBusy(btn, true, 'Aborting...');
+  setBtnBusy(btn, true, window.t('Aborting...'));
   try {
     await postAPI(`/talks/${id}/abort`);
     location.reload();
   } catch (err) {
-    await Modal.alert({ title: 'Abort Failed', message: `Abort failed: ${err.message}`, variant: 'danger' });
+    await Modal.alert({
+      title: window.t('Abort Failed'),
+      message: window.t('Abort failed: %(error)s', { error: err.message }),
+      variant: 'danger',
+    });
     setBtnBusy(btn, false);
     Modal.close(modal);
   }
@@ -1946,7 +2012,7 @@ window.confirmResetRawTalk = async function() {
   if (!modal) return;
   const id = modal.dataset.talkId || getTalkId();
   const btn = document.getElementById('btn-confirm-reset-raw');
-  setBtnBusy(btn, true, 'Resetting...');
+  setBtnBusy(btn, true, window.t('Resetting...'));
   const notes = (document.getElementById('review-notes-input') || {}).value || '';
   try {
     await postAPI(`/talks/${id}/review`, {
@@ -1955,7 +2021,11 @@ window.confirmResetRawTalk = async function() {
     });
     location.reload();
   } catch (err) {
-    await Modal.alert({ title: 'Reset Failed', message: `Reset failed: ${err.message}`, variant: 'danger' });
+    await Modal.alert({
+      title: window.t('Reset Failed'),
+      message: window.t('Reset failed: %(error)s', { error: err.message }),
+      variant: 'danger',
+    });
     setBtnBusy(btn, false);
     Modal.close(modal);
   }
@@ -1971,14 +2041,14 @@ window.rejectTalk = async function(id) {
   }
   const notes = (document.getElementById('review-notes-input') || {}).value || '';
   const confirmed = await Modal.confirm({
-    title: 'Reject Talk',
-    message: 'Reject this talk?',
-    confirmText: 'Reject',
+    title: window.t('Reject Talk'),
+    message: window.t('Reject this talk?'),
+    confirmText: window.t('Reject'),
     variant: 'danger',
   });
   if (!confirmed) return;
   const btn = document.getElementById('btn-reject');
-  setBtnBusy(btn, true, 'Rejecting...');
+  setBtnBusy(btn, true, window.t('Rejecting...'));
   try {
     if (talkStatus === 'pending_approval') {
       await postAPI(`/talks/${id}/approve`, { decision: 'reject' });
@@ -1987,7 +2057,11 @@ window.rejectTalk = async function(id) {
     }
     location.reload();
   } catch (err) {
-    await Modal.alert({ title: 'Reject Failed', message: `Reject failed: ${err.message}`, variant: 'danger' });
+    await Modal.alert({
+      title: window.t('Reject Failed'),
+      message: window.t('Reject failed: %(error)s', { error: err.message }),
+      variant: 'danger',
+    });
     setBtnBusy(btn, false);
   }
 };
@@ -1997,12 +2071,16 @@ window.requestChangesTalk = async function(id) {
   if (!id || typeof id !== 'number') id = getTalkId();
   const notes = (document.getElementById('review-notes-input') || {}).value || '';
   const btn = document.getElementById('btn-needs-work');
-  setBtnBusy(btn, true, 'Opening editor...');
+  setBtnBusy(btn, true, window.t('Opening editor...'));
   try {
     await postAPI(`/talks/${id}/review`, { decision: 'needs_work', note: notes || 'Edit video' });
     location.reload();
   } catch (err) {
-    await Modal.alert({ title: 'Edit Video Failed', message: `Edit video failed: ${err.message}`, variant: 'danger' });
+    await Modal.alert({
+      title: window.t('Edit Video Failed'),
+      message: window.t('Edit video failed: %(error)s', { error: err.message }),
+      variant: 'danger',
+    });
     setBtnBusy(btn, false);
   }
 };
@@ -2011,12 +2089,16 @@ window.retryTalk = async function(id) {
   if (isStudioViewOnly()) return;
   if (!id || typeof id !== 'number') id = getTalkId();
   const btn = document.getElementById('btn-retry');
-  setBtnBusy(btn, true, 'Resetting...');
+  setBtnBusy(btn, true, window.t('Resetting...'));
   try {
     await postAPI(`/talks/${id}/abort`);
     location.reload();
   } catch (err) {
-    await Modal.alert({ title: 'Reset Failed', message: `Reset failed: ${err.message}`, variant: 'danger' });
+    await Modal.alert({
+      title: window.t('Reset Failed'),
+      message: window.t('Reset failed: %(error)s', { error: err.message }),
+      variant: 'danger',
+    });
     setBtnBusy(btn, false);
   }
 };
@@ -2059,8 +2141,15 @@ window.handleVideoFileUpload = async function(e, talkId) {
             return h > 0 ? `${h}h ${m}m ${sec}s` : `${m}m ${sec}s`;
           };
           await Modal.alert({
-            title: 'Video Exceeds Allowed Duration',
-            message: `The selected video duration (${fmt(measuredDuration)}) significantly exceeds the scheduled session length (${fmt(scheduledDuration)}, maximum allowed: ${fmt(maxAllowed)}).\n\nIf this is a continuous multi-talk room recording, please attach it via "Attach Room Recording" instead of uploading directly to a single talk.`,
+            title: window.t('Video Exceeds Allowed Duration'),
+            message: window.t(
+              'The selected video duration (%(measured)s) significantly exceeds the scheduled session length (%(scheduled)s, maximum allowed: %(maxAllowed)s).\n\nIf this is a continuous multi-talk room recording, please attach it via "Attach Room Recording" instead of uploading directly to a single talk.',
+              {
+                measured: fmt(measuredDuration),
+                scheduled: fmt(scheduledDuration),
+                maxAllowed: fmt(maxAllowed),
+              }
+            ),
             variant: 'warning',
           });
           return;
@@ -2073,7 +2162,7 @@ window.handleVideoFileUpload = async function(e, talkId) {
   const progressText = document.getElementById('upload-progress-text');
   const browseBtn = document.getElementById('btn-browse-file');
   if (progressWrap) progressWrap.style.display = 'block';
-  if (progressText) progressText.textContent = `Uploading "${file.name}"...`;
+  if (progressText) progressText.textContent = window.t('Uploading "%(name)s"...', { name: file.name });
   if (browseBtn) browseBtn.disabled = true;
 
   try {
@@ -2087,10 +2176,10 @@ window.handleVideoFileUpload = async function(e, talkId) {
 
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
-      throw new Error(err.detail || `Upload failed with status ${res.status}`);
+      throw new Error(err.detail || window.t('Upload failed with status %(status)s', { status: res.status }));
     }
 
-    if (progressText) progressText.textContent = 'Uploaded! Ingesting & validating video streams...';
+    if (progressText) progressText.textContent = window.t('Uploaded! Ingesting & validating video streams...');
 
     const pollIngest = setInterval(async () => {
       try {
@@ -2105,7 +2194,11 @@ window.handleVideoFileUpload = async function(e, talkId) {
       } catch (_) {}
     }, 1000);
   } catch (err) {
-    await Modal.alert({ title: 'Upload Failed', message: `Video upload failed: ${err.message}`, variant: 'danger' });
+    await Modal.alert({
+      title: window.t('Upload Failed'),
+      message: window.t('Video upload failed: %(error)s', { error: err.message }),
+      variant: 'danger',
+    });
     if (progressWrap) progressWrap.style.display = 'none';
     if (browseBtn) browseBtn.disabled = false;
   }
@@ -2134,20 +2227,21 @@ function initAdminViewOnlyMode() {
     if (banner) banner.classList.toggle('is-edit-active', unlocked);
     if (badge) {
       badge.className = unlocked ? 'badge badge-success' : 'badge badge-warning';
-      badge.textContent = unlocked ? 'Edit Mode Active' : 'View Only';
+      badge.textContent = unlocked ? window.t('Edit Mode Active') : window.t('View Only');
     }
     if (desc) {
       if (unlocked) {
-        desc.textContent =
-          'Edit mode enabled. You can now modify cut bounds, upload recordings, and execute pipeline actions.';
+        desc.textContent = window.t(
+          'Edit mode enabled. You can now modify cut bounds, upload recordings, and execute pipeline actions.'
+        );
       } else if (desc.dataset.defaultText) {
         const eventName = desc.dataset.eventName;
         if (eventName) {
-          desc.textContent = "Viewing another organizer's talk (";
+          desc.textContent = window.t("Viewing another organizer's talk") + ' (';
           const strong = document.createElement('strong');
           strong.textContent = eventName;
           desc.appendChild(strong);
-          desc.appendChild(document.createTextNode('). Editing and pipeline actions are locked.'));
+          desc.appendChild(document.createTextNode('). ' + window.t('Editing and pipeline actions are locked.')));
         } else {
           desc.textContent = desc.dataset.defaultText;
         }
@@ -2155,9 +2249,12 @@ function initAdminViewOnlyMode() {
     }
     if (toggleBtn) {
       toggleBtn.className = unlocked ? 'btn btn-ghost btn-sm' : 'btn btn-warning btn-sm';
+      const labelSpan = document.createElement('span');
+      labelSpan.textContent = unlocked ? window.t('Lock (View Only)') : window.t('Enable Edit Mode');
       toggleBtn.innerHTML = unlocked
-        ? '<svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> <span>Lock (View Only)</span>'
-        : '<svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg> <span>Enable Edit Mode</span>';
+        ? '<svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> '
+        : '<svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg> ';
+      toggleBtn.appendChild(labelSpan);
     }
     const editControlsSelector =
       '[data-edit-control], .upload-pending-container input, .upload-pending-container button, .timeline-inputs-bar input, .timeline-inputs-bar button, .review-box input, .review-box button, .review-box textarea, .studio-panel-body input, .studio-panel-body button, .studio-panel-body textarea';
@@ -2316,16 +2413,16 @@ function renderRecentJobs(jobs) {
       meta.className = 'job-timing-meta';
 
       const startedSpan = document.createElement('span');
-      startedSpan.textContent = `Started ${timeStr}`;
+      startedSpan.textContent = window.t('Started %(time)s', { time: timeStr });
       meta.appendChild(startedSpan);
 
       if (isRunning && job.estimated_remaining !== null && job.estimated_remaining !== undefined) {
         const remSpan = document.createElement('span');
-        remSpan.textContent = `~${Math.round(job.estimated_remaining)}s remaining`;
+        remSpan.textContent = window.t('~%(num)ds remaining', { num: Math.round(job.estimated_remaining) });
         meta.appendChild(remSpan);
       } else if (job.elapsed_time !== null && job.elapsed_time !== undefined) {
         const elSpan = document.createElement('span');
-        elSpan.textContent = `${Math.round(job.elapsed_time)}s elapsed`;
+        elSpan.textContent = window.t('%(num)ds elapsed', { num: Math.round(job.elapsed_time) });
         meta.appendChild(elSpan);
       }
       card.appendChild(meta);
@@ -2600,11 +2697,11 @@ document.addEventListener('DOMContentLoaded', () => {
       document.getElementById('edit-talk-title').value = shell.dataset.talkTitle || '';
       const roomSelect = document.getElementById('edit-talk-room');
       const currentRoom = shell.dataset.talkRoom || '';
-      roomSelect.replaceChildren(new Option('No room', ''));
+      roomSelect.replaceChildren(new Option(window.t('No room'), ''));
       if (shell.dataset.eventId) {
         try {
           const response = await (window.authFetch || fetch)(`/events/${shell.dataset.eventId}/rooms`);
-          if (!response.ok) throw new Error('Unable to load rooms');
+          if (!response.ok) throw new Error(window.t('Unable to load rooms'));
           const rooms = await response.json();
           rooms.forEach(room => roomSelect.add(new Option(room.name, room.name)));
         } catch (_) {
@@ -2647,15 +2744,15 @@ document.addEventListener('DOMContentLoaded', () => {
         const origEnd = shell ? shell.dataset.talkEnd : '';
 
         if (!title) {
-          await Modal.alert({ title: 'Validation Error', message: 'Talk title is required.' });
+          await Modal.alert({ title: window.t('Validation Error'), message: window.t('Talk title is required.') });
           return;
         }
         if ((origStart && !startVal) || (origEnd && !endVal)) {
-          await Modal.alert({ title: 'Validation Error', message: 'Cannot clear scheduled talk times.' });
+          await Modal.alert({ title: window.t('Validation Error'), message: window.t('Cannot clear scheduled talk times.') });
           return;
         }
         if (startVal && endVal && new Date(endVal) <= new Date(startVal)) {
-          await Modal.alert({ title: 'Validation Error', message: 'End time must be after start time.' });
+          await Modal.alert({ title: window.t('Validation Error'), message: window.t('End time must be after start time.') });
           return;
         }
 
@@ -2665,7 +2762,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const sp = document.createElement('span');
         sp.className = 'spinner spinner-sm';
         submitBtn.appendChild(sp);
-        submitBtn.appendChild(document.createTextNode(' Saving...'));
+        submitBtn.appendChild(document.createTextNode(' ' + window.t('Saving...')));
 
         try {
           const payload = { title, room };
@@ -2681,13 +2778,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
           if (!res.ok) {
             const err = await res.json().catch(() => ({}));
-            throw new Error(err.detail || `Server returned ${res.status}`);
+            throw new Error(err.detail || window.t('Server returned %(status)s', { status: res.status }));
           }
           window.location.reload();
         } catch (err) {
           await Modal.alert({
-            title: 'Update Failed',
-            message: `Failed to update talk: ${err.message}`,
+            title: window.t('Update Failed'),
+            message: window.t('Failed to update talk: %(error)s', { error: err.message }),
             variant: 'danger',
           });
           submitBtn.disabled = false;
@@ -2810,7 +2907,7 @@ function initOrganizerRequest() {
       const trimmedCount = getCodePoints(trimmedNote).length;
       if (trimmedCount > 0 && trimmedCount < 20) {
         if (errorEl) {
-          errorEl.textContent = 'Note must be at least 20 characters.';
+          errorEl.textContent = window.t('Note must be at least 20 characters.');
           errorEl.classList.remove('hidden');
         }
         return;
@@ -2818,13 +2915,13 @@ function initOrganizerRequest() {
       const rawCount = getCodePoints(noteInput ? noteInput.value : '').length;
       if (rawCount > 500) {
         if (errorEl) {
-          errorEl.textContent = 'Note must be at most 500 characters.';
+          errorEl.textContent = window.t('Note must be at most 500 characters.');
           errorEl.classList.remove('hidden');
         }
         return;
       }
       btnSubmit.disabled = true;
-      btnSubmit.textContent = 'Submitting…';
+      btnSubmit.textContent = window.t('Submitting…');
       try {
         const fetchFn = window.authFetch || fetch;
         const resp = await fetchFn('/users/request-organizer', {
@@ -2842,24 +2939,38 @@ function initOrganizerRequest() {
           closeModal();
           if (banner) {
             banner.classList.add('role-request-pending');
-            banner.innerHTML = `
-              <div class="role-request-icon-wrap" aria-hidden="true">
-                <svg class="role-request-hero-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <circle cx="12" cy="12" r="10"></circle>
-                  <polyline points="12 6 12 12 16 14"></polyline>
-                </svg>
-              </div>
-              <div class="role-request-body">
-                <div class="role-request-title-row">
-                  <h3 class="role-request-title">Organizer Request Pending Review</h3>
-                  <span class="role-request-badge">Pending</span>
-                </div>
-                <p class="role-request-description">Your request for organizer access has been submitted and is pending administrator review.</p>
-              </div>
+            banner.innerHTML = '';
+            const iconWrap = document.createElement('div');
+            iconWrap.className = 'role-request-icon-wrap';
+            iconWrap.setAttribute('aria-hidden', 'true');
+            iconWrap.innerHTML = `
+              <svg class="role-request-hero-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"></circle>
+                <polyline points="12 6 12 12 16 14"></polyline>
+              </svg>
             `;
+            const bodyEl = document.createElement('div');
+            bodyEl.className = 'role-request-body';
+            const titleRow = document.createElement('div');
+            titleRow.className = 'role-request-title-row';
+            const h3 = document.createElement('h3');
+            h3.className = 'role-request-title';
+            h3.textContent = window.t('Organizer Request Pending Review');
+            const badgeEl = document.createElement('span');
+            badgeEl.className = 'role-request-badge';
+            badgeEl.textContent = window.t('Pending');
+            titleRow.appendChild(h3);
+            titleRow.appendChild(badgeEl);
+            const descEl = document.createElement('p');
+            descEl.className = 'role-request-description';
+            descEl.textContent = window.t('Your request for organizer access has been submitted and is pending administrator review.');
+            bodyEl.appendChild(titleRow);
+            bodyEl.appendChild(descEl);
+            banner.appendChild(iconWrap);
+            banner.appendChild(bodyEl);
           }
         } else {
-          let msg = 'Failed to submit request. Please try again.';
+          let msg = window.t('Failed to submit request. Please try again.');
           if (typeof data.detail === 'string' && data.detail.trim()) {
             msg = data.detail;
           } else if (Array.isArray(data.detail) && data.detail[0]?.msg) {
@@ -2870,15 +2981,15 @@ function initOrganizerRequest() {
             errorEl.classList.remove('hidden');
           }
           btnSubmit.disabled = false;
-          btnSubmit.textContent = 'Submit Request';
+          btnSubmit.textContent = window.t('Submit Request');
         }
       } catch (_err) {
         if (errorEl) {
-          errorEl.textContent = 'Network error. Please try again.';
+          errorEl.textContent = window.t('Network error. Please try again.');
           errorEl.classList.remove('hidden');
         }
         btnSubmit.disabled = false;
-        btnSubmit.textContent = 'Submit Request';
+        btnSubmit.textContent = window.t('Submit Request');
       }
     });
   }

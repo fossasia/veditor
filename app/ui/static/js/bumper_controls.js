@@ -52,7 +52,7 @@ window.initBumperControls = function (uploadUrl, options) {
       activeUploads += 1;
       notifyUploadState();
       if (fileName) {
-        fileName.textContent = selected.name + ' (Uploading...)';
+        fileName.textContent = window.t('%(name)s (Uploading...)', { name: selected.name });
         fileName.classList.remove('is-ready');
       }
       if (pathInput) pathInput.value = '';
@@ -68,7 +68,7 @@ window.initBumperControls = function (uploadUrl, options) {
         if (uploadGen !== currentUploadGen) return;
         if (!res.ok) {
           const err = await res.json().catch(function () { return {}; });
-          throw new Error(err.detail || 'Upload failed');
+          throw new Error(err.detail || window.t('Upload failed'));
         }
         const data = await res.json();
         if (uploadGen !== currentUploadGen) return;
@@ -82,7 +82,7 @@ window.initBumperControls = function (uploadUrl, options) {
       } catch (err) {
         if (err && err.name === 'AbortError') return;
         if (uploadGen === currentUploadGen && fileName) {
-          fileName.textContent = 'Upload failed: ' + err.message;
+          fileName.textContent = window.t('Upload failed: %(error)s', { error: err.message });
         }
       } finally {
         if (activeController === controller) {

@@ -50,9 +50,9 @@
 
     alert(opts) {
       const options = typeof opts === 'string' ? { message: opts } : (opts || {});
-      const title = options.title || (options.variant === 'danger' ? 'Error' : 'Notice');
+      const title = options.title || (options.variant === 'danger' ? window.t('Error') : window.t('Notice'));
       const message = options.message || '';
-      const confirmText = options.confirmText || 'OK';
+      const confirmText = options.confirmText || window.t('OK');
       const btnVariant = options.variant === 'danger' ? 'btn-danger' : 'btn-primary';
 
       return enqueueDynamicPrompt((resolve) => {
@@ -77,7 +77,7 @@
         closeBtn.type = 'button';
         closeBtn.className = 'btn btn-ghost btn-sm';
         closeBtn.setAttribute('data-modal-close', '');
-        closeBtn.setAttribute('aria-label', 'Close dialog');
+        closeBtn.setAttribute('aria-label', window.t('Close dialog'));
         closeBtn.textContent = '✕';
         header.appendChild(titleEl);
         header.appendChild(closeBtn);
@@ -127,10 +127,10 @@
 
     confirm(opts) {
       const options = typeof opts === 'string' ? { message: opts } : (opts || {});
-      const title = options.title || 'Confirm Action';
-      const message = options.message || 'Are you sure you want to proceed?';
-      const confirmText = options.confirmText || 'Confirm';
-      const cancelText = options.cancelText || 'Cancel';
+      const title = options.title || window.t('Confirm Action');
+      const message = options.message || window.t('Are you sure you want to proceed?');
+      const confirmText = options.confirmText || window.t('Confirm');
+      const cancelText = options.cancelText || window.t('Cancel');
       const btnVariant = options.variant === 'danger'
         ? 'btn-danger'
         : (options.variant === 'warning' ? 'btn-warning' : 'btn-primary');
@@ -159,7 +159,7 @@
         closeBtn.type = 'button';
         closeBtn.className = 'btn btn-ghost btn-sm';
         closeBtn.setAttribute('data-modal-close', '');
-        closeBtn.setAttribute('aria-label', 'Close dialog');
+        closeBtn.setAttribute('aria-label', window.t('Close dialog'));
         closeBtn.textContent = '✕';
         header.appendChild(titleEl);
         header.appendChild(closeBtn);

@@ -1,19 +1,26 @@
 {% extends "base.html.jinja" %}
-{% block title %}Recording Studio — {{ recording.room }}{% endblock %}
+{% block title %}{{ _('Recording Studio — %(room)s', room=recording.room) }}{% endblock %}
 
 {% block extra_head %}
 <link rel="stylesheet" href="/static/css/studio.css">
 {% endblock %}
 
 {% block breadcrumb %}
-  <a href="/studio" class="breadcrumb-back">&larr; Talks</a>
+  <a href="/studio" class="breadcrumb-back">&larr; {{ _('Talks') }}</a>
   <span class="sep">/</span>
-  <span class="breadcrumb-room">Recording Studio</span>
+  <span class="breadcrumb-room">{{ _('Recording Studio') }}</span>
   <span class="sep">/</span>
   <span class="current">{{ recording.room }}</span>
 {% endblock %}
 
 {% block content %}
+{% set rec_status_labels = {
+  'pending_analysis': _('Pending Analysis'),
+  'ready': _('Ready'),
+  'attached': _('Attached'),
+  'broken': _('Broken'),
+  'rejected': _('Rejected'),
+} %}
 <div class="rec-studio-container">
   <div class="rec-studio-grid">
     <!-- Left Column: Video Preview and Metadata -->
@@ -22,52 +29,52 @@
         <div class="rec-player-wrapper">
           {% if recording.status.value == 'pending_analysis' %}
             <div class="rec-pending-notice" id="rec-pending-notice" role="status">
-              <p class="rec-pending-title">Staging recording&hellip;</p>
+              <p class="rec-pending-title">{{ _('Staging recording…') }}</p>
               <p class="rec-pending-text">
-                The recording is still downloading and being analyzed. This page will refresh automatically as soon as it is ready.
+                {{ _('The recording is still downloading and being analyzed. This page will refresh automatically as soon as it is ready.') }}
               </p>
               <button type="button" class="btn btn-secondary" id="btn-refresh-recording">
-                Refresh Status
+                {{ _('Refresh Status') }}
               </button>
             </div>
           {% elif recording.status.value == 'broken' %}
             <div class="rec-pending-notice rec-broken-notice" role="alert">
-              <p class="rec-pending-title">Recording failed</p>
+              <p class="rec-pending-title">{{ _('Recording failed') }}</p>
               <p class="rec-pending-text">
-                This recording could not be ingested or validated. Please try attaching it again.
+                {{ _('This recording could not be ingested or validated. Please try attaching it again.') }}
               </p>
             </div>
           {% else %}
             <video id="rec-video-player" controls preload="metadata" class="rec-video-player">
               <source src="/studio/recordings/{{ recording.id }}/stream" type="video/mp4">
-              Your browser does not support HTML5 video streaming.
+              {{ _('Your browser does not support HTML5 video streaming.') }}
             </video>
           {% endif %}
         </div>
 
         <div class="rec-meta-box">
-          <h3 class="rec-meta-heading">Recording Information</h3>
+          <h3 class="rec-meta-heading">{{ _('Recording Information') }}</h3>
           <div class="rec-meta-grid">
             <div class="rec-meta-item">
-              <span class="rec-meta-label">Room</span>
+              <span class="rec-meta-label">{{ _('Room') }}</span>
               <span class="rec-meta-value">{{ recording.room }}</span>
             </div>
             {% if recording.recording_start %}
             <div class="rec-meta-item">
-              <span class="rec-meta-label">Start Time</span>
+              <span class="rec-meta-label">{{ _('Start Time') }}</span>
               <span class="rec-meta-value">{{ recording.recording_start.strftime('%Y-%m-%d %H:%M:%S') }} UTC</span>
             </div>
             {% endif %}
             {% if recording.duration_seconds %}
             <div class="rec-meta-item">
-              <span class="rec-meta-label">Total Duration</span>
-              <span class="rec-meta-value">{{ (recording.duration_seconds // 3600)|int }}h {{ ((recording.duration_seconds % 3600) // 60)|int }}m {{ (recording.duration_seconds % 60)|int }}s</span>
+              <span class="rec-meta-label">{{ _('Total Duration') }}</span>
+              <span class="rec-meta-value">{{ _('%(h)dh %(m)dm %(s)ds', h=(recording.duration_seconds // 3600)|int, m=((recording.duration_seconds % 3600) // 60)|int, s=(recording.duration_seconds % 60)|int) }}</span>
             </div>
             {% endif %}
             <div class="rec-meta-item">
-              <span class="rec-meta-label">Status</span>
+              <span class="rec-meta-label">{{ _('Status') }}</span>
               <span class="badge badge-recording-status">
-                <span class="badge-dot"></span>{{ recording.status | replace('_', ' ') | title }}
+                <span class="badge-dot"></span>{{ rec_status_labels.get(recording.status.value, recording.status | replace('_', ' ') | title) }}
               </span>
             </div>
           </div>
@@ -79,16 +86,16 @@
     <div class="rec-studio-right">
       <div class="rec-panel-card">
         <div class="rec-panel-header">
-          <h2 class="rec-panel-title">Matched Talks &amp; Speakers</h2>
+          <h2 class="rec-panel-title">{{ _('Matched Talks & Speakers') }}</h2>
           <p class="rec-panel-description">
-            Recommended sessions are auto-selected based on timing. Start pointer is automatically positioned at scheduled start without cutting previous footage.
+            {{ _('Recommended sessions are auto-selected based on timing. Start pointer is automatically positioned at scheduled start without cutting previous footage.') }}
           </p>
         </div>
 
         <form id="form-bulk-approve" class="rec-bulk-form" data-recording-id="{{ recording.id }}" data-recording-status="{{ recording.status.value }}">
           <div class="rec-talks-list" id="rec-talks-list">
             {% if not room_talks %}
-              <div class="rec-empty-talks">No talks found for room {{ recording.room }}.</div>
+              <div class="rec-empty-talks">{{ _('No talks found for room %(room)s.', room=recording.room) }}</div>
             {% endif %}
             {% for talk in room_talks %}
             {% set match = matched_by_id.get(talk.id) %}
@@ -109,12 +116,12 @@
                   <span class="rec-talk-title" title="{{ talk.title }}">{{ talk.title }}</span>
                   {% if match %}
                     {% if match.is_full %}
-                      <span class="coverage-badge coverage-badge-full">Full ({{ (match.overlap_fraction * 100)|int }}%)</span>
+                      <span class="coverage-badge coverage-badge-full">{{ _('Full (%(pct)s%%)', pct=(match.overlap_fraction * 100)|int) }}</span>
                     {% else %}
-                      <span class="coverage-badge coverage-badge-partial">{{ (match.overlap_fraction * 100)|int }}% overlap</span>
+                      <span class="coverage-badge coverage-badge-partial">{{ _('%(pct)s%% overlap', pct=(match.overlap_fraction * 100)|int) }}</span>
                     {% endif %}
                   {% else %}
-                    <span class="coverage-badge coverage-badge-outside">Outside window</span>
+                    <span class="coverage-badge coverage-badge-outside">{{ _('Outside window') }}</span>
                   {% endif %}
                 </div>
                 <div class="rec-talk-meta-row">
@@ -124,17 +131,17 @@
                   {% if talk.speaker_email %}
                     <span class="rec-talk-speaker" title="{{ talk.speaker_email }}">&bull; {{ talk.speaker_email }}</span>
                   {% else %}
-                    <span class="rec-talk-speaker-missing">&bull; No speaker email</span>
+                    <span class="rec-talk-speaker-missing">&bull; {{ _('No speaker email') }}</span>
                   {% endif %}
                 </div>
                 <div class="rec-talk-offset-note">
                   {% if match %}
-                    Start pointer at {{ (match.cut_start_offset // 60)|int }}m {{ (match.cut_start_offset % 60)|int }}s &bull; Session duration {{ ((match.cut_end_offset - match.cut_start_offset) // 60)|int }}m
+                    {{ _('Start pointer at %(minutes)dm %(seconds)ds', minutes=(match.cut_start_offset // 60)|int, seconds=(match.cut_start_offset % 60)|int) }} &bull; {{ _('Session duration %(minutes)dm', minutes=((match.cut_end_offset - match.cut_start_offset) // 60)|int) }}
                   {% else %}
-                    Start pointer at 0m 0s &bull; Full video available
+                    {{ _('Start pointer at 0m 0s') }} &bull; {{ _('Full video available') }}
                   {% endif %}
-                  <button type="button" class="btn-seek-pointer" data-seek="{{ match.cut_start_offset if match else 0 }}" title="Seek video player to pointer position">
-                    &bull; Jump to {{ (match.cut_start_offset // 60)|int if match else 0 }}:{{ '%02d' % ((match.cut_start_offset % 60)|int) if match else '00' }}
+                  <button type="button" class="btn-seek-pointer" data-seek="{{ match.cut_start_offset if match else 0 }}" title="{{ _('Seek video player to pointer position') }}">
+                    &bull; {{ _('Jump to %(time)s', time=((match.cut_start_offset // 60)|int ~ ':' ~ '%02d' % ((match.cut_start_offset % 60)|int)) if match else '0:00') }}
                   </button>
                 </div>
               </div>
@@ -160,13 +167,13 @@
               </div>
               <div class="rec-handoff-content">
                 <div class="rec-handoff-title-row">
-                  <span class="rec-handoff-title">Handoff to Speakers in One Go</span>
+                  <span class="rec-handoff-title">{{ _('Handoff to Speakers in One Go') }}</span>
                 </div>
                 <p class="rec-handoff-description">
-                  Immediately triggers email notification with review magic links to each selected speaker.
+                  {{ _('Immediately triggers email notification with review magic links to each selected speaker.') }}
                 </p>
               </div>
-              <label class="bumper-toggle-label" for="chk-handoff" title="Toggle speaker handoff">
+              <label class="bumper-toggle-label" for="chk-handoff" title="{{ _('Toggle speaker handoff') }}">
                 <input type="checkbox" id="chk-handoff" name="handoff" class="toggle-checkbox" checked {% if recording.status.value != 'ready' or not can_mutate %}disabled{% endif %}>
                 <span class="toggle-slider"></span>
               </label>
@@ -176,13 +183,13 @@
           <!-- Actions -->
           <div class="rec-actions-bar">
             <button type="submit" class="btn btn-primary btn-rec-action" id="btn-bulk-approve" {% if recording.status.value != 'ready' or not can_mutate %}disabled{% endif %}>
-              Approve &amp; Handoff Selected
+              {{ _('Approve & Handoff Selected') }}
             </button>
             <button type="button" class="btn btn-danger btn-rec-action" id="btn-reject-recording" {% if recording.status.value in ('pending_analysis', 'attached', 'rejected') or not can_mutate %}disabled{% endif %}>
-              Reject Recording
+              {{ _('Reject Recording') }}
             </button>
             <a href="/studio" class="btn btn-ghost btn-rec-action" id="btn-cancel-recording">
-              Back to Dashboard
+              {{ _('Back to Dashboard') }}
             </a>
           </div>
 
