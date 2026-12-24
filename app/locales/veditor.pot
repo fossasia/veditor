@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: VEditor VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-03 04:12+0530\n"
+"POT-Creation-Date: 2026-12-24 21:04+0530\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -16,6 +16,1011 @@ msgstr ""
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.19.0\n"
+
+#: app/config.py:222
+msgid "Speaker Review Magic Link Expiry"
+msgstr ""
+
+#: app/config.py:224
+msgid ""
+"Default expiration window (in hours) for speaker review magic links sent "
+"via email."
+msgstr ""
+
+#: app/config.py:230
+msgid "1 day (24 hours)"
+msgstr ""
+
+#: app/config.py:231
+msgid "3 days (72 hours)"
+msgstr ""
+
+#: app/config.py:232
+msgid "7 days (168 hours) - Default"
+msgstr ""
+
+#: app/config.py:233
+msgid "14 days (336 hours)"
+msgstr ""
+
+#: app/config.py:234
+msgid "30 days (720 hours)"
+msgstr ""
+
+#: app/config.py:239
+msgid "Schedule Time Margin"
+msgstr ""
+
+#: app/config.py:241
+msgid ""
+"Allowed difference between the scheduled talk time and the video "
+"recording length."
+msgstr ""
+
+#: app/config.py:250
+msgid "Strict (1 minute)"
+msgstr ""
+
+#: app/config.py:251
+msgid "Moderate (3 minutes)"
+msgstr ""
+
+#: app/config.py:252
+msgid "Standard (5 minutes) - Default"
+msgstr ""
+
+#: app/config.py:253
+msgid "Relaxed (10 minutes)"
+msgstr ""
+
+#: app/config.py:254
+msgid "Wide (15 minutes)"
+msgstr ""
+
+#: app/config.py:255
+msgid "Maximum (30 minutes)"
+msgstr ""
+
+#: app/config.py:260
+msgid "Speech Volume Level"
+msgstr ""
+
+#: app/config.py:262
+msgid ""
+"Standardized loudness level for speech so all recorded talks have even, "
+"balanced audio."
+msgstr ""
+
+#: app/config.py:269
+msgid "Loud (-14 LUFS - for noisy venues or mobile)"
+msgstr ""
+
+#: app/config.py:270
+msgid "Standard Web (-16 LUFS - Recommended / Default)"
+msgstr ""
+
+#: app/config.py:271
+msgid "Cinematic (-18 LUFS)"
+msgstr ""
+
+#: app/config.py:272
+msgid "European Broadcast (-23 LUFS - EBU R128)"
+msgstr ""
+
+#: app/config.py:273
+msgid "US Broadcast (-24 LUFS - ATSC A/85)"
+msgstr ""
+
+#: app/config.py:278
+msgid "Draft Video Preview Quality"
+msgstr ""
+
+#: app/config.py:280
+msgid ""
+"Quality and resolution profile used for generating quick draft previews "
+"in the editor."
+msgstr ""
+
+#: app/config.py:285
+msgid "Standard Draft (320x180, Fastest) - Default"
+msgstr ""
+
+#: app/config.py:286
+msgid "High Detail Draft (640x360, Sharper)"
+msgstr ""
+
+#: app/config.py:291
+msgid "Final Video Export Quality"
+msgstr ""
+
+#: app/config.py:293
+msgid ""
+"Resolution and quality profile used when rendering the finished published"
+" video."
+msgstr ""
+
+#: app/config.py:298 app/ui/templates/admin_dashboard.html.jinja:114
+msgid "SD (480p)"
+msgstr ""
+
+#: app/config.py:299
+msgid "HD (720p, Standard)"
+msgstr ""
+
+#: app/config.py:300
+msgid "Full HD (1080p, High Quality) - Default"
+msgstr ""
+
+#: app/config.py:301 app/ui/templates/admin_dashboard.html.jinja:114
+msgid "QHD (1440p)"
+msgstr ""
+
+#: app/ui/static/js/admin_settings.js:18
+#, python-format
+msgid "%(num)d min (Default)"
+msgid_plural "%(num)d mins (Default)"
+msgstr[0] ""
+msgstr[1] ""
+
+#: app/ui/static/js/admin_settings.js:19
+#, python-format
+msgid "%(num)d min"
+msgid_plural "%(num)d mins"
+msgstr[0] ""
+msgstr[1] ""
+
+#: app/ui/static/js/admin_users.js:59
+#, python-format
+msgid "Failed to update role (%(status)s)"
+msgstr ""
+
+#: app/ui/static/js/admin_users.js:87
+#, python-format
+msgid "User #%(id)s role updated to %(role)s"
+msgstr ""
+
+#: app/ui/static/js/admin_users.js:89 app/ui/static/js/admin_users.js:173
+#: app/ui/static/js/admin_users.js:268
+#, python-format
+msgid "Network error: %(message)s"
+msgstr ""
+
+#: app/ui/static/js/admin_users.js:105
+msgid "Deactivate Account"
+msgstr ""
+
+#: app/ui/static/js/admin_users.js:106
+msgid ""
+"Are you sure you want to deactivate this account? The user will be "
+"immediately logged out and prevented from signing in."
+msgstr ""
+
+#: app/ui/static/js/admin_users.js:130
+#, python-format
+msgid "Action failed (%(status)s)"
+msgstr ""
+
+#: app/ui/static/js/admin_users.js:154
+#, python-format
+msgid "User #%(id)s account activated"
+msgstr ""
+
+#: app/ui/static/js/admin_users.js:170
+#, python-format
+msgid "User #%(id)s account deactivated"
+msgstr ""
+
+#: app/ui/static/js/admin_users.js:208 app/ui/static/js/admin_users.js:297
+msgid "Approving…"
+msgstr ""
+
+#: app/ui/static/js/admin_users.js:219
+#, python-format
+msgid "Failed to approve (%(status)s)"
+msgstr ""
+
+#: app/ui/static/js/admin_users.js:250
+#, python-format
+msgid "User #%(id)s promoted to organizer"
+msgstr ""
+
+#: app/ui/templates/admin_base.html.jinja:2
+#: app/ui/templates/admin_base.html.jinja:10
+#: app/ui/templates/admin_event_detail.html.jinja:42
+#: app/ui/templates/admin_events.html.jinja:5
+#: app/ui/templates/admin_settings.html.jinja:9
+#: app/ui/templates/admin_users.html.jinja:5
+#: app/ui/templates/base.html.jinja:126
+msgid "Admin Console"
+msgstr ""
+
+#: app/ui/templates/admin_base.html.jinja:14
+msgid "Sidebar navigation"
+msgstr ""
+
+#: app/ui/templates/admin_base.html.jinja:16
+msgid "Administration"
+msgstr ""
+
+#: app/ui/templates/admin_base.html.jinja:17
+msgid "Collapse sidebar"
+msgstr ""
+
+#: app/ui/templates/admin_base.html.jinja:31
+#: app/ui/templates/admin_dashboard.html.jinja:9
+msgid "Overview"
+msgstr ""
+
+#: app/ui/templates/admin_base.html.jinja:38
+#: app/ui/templates/admin_settings.html.jinja:11
+msgid "Settings"
+msgstr ""
+
+#: app/ui/templates/admin_base.html.jinja:47
+#: app/ui/templates/admin_event_detail.html.jinja:44
+#: app/ui/templates/admin_events.html.jinja:7
+msgid "Events"
+msgstr ""
+
+#: app/ui/templates/admin_base.html.jinja:56
+#: app/ui/templates/admin_users.html.jinja:7
+msgid "Users"
+msgstr ""
+
+#: app/ui/templates/admin_base.html.jinja:64
+msgid "Exit Admin"
+msgstr ""
+
+#: app/ui/templates/admin_dashboard.html.jinja:2
+msgid "Admin Dashboard"
+msgstr ""
+
+#: app/ui/templates/admin_dashboard.html.jinja:16
+msgid "PostgreSQL"
+msgstr ""
+
+#: app/ui/templates/admin_dashboard.html.jinja:18
+#: app/ui/templates/admin_dashboard.html.jinja:24
+msgid "Healthy"
+msgstr ""
+
+#: app/ui/templates/admin_dashboard.html.jinja:18
+#: app/ui/templates/admin_dashboard.html.jinja:24
+msgid "Down"
+msgstr ""
+
+#: app/ui/templates/admin_dashboard.html.jinja:22
+msgid "Redis"
+msgstr ""
+
+#: app/ui/templates/admin_dashboard.html.jinja:28
+msgid "RQ Light"
+msgstr ""
+
+#: app/ui/templates/admin_dashboard.html.jinja:34
+msgid "RQ Heavy"
+msgstr ""
+
+#: app/ui/templates/admin_dashboard.html.jinja:40
+msgid "Disk Storage"
+msgstr ""
+
+#: app/ui/templates/admin_dashboard.html.jinja:42
+msgid "Unavailable"
+msgstr ""
+
+#: app/ui/templates/admin_dashboard.html.jinja:47
+#, python-format
+msgid "%(used)s / %(total)s GB"
+msgstr ""
+
+#: app/ui/templates/admin_dashboard.html.jinja:70
+msgid "Configuration Summary"
+msgstr ""
+
+#: app/ui/templates/admin_dashboard.html.jinja:77
+msgid "Edit Settings"
+msgstr ""
+
+#: app/ui/static/js/admin_settings.js:24 app/ui/static/js/admin_settings.js:56
+#: app/ui/templates/admin_dashboard.html.jinja:99
+#: app/ui/templates/admin_settings.html.jinja:113
+msgid "Custom Override"
+msgstr ""
+
+#: app/ui/static/js/admin_settings.js:24 app/ui/static/js/admin_settings.js:56
+#: app/ui/templates/admin_dashboard.html.jinja:99
+#: app/ui/templates/admin_settings.html.jinja:113
+msgid "System Default"
+msgstr ""
+
+#: app/ui/templates/admin_dashboard.html.jinja:104
+msgid "Schedule Margin"
+msgstr ""
+
+#: app/ui/templates/admin_dashboard.html.jinja:105
+msgid "Speech Volume"
+msgstr ""
+
+#: app/ui/templates/admin_dashboard.html.jinja:106
+msgid "Draft Preview"
+msgstr ""
+
+#: app/ui/templates/admin_dashboard.html.jinja:107
+msgid "Final Transcode"
+msgstr ""
+
+#: app/ui/templates/admin_dashboard.html.jinja:111
+#, python-format
+msgid "±%(mins)d mins"
+msgstr ""
+
+#: app/ui/templates/admin_dashboard.html.jinja:112
+#, python-format
+msgid "%(lufs)s LUFS"
+msgstr ""
+
+#: app/ui/templates/admin_dashboard.html.jinja:113
+msgid "High Detail (640x360)"
+msgstr ""
+
+#: app/ui/templates/admin_dashboard.html.jinja:113
+msgid "Standard (320x180)"
+msgstr ""
+
+#: app/ui/templates/admin_dashboard.html.jinja:114
+msgid "HD (720p)"
+msgstr ""
+
+#: app/ui/templates/admin_dashboard.html.jinja:114
+msgid "Full HD (1080p)"
+msgstr ""
+
+#: app/ui/templates/admin_event_detail.html.jinja:5
+msgid "Waiting for files"
+msgstr ""
+
+#: app/ui/templates/admin_event_detail.html.jinja:6
+msgid "Detecting"
+msgstr ""
+
+#: app/ui/templates/admin_event_detail.html.jinja:7
+#: app/ui/templates/admin_event_detail.html.jinja:8
+msgid "Pending Review"
+msgstr ""
+
+#: app/ui/templates/admin_event_detail.html.jinja:9
+msgid "Pending Intro/Outro"
+msgstr ""
+
+#: app/ui/templates/admin_event_detail.html.jinja:10
+msgid "Cutting"
+msgstr ""
+
+#: app/ui/templates/admin_event_detail.html.jinja:11
+msgid "Generating Previews"
+msgstr ""
+
+#: app/ui/templates/admin_event_detail.html.jinja:12
+msgid "Assembling"
+msgstr ""
+
+#: app/ui/templates/admin_event_detail.html.jinja:13
+msgid "Transcoding"
+msgstr ""
+
+#: app/ui/templates/admin_event_detail.html.jinja:14
+msgid "Uploading"
+msgstr ""
+
+#: app/ui/templates/admin_event_detail.html.jinja:15
+#: app/ui/templates/admin_event_detail.html.jinja:96
+#: app/ui/templates/admin_events.html.jinja:99
+msgid "Preview Ready"
+msgstr ""
+
+#: app/ui/templates/admin_event_detail.html.jinja:16
+msgid "Needs Work"
+msgstr ""
+
+#: app/ui/templates/admin_event_detail.html.jinja:17
+msgid "Finished"
+msgstr ""
+
+#: app/ui/templates/admin_event_detail.html.jinja:18
+msgid "Rejected"
+msgstr ""
+
+#: app/ui/templates/admin_event_detail.html.jinja:19
+msgid "Broken"
+msgstr ""
+
+#: app/ui/templates/admin_event_detail.html.jinja:39
+#, python-format
+msgid "%(name)s — Talks Detail — Admin Console"
+msgstr ""
+
+#: app/ui/templates/admin_event_detail.html.jinja:57
+msgid "Event ID:"
+msgstr ""
+
+#: app/ui/templates/admin_event_detail.html.jinja:60
+msgid "Organizer:"
+msgstr ""
+
+#: app/ui/static/js/admin_users.js:277
+#: app/ui/templates/admin_event_detail.html.jinja:64
+#: app/ui/templates/admin_events.html.jinja:76
+#, python-format
+msgid "User #%(id)s"
+msgstr ""
+
+#: app/ui/templates/admin_event_detail.html.jinja:73
+#, python-format
+msgid "%(pct)s%% Done"
+msgstr ""
+
+#: app/ui/templates/admin_event_detail.html.jinja:80
+#: app/ui/templates/admin_events.html.jinja:20
+msgid "Total Talks"
+msgstr ""
+
+#: app/ui/templates/admin_event_detail.html.jinja:84
+msgid "Done"
+msgstr ""
+
+#: app/ui/templates/admin_event_detail.html.jinja:88
+msgid "Processing"
+msgstr ""
+
+#: app/ui/templates/admin_event_detail.html.jinja:92
+msgid "Pending"
+msgstr ""
+
+#: app/ui/templates/admin_event_detail.html.jinja:100
+msgid "Issues"
+msgstr ""
+
+#: app/ui/templates/admin_event_detail.html.jinja:109
+#, python-format
+msgid "Talks in %(name)s"
+msgstr ""
+
+#: app/ui/templates/admin_event_detail.html.jinja:110
+#, python-format
+msgid "%(num)d talk"
+msgid_plural "%(num)d talks"
+msgstr[0] ""
+msgstr[1] ""
+
+#: app/ui/templates/admin_event_detail.html.jinja:114
+msgid "Back to Events"
+msgstr ""
+
+#: app/ui/templates/admin_event_detail.html.jinja:123
+#: app/ui/templates/admin_events.html.jinja:54
+#: app/ui/templates/admin_users.html.jinja:111
+msgid "ID"
+msgstr ""
+
+#: app/ui/templates/admin_event_detail.html.jinja:124
+msgid "Talk Title"
+msgstr ""
+
+#: app/ui/templates/admin_event_detail.html.jinja:125
+msgid "Room"
+msgstr ""
+
+#: app/ui/templates/admin_event_detail.html.jinja:126
+msgid "Scheduled Start"
+msgstr ""
+
+#: app/ui/templates/admin_event_detail.html.jinja:127
+msgid "Duration"
+msgstr ""
+
+#: app/ui/templates/admin_event_detail.html.jinja:128
+#: app/ui/templates/admin_users.html.jinja:114
+msgid "Status"
+msgstr ""
+
+#: app/ui/templates/admin_event_detail.html.jinja:129
+#: app/ui/templates/admin_events.html.jinja:59
+#: app/ui/templates/admin_users.html.jinja:116
+msgid "Actions"
+msgstr ""
+
+#: app/ui/templates/admin_event_detail.html.jinja:155
+msgid "Open Studio Editor"
+msgstr ""
+
+#: app/ui/templates/admin_event_detail.html.jinja:156
+msgid "Open in Studio"
+msgstr ""
+
+#: app/ui/templates/admin_event_detail.html.jinja:165
+msgid "No talks found"
+msgstr ""
+
+#: app/ui/templates/admin_event_detail.html.jinja:166
+msgid "This event does not have any talks scheduled or imported yet."
+msgstr ""
+
+#: app/ui/templates/admin_events.html.jinja:2
+msgid "Events Overview — Admin Console"
+msgstr ""
+
+#: app/ui/templates/admin_events.html.jinja:16
+msgid "Total Events"
+msgstr ""
+
+#: app/ui/templates/admin_events.html.jinja:24
+msgid "Completed"
+msgstr ""
+
+#: app/ui/templates/admin_events.html.jinja:28
+msgid "In Progress"
+msgstr ""
+
+#: app/ui/templates/admin_events.html.jinja:32
+msgid "Issues / Broken"
+msgstr ""
+
+#: app/ui/templates/admin_events.html.jinja:41
+msgid "Platform Events"
+msgstr ""
+
+#: app/ui/templates/admin_events.html.jinja:43
+#, python-format
+msgid "Showing %(start)s–%(end)s of %(num)d event"
+msgid_plural "Showing %(start)s–%(end)s of %(num)d events"
+msgstr[0] ""
+msgstr[1] ""
+
+#: app/ui/templates/admin_events.html.jinja:45
+#, python-format
+msgid "%(num)d event"
+msgid_plural "%(num)d events"
+msgstr[0] ""
+msgstr[1] ""
+
+#: app/ui/templates/admin_events.html.jinja:55
+msgid "Event Name"
+msgstr ""
+
+#: app/ui/templates/admin_events.html.jinja:56
+msgid "Owner / Creator"
+msgstr ""
+
+#: app/ui/templates/admin_events.html.jinja:57
+msgid "Progress"
+msgstr ""
+
+#: app/ui/templates/admin_events.html.jinja:58
+msgid "Talk Status Breakdown"
+msgstr ""
+
+#: app/ui/templates/admin_events.html.jinja:70
+#, python-format
+msgid "%(num)d talk registered"
+msgid_plural "%(num)d talks registered"
+msgstr[0] ""
+msgstr[1] ""
+
+#: app/ui/templates/admin_events.html.jinja:90
+msgid "Done / Finished"
+msgstr ""
+
+#: app/ui/templates/admin_events.html.jinja:90
+#, python-format
+msgid "%(count)s Done"
+msgstr ""
+
+#: app/ui/templates/admin_events.html.jinja:93
+msgid "Currently Processing"
+msgstr ""
+
+#: app/ui/templates/admin_events.html.jinja:93
+#, python-format
+msgid "%(count)s Processing"
+msgstr ""
+
+#: app/ui/templates/admin_events.html.jinja:96
+msgid "Pending Review / Bounds"
+msgstr ""
+
+#: app/ui/templates/admin_events.html.jinja:96
+#, python-format
+msgid "%(count)s Pending"
+msgstr ""
+
+#: app/ui/templates/admin_events.html.jinja:99
+#, python-format
+msgid "%(count)s Preview"
+msgstr ""
+
+#: app/ui/templates/admin_events.html.jinja:102
+msgid "Broken or Rejected"
+msgstr ""
+
+#: app/ui/templates/admin_events.html.jinja:102
+#, python-format
+msgid "%(count)s Broken"
+msgstr ""
+
+#: app/ui/templates/admin_events.html.jinja:105
+msgid "Waiting for Files"
+msgstr ""
+
+#: app/ui/templates/admin_events.html.jinja:105
+#, python-format
+msgid "%(count)s Waiting"
+msgstr ""
+
+#: app/ui/templates/admin_events.html.jinja:108
+msgid "No talks"
+msgstr ""
+
+#: app/ui/templates/admin_events.html.jinja:114
+msgid "View Talks"
+msgstr ""
+
+#: app/ui/templates/admin_events.html.jinja:126
+#, python-format
+msgid "Showing %(range)s of %(total)s event"
+msgid_plural "Showing %(range)s of %(total)s events"
+msgstr[0] ""
+msgstr[1] ""
+
+#: app/ui/templates/admin_events.html.jinja:130
+#: app/ui/templates/admin_users.html.jinja:239
+msgid "Previous"
+msgstr ""
+
+#: app/ui/templates/admin_events.html.jinja:132
+#: app/ui/templates/admin_users.html.jinja:241
+#, python-format
+msgid "Page %(page)s of %(pages)s"
+msgstr ""
+
+#: app/ui/templates/admin_events.html.jinja:134
+#: app/ui/templates/admin_users.html.jinja:247
+msgid "Next"
+msgstr ""
+
+#: app/ui/templates/admin_events.html.jinja:141
+msgid "No events found"
+msgstr ""
+
+#: app/ui/templates/admin_events.html.jinja:142
+msgid "No events have been created on the platform yet."
+msgstr ""
+
+#: app/ui/templates/admin_settings.html.jinja:2
+#: app/ui/templates/admin_settings.html.jinja:32
+msgid "Platform Settings"
+msgstr ""
+
+#: app/ui/templates/admin_settings.html.jinja:33
+msgid ""
+"Fine-tune automated talk boundary matching, audio loudness, and encoding "
+"profiles."
+msgstr ""
+
+#: app/ui/templates/admin_settings.html.jinja:38
+msgid "Runtime Overrides Active"
+msgstr ""
+
+#: app/ui/templates/admin_settings.html.jinja:48
+msgid "Settings saved successfully. Changes take effect on subsequent video jobs."
+msgstr ""
+
+#: app/ui/templates/admin_settings.html.jinja:58
+msgid "Platform settings have been reset to system defaults."
+msgstr ""
+
+#: app/ui/templates/admin_settings.html.jinja:148
+msgid "Quick select:"
+msgstr ""
+
+#: app/ui/templates/admin_settings.html.jinja:149
+msgid "1m (Strict)"
+msgstr ""
+
+#: app/ui/templates/admin_settings.html.jinja:149
+msgid "3m"
+msgstr ""
+
+#: app/ui/templates/admin_settings.html.jinja:149
+msgid "5m (Default)"
+msgstr ""
+
+#: app/ui/templates/admin_settings.html.jinja:149
+msgid "10m"
+msgstr ""
+
+#: app/ui/templates/admin_settings.html.jinja:149
+msgid "15m"
+msgstr ""
+
+#: app/ui/templates/admin_settings.html.jinja:149
+msgid "30m (Max)"
+msgstr ""
+
+#: app/ui/templates/admin_settings.html.jinja:176
+msgid "Settings apply to new jobs"
+msgstr ""
+
+#: app/ui/templates/admin_settings.html.jinja:187
+msgid "Reset All to Defaults"
+msgstr ""
+
+#: app/ui/templates/admin_settings.html.jinja:195
+msgid "Save Changes"
+msgstr ""
+
+#: app/ui/templates/admin_settings.html.jinja:214
+msgid "Reset to System Defaults?"
+msgstr ""
+
+#: app/ui/templates/admin_settings.html.jinja:216
+msgid ""
+"All runtime overrides will be cleared. Talk margin, audio loudness, and "
+"export presets will immediately revert to their system defaults."
+msgstr ""
+
+#: app/ui/static/js/admin_users.js:111
+#: app/ui/templates/admin_settings.html.jinja:220
+#: app/ui/templates/admin_users.html.jinja:290
+msgid "Cancel"
+msgstr ""
+
+#: app/ui/templates/admin_settings.html.jinja:222
+msgid "Reset to Defaults"
+msgstr ""
+
+#: app/ui/templates/admin_users.html.jinja:2
+msgid "Users Overview — Admin Console"
+msgstr ""
+
+#: app/ui/static/js/admin_users.js:11
+#: app/ui/templates/admin_users.html.jinja:13
+#: app/ui/templates/admin_users.html.jinja:177
+#: app/ui/templates/base.html.jinja:70
+msgid "Admin"
+msgstr ""
+
+#: app/ui/static/js/admin_users.js:12
+#: app/ui/templates/admin_users.html.jinja:14
+#: app/ui/templates/admin_users.html.jinja:175
+#: app/ui/templates/base.html.jinja:71
+msgid "Organizer"
+msgstr ""
+
+#: app/ui/static/js/admin_users.js:13
+#: app/ui/templates/admin_users.html.jinja:15
+#: app/ui/templates/admin_users.html.jinja:180
+#: app/ui/templates/base.html.jinja:72
+msgid "Speaker"
+msgstr ""
+
+#: app/ui/static/js/admin_users.js:14
+#: app/ui/templates/admin_users.html.jinja:16
+#: app/ui/templates/admin_users.html.jinja:174
+#: app/ui/templates/base.html.jinja:73
+msgid "User"
+msgstr ""
+
+#: app/ui/templates/admin_users.html.jinja:22
+msgid "Total Users"
+msgstr ""
+
+#: app/ui/templates/admin_users.html.jinja:26
+msgid "Active Accounts"
+msgstr ""
+
+#: app/ui/templates/admin_users.html.jinja:30
+msgid "Inactive / Revoked"
+msgstr ""
+
+#: app/ui/templates/admin_users.html.jinja:34
+msgid "Administrators"
+msgstr ""
+
+#: app/ui/templates/admin_users.html.jinja:38
+msgid "Organizers"
+msgstr ""
+
+#: app/ui/templates/admin_users.html.jinja:41
+msgid "Filter pending organizer requests"
+msgstr ""
+
+#: app/ui/templates/admin_users.html.jinja:42
+#: app/ui/templates/admin_users.html.jinja:72
+msgid "Pending Requests"
+msgstr ""
+
+#: app/ui/templates/admin_users.html.jinja:50
+msgid "Close notification"
+msgstr ""
+
+#: app/ui/templates/admin_users.html.jinja:57
+msgid "Platform Users"
+msgstr ""
+
+#: app/ui/templates/admin_users.html.jinja:59
+#, python-format
+msgid "Showing %(start)s–%(end)s of %(num)d user"
+msgid_plural "Showing %(start)s–%(end)s of %(num)d users"
+msgstr[0] ""
+msgstr[1] ""
+
+#: app/ui/templates/admin_users.html.jinja:59
+#: app/ui/templates/admin_users.html.jinja:61
+#, python-format
+msgid "matching \"%(search)s\""
+msgstr ""
+
+#: app/ui/templates/admin_users.html.jinja:59
+#: app/ui/templates/admin_users.html.jinja:61
+msgid "with pending requests"
+msgstr ""
+
+#: app/ui/templates/admin_users.html.jinja:61
+#, python-format
+msgid "%(num)d user"
+msgid_plural "%(num)d users"
+msgstr[0] ""
+msgstr[1] ""
+
+#: app/ui/templates/admin_users.html.jinja:69
+msgid "All Users"
+msgstr ""
+
+#: app/ui/templates/admin_users.html.jinja:91
+msgid "Search by email..."
+msgstr ""
+
+#: app/ui/templates/admin_users.html.jinja:96
+msgid "Search"
+msgstr ""
+
+#: app/ui/templates/admin_users.html.jinja:100
+msgid "Clear"
+msgstr ""
+
+#: app/ui/templates/admin_users.html.jinja:112
+msgid "Email"
+msgstr ""
+
+#: app/ui/templates/admin_users.html.jinja:113
+msgid "Role"
+msgstr ""
+
+#: app/ui/templates/admin_users.html.jinja:115
+msgid "Created At"
+msgstr ""
+
+#: app/ui/templates/admin_users.html.jinja:126
+msgid "You"
+msgstr ""
+
+#: app/ui/templates/admin_users.html.jinja:137
+#, python-format
+msgid "Note: %(note)s"
+msgstr ""
+
+#: app/ui/templates/admin_users.html.jinja:137
+msgid "No note provided"
+msgstr ""
+
+#: app/ui/templates/admin_users.html.jinja:139
+#, python-format
+msgid "Pending organizer request: %(note)s"
+msgstr ""
+
+#: app/ui/templates/admin_users.html.jinja:139
+msgid "Pending organizer request"
+msgstr ""
+
+#: app/ui/templates/admin_users.html.jinja:140
+msgid "Requested Organizer"
+msgstr ""
+
+#: app/ui/static/js/admin_users.js:150
+#: app/ui/templates/admin_users.html.jinja:154
+msgid "Active"
+msgstr ""
+
+#: app/ui/static/js/admin_users.js:166
+#: app/ui/templates/admin_users.html.jinja:158
+msgid "Inactive"
+msgstr ""
+
+#: app/ui/templates/admin_users.html.jinja:172
+#, python-format
+msgid "Change role for %(email)s"
+msgstr ""
+
+#: app/ui/templates/admin_users.html.jinja:191
+msgid "Approve organizer request"
+msgstr ""
+
+#: app/ui/static/js/admin_users.js:195 app/ui/static/js/admin_users.js:221
+#: app/ui/static/js/admin_users.js:270
+#: app/ui/templates/admin_users.html.jinja:193
+#: app/ui/templates/admin_users.html.jinja:291
+msgid "Approve"
+msgstr ""
+
+#: app/ui/templates/admin_users.html.jinja:204
+msgid "Cannot deactivate your own account"
+msgstr ""
+
+#: app/ui/static/js/admin_users.js:110 app/ui/static/js/admin_users.js:140
+#: app/ui/templates/admin_users.html.jinja:206
+msgid "Deactivate"
+msgstr ""
+
+#: app/ui/static/js/admin_users.js:156
+#: app/ui/templates/admin_users.html.jinja:216
+msgid "Activate"
+msgstr ""
+
+#: app/ui/templates/admin_users.html.jinja:231
+#, python-format
+msgid "Showing %(range)s of %(total)s user"
+msgid_plural "Showing %(range)s of %(total)s users"
+msgstr[0] ""
+msgstr[1] ""
+
+#: app/ui/templates/admin_users.html.jinja:256
+#, python-format
+msgid "No users found matching \"%(search)s\""
+msgstr ""
+
+#: app/ui/templates/admin_users.html.jinja:257
+msgid "Check the spelling or try searching for another email."
+msgstr ""
+
+#: app/ui/templates/admin_users.html.jinja:258
+msgid "Clear search filter"
+msgstr ""
+
+#: app/ui/templates/admin_users.html.jinja:260
+msgid "No pending organizer requests"
+msgstr ""
+
+#: app/ui/templates/admin_users.html.jinja:261
+msgid "All user access requests have been reviewed."
+msgstr ""
+
+#: app/ui/templates/admin_users.html.jinja:262
+msgid "View all users"
+msgstr ""
+
+#: app/ui/templates/admin_users.html.jinja:264
+msgid "No users found"
+msgstr ""
+
+#: app/ui/templates/admin_users.html.jinja:265
+msgid "No platform users have registered yet."
+msgstr ""
+
+#: app/ui/templates/admin_users.html.jinja:283
+msgid "Approve Organizer Request?"
+msgstr ""
+
+#: app/ui/templates/admin_users.html.jinja:285
+msgid "this user"
+msgstr ""
+
+#: app/ui/templates/admin_users.html.jinja:286
+#, python-format
+msgid ""
+"%(user)s will be promoted to Organizer and granted permissions to create "
+"and manage events. Are you sure you want to proceed?"
+msgstr ""
 
 #: app/ui/templates/base.html.jinja:29
 msgid "Toggle sidebar"
@@ -31,22 +1036,6 @@ msgstr ""
 
 #: app/ui/templates/base.html.jinja:60
 msgid "Language"
-msgstr ""
-
-#: app/ui/templates/base.html.jinja:70
-msgid "Admin"
-msgstr ""
-
-#: app/ui/templates/base.html.jinja:71
-msgid "Organizer"
-msgstr ""
-
-#: app/ui/templates/base.html.jinja:72
-msgid "Speaker"
-msgstr ""
-
-#: app/ui/templates/base.html.jinja:73
-msgid "User"
 msgstr ""
 
 #: app/ui/templates/base.html.jinja:78
@@ -77,10 +1066,6 @@ msgstr ""
 
 #: app/ui/templates/base.html.jinja:108 app/ui/templates/base.html.jinja:151
 msgid "Switch to Dark Mode"
-msgstr ""
-
-#: app/ui/templates/base.html.jinja:126
-msgid "Admin Console"
 msgstr ""
 
 #: app/ui/templates/base.html.jinja:136

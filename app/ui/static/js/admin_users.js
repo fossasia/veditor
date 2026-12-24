@@ -6,6 +6,16 @@ document.addEventListener('DOMContentLoaded', () => {
   const bannerClose = document.getElementById('admin-feedback-close');
   let bannerTimer = null;
 
+  function getRoleLabel(role) {
+    const labels = {
+      admin: window.t('Admin'),
+      organizer: window.t('Organizer'),
+      speaker: window.t('Speaker'),
+      user: window.t('User'),
+    };
+    return labels[role] || (role.charAt(0).toUpperCase() + role.slice(1));
+  }
+
   function showBanner(message, type) {
     if (!banner || !bannerText) return;
     if (bannerTimer) clearTimeout(bannerTimer);
@@ -46,7 +56,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (!resp.ok) {
           const errData = await resp.json().catch(() => ({}));
-          const errMsg = errData.detail || `Failed to update role (${resp.status})`;
+          const errMsg = errData.detail || window.t('Failed to update role (%(status)s)', { status: resp.status });
           showBanner(errMsg, 'error');
           select.value = prevRole;
           return;
@@ -55,10 +65,11 @@ document.addEventListener('DOMContentLoaded', () => {
         const updated = await resp.json();
         select.setAttribute('data-current-role', updated.role);
 
+        const roleLabel = getRoleLabel(updated.role);
         const badge = document.getElementById(`badge-role-${userId}`);
         if (badge) {
           badge.className = `badge badge-role badge-role-${updated.role}`;
-          badge.textContent = updated.role.charAt(0).toUpperCase() + updated.role.slice(1);
+          badge.textContent = roleLabel;
         }
 
         // Remove pending badge, note, container, and approve button if promoted away from user
@@ -73,9 +84,9 @@ document.addEventListener('DOMContentLoaded', () => {
           if (approveBtn) approveBtn.remove();
         }
 
-        showBanner(`User #${userId} role updated to ${updated.role}`, 'success');
+        showBanner(window.t('User #%(id)s role updated to %(role)s', { id: userId, role: roleLabel }), 'success');
       } catch (err) {
-        showBanner(`Network error: ${err.message}`, 'error');
+        showBanner(window.t('Network error: %(message)s', { message: err.message }), 'error');
         select.value = prevRole;
       } finally {
         select.disabled = false;
@@ -91,10 +102,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
       if (action === 'deactivate') {
         const confirmed = await Modal.confirm({
-          title: 'Deactivate Account',
-          message: 'Are you sure you want to deactivate this account? '
+          title: window.t('Deactivate Account'),
+          message: window.t(
+            'Are you sure you want to deactivate this account? '
             + 'The user will be immediately logged out and prevented from signing in.',
-          confirmText: 'Deactivate',
+          ),
+          confirmText: window.t('Deactivate'),
+          cancelText: window.t('Cancel'),
           variant: 'danger',
         });
         if (!confirmed) return;
@@ -113,7 +127,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (!resp.ok) {
           const errData = await resp.json().catch(() => ({}));
-          const errMsg = errData.detail || `Action failed (${resp.status})`;
+          const errMsg = errData.detail || window.t('Action failed (%(status)s)', { status: resp.status });
           showBanner(errMsg, 'error');
           return;
         }
@@ -123,7 +137,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const statusBadge = document.getElementById(`badge-status-${userId}`);
 
         if (updated.is_active) {
-          btn.textContent = 'Deactivate';
+          btn.textContent = window.t('Deactivate');
           btn.className = 'btn btn-ghost btn-xs btn-toggle-active btn-deactivate';
           btn.setAttribute('data-action', 'deactivate');
 
@@ -133,13 +147,13 @@ document.addEventListener('DOMContentLoaded', () => {
             const dot = document.createElement('span');
             dot.className = 'badge-dot dot-active';
             statusBadge.appendChild(dot);
-            statusBadge.appendChild(document.createTextNode('Active'));
+            statusBadge.appendChild(document.createTextNode(window.t('Active')));
           }
 
           if (row) row.classList.remove('row-inactive');
-          showBanner(`User #${userId} account activated`, 'success');
+          showBanner(window.t('User #%(id)s account activated', { id: userId }), 'success');
         } else {
-          btn.textContent = 'Activate';
+          btn.textContent = window.t('Activate');
           btn.className = 'btn btn-ghost btn-xs btn-toggle-active btn-activate';
           btn.setAttribute('data-action', 'activate');
 
@@ -149,14 +163,14 @@ document.addEventListener('DOMContentLoaded', () => {
             const dot = document.createElement('span');
             dot.className = 'badge-dot dot-inactive';
             statusBadge.appendChild(dot);
-            statusBadge.appendChild(document.createTextNode('Inactive'));
+            statusBadge.appendChild(document.createTextNode(window.t('Inactive')));
           }
 
           if (row) row.classList.add('row-inactive');
-          showBanner(`User #${userId} account deactivated`, 'success');
+          showBanner(window.t('User #%(id)s account deactivated', { id: userId }), 'success');
         }
       } catch (err) {
-        showBanner(`Network error: ${err.message}`, 'error');
+        showBanner(window.t('Network error: %(message)s', { message: err.message }), 'error');
       } finally {
         btn.disabled = false;
       }
@@ -178,7 +192,7 @@ document.addEventListener('DOMContentLoaded', () => {
     pendingApproveBtn = null;
     if (btnConfirmApprove) {
       btnConfirmApprove.disabled = false;
-      btnConfirmApprove.textContent = 'Approve';
+      btnConfirmApprove.textContent = window.t('Approve');
     }
   }
 
@@ -191,7 +205,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   async function executeApprove(userId, btn) {
     btn.disabled = true;
-    btn.textContent = 'Approving…';
+    btn.textContent = window.t('Approving…');
 
     try {
       const resp = await fetch(`/admin/users/${userId}/promote`, {
@@ -202,9 +216,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
       if (!resp.ok) {
         const errData = await resp.json().catch(() => ({}));
-        showBanner(errData.detail || `Failed to approve (${resp.status})`, 'error');
+        showBanner(errData.detail || window.t('Failed to approve (%(status)s)', { status: resp.status }), 'error');
         btn.disabled = false;
-        btn.textContent = 'Approve';
+        btn.textContent = window.t('Approve');
         return;
       }
 
@@ -214,7 +228,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const roleBadge = document.getElementById(`badge-role-${userId}`);
       if (roleBadge) {
         roleBadge.className = `badge badge-role badge-role-${updated.role}`;
-        roleBadge.textContent = updated.role.charAt(0).toUpperCase() + updated.role.slice(1);
+        roleBadge.textContent = getRoleLabel(updated.role);
       }
 
       // Update role select
@@ -233,7 +247,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (pendingContainer) pendingContainer.remove();
       btn.remove();
 
-      showBanner(`User #${userId} promoted to organizer`, 'success');
+      showBanner(window.t('User #%(id)s promoted to organizer', { id: userId }), 'success');
 
       const urlParams = new URLSearchParams(window.location.search);
       if (urlParams.get('pending') === 'true' || urlParams.get('pending') === '1') {
@@ -251,16 +265,16 @@ document.addEventListener('DOMContentLoaded', () => {
         }, 600);
       }
     } catch (err) {
-      showBanner(`Network error: ${err.message}`, 'error');
+      showBanner(window.t('Network error: %(message)s', { message: err.message }), 'error');
       btn.disabled = false;
-      btn.textContent = 'Approve';
+      btn.textContent = window.t('Approve');
     }
   }
 
   document.querySelectorAll('.btn-approve-organizer').forEach(btn => {
     btn.addEventListener('click', () => {
       const userId = btn.getAttribute('data-user-id');
-      const userEmail = btn.getAttribute('data-user-email') || `User #${userId}`;
+      const userEmail = btn.getAttribute('data-user-email') || window.t('User #%(id)s', { id: userId });
       pendingApproveUserId = userId;
       pendingApproveBtn = btn;
 
@@ -280,7 +294,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const userId = pendingApproveUserId;
       const btn = pendingApproveBtn;
       btnConfirmApprove.disabled = true;
-      btnConfirmApprove.textContent = 'Approving…';
+      btnConfirmApprove.textContent = window.t('Approving…');
       await executeApprove(userId, btn);
       closeApproveModal();
     });
