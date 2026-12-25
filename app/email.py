@@ -10,6 +10,7 @@ import html
 import logging
 import smtplib
 import ssl
+import urllib.parse
 from email.message import EmailMessage
 
 from .config import settings
@@ -72,10 +73,14 @@ def send_speaker_handoff_email(
                 clean_email,
             )
             return False
+        parsed_url = urllib.parse.urlsplit(studio_url)
+        redacted_url = urllib.parse.urlunsplit(
+            (parsed_url.scheme, parsed_url.netloc, parsed_url.path, '', '')
+        )
         logger.info(
             'SMTP host is unconfigured. Speaker handoff email for %s: %s',
             clean_email,
-            studio_url,
+            redacted_url,
         )
         return True
 

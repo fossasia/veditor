@@ -12,7 +12,7 @@ from ..auth import (
     check_talk_access,
     get_current_user,
 )
-from ..consts import AuthRole, TalkStatus
+from ..consts import AuthRole, AuthSource, TalkStatus
 from ..db import get_db
 from ..review_handlers import DECISION_HANDLERS
 from ..schemas import ReviewResponse
@@ -46,8 +46,8 @@ def review_talk(
             detail='Talk not found',
         )
 
-    if user.source == 'sso' or user.role == AuthRole.SPEAKER:
-        check_talk_access(talk, user, db)
+    if user.source == AuthSource.SSO or user.role == AuthRole.SPEAKER:
+        check_talk_access(talk, user, db, commit_promotion=False)
     else:
         if (
             user.role not in (AuthRole.ORGANIZER, AuthRole.ADMIN)

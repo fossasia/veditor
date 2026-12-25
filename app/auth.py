@@ -3,7 +3,7 @@ import logging
 from collections.abc import Callable
 from datetime import UTC, datetime
 from http import HTTPStatus
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any
 
 from fastapi import Cookie, Depends, HTTPException, Request, Security
 from fastapi.security import APIKeyHeader, HTTPAuthorizationCredentials, HTTPBearer
@@ -13,7 +13,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from . import models
-from .consts import AuthRole, SSOScopeType
+from .consts import AuthRole, AuthSource, SSOScopeType
 from .db import SessionLocal, get_db
 from .security import (
     decode_access_token,
@@ -51,7 +51,7 @@ class CurrentUser(BaseModel):
     email: str | None = None
     display_name: str | None = None
     role: AuthRole = AuthRole.USER
-    source: Literal['api_key', 'cookie', 'jwt', 'sso']
+    source: AuthSource
     event_ids: list[int] = Field(default_factory=list)
     scope_type: SSOScopeType | None = None
     scope_id: int | None = None
@@ -59,15 +59,15 @@ class CurrentUser(BaseModel):
 
     @property
     def is_machine(self) -> bool:
-        return self.source == 'api_key'
+        return self.source == AuthSource.API_KEY
 
     @property
     def is_sso(self) -> bool:
-        return self.source == 'sso'
+        return self.source == AuthSource.SSO
 
     @property
     def is_human(self) -> bool:
-        return self.source in ('cookie', 'jwt')
+        return self.source in (AuthSource.COOKIE, AuthSource.JWT)
 
     @property
     def is_admin(self) -> bool:
@@ -198,7 +198,7 @@ def _authenticate_api_key(raw_key: str | None, db: Session) -> CurrentUser:
         client_id=client.id,
         email=None,
         role=AuthRole.ADMIN,
-        source='api_key',
+        source=AuthSource.API_KEY,
         event_ids=list(client.event_ids or []),
         is_platform=client.is_platform,
     )
@@ -238,7 +238,7 @@ def get_current_user(
                 client_id=client.id,
                 email=None,
                 role=AuthRole.ADMIN,
-                source='api_key',
+                source=AuthSource.API_KEY,
                 event_ids=list(client.event_ids or []),
                 is_platform=bool(client.is_platform),
             )
@@ -277,7 +277,7 @@ def get_current_user(
             email=sso_payload.email,
             display_name=sso_payload.display_name,
             role=sso_payload.role,
-            source='sso',
+            source=AuthSource.SSO,
             event_ids=[sso_payload.scope_id]
             if sso_payload.scope_type == 'event'
             else [],
@@ -303,7 +303,7 @@ def get_current_user(
                     email=sso_payload.email,
                     display_name=sso_payload.display_name,
                     role=sso_payload.role,
-                    source='sso',
+                    source=AuthSource.SSO,
                     event_ids=[sso_payload.scope_id]
                     if sso_payload.scope_type == 'event'
                     else [],
@@ -332,7 +332,7 @@ def get_current_user(
                     user_id=user.id,
                     email=user.email,
                     role=user.role,
-                    source='cookie',
+                    source=AuthSource.COOKIE,
                     event_ids=[],
                 )
             raise HTTPException(
@@ -357,7 +357,7 @@ def get_current_user(
                 client_id=client.id,
                 email=None,
                 role=AuthRole.ADMIN,
-                source='api_key',
+                source=AuthSource.API_KEY,
                 event_ids=list(client.event_ids or []),
                 is_platform=client.is_platform,
             )
@@ -409,7 +409,7 @@ def get_current_user(
                 user_id=user.id,
                 email=user.email,
                 role=user.role,
-                source='jwt',
+                source=AuthSource.JWT,
                 event_ids=[],
             )
 
@@ -421,7 +421,7 @@ def get_current_user(
                 email=sso_payload.email,
                 display_name=sso_payload.display_name,
                 role=sso_payload.role,
-                source='sso',
+                source=AuthSource.SSO,
                 event_ids=[sso_payload.scope_id]
                 if sso_payload.scope_type == 'event'
                 else [],
@@ -492,7 +492,7 @@ def check_event_access(
     - Denies all other callers with HTTP 403 Forbidden.
     Raises HTTP 404 Not Found if the event does not exist.
     """
-    if user.source == 'api_key':
+    if user.source == AuthSource.API_KEY:
         if not user.has_event_access(event_id):
             raise HTTPException(
                 status_code=HTTPStatus.FORBIDDEN,
@@ -513,7 +513,7 @@ def check_event_access(
             detail='Event not found',
         )
 
-    if user.source == 'sso':
+    if user.source == AuthSource.SSO:
         if user.scope_type == 'event' and user.scope_id == event_id:
             return event
         raise HTTPException(
@@ -535,18 +535,57 @@ def check_event_access(
     )
 
 
+def _promote_user_to_speaker(
+    user: CurrentUser, db: Session, *, commit: bool = True
+) -> None:
+    """Promote USER credentials to SPEAKER when matched against a talk."""
+    if user.role != AuthRole.USER:
+        return
+    user.role = AuthRole.SPEAKER
+    if user.user_id:
+        db_u = db.scalar(select(models.User).where(models.User.id == user.user_id))
+        if db_u and db_u.role == AuthRole.USER:
+            db_u.role = AuthRole.SPEAKER
+    if commit:
+        db.commit()
+    else:
+        db.flush()
+
+
+def is_sso_talk_authorized(
+    scope_type: SSOScopeType | None,
+    scope_id: int | None,
+    role: AuthRole,
+    email: str | None,
+    talk: models.Talk,
+) -> bool:
+    """Return True when SSO claims authorize access to the given talk."""
+    if scope_type == SSOScopeType.TALK:
+        return scope_id == talk.id and (
+            role != AuthRole.SPEAKER or email is None or talk.has_speaker_email(email)
+        )
+    if scope_type == SSOScopeType.EVENT:
+        return scope_id == talk.event_id and (
+            role != AuthRole.SPEAKER or talk.has_speaker_email(email)
+        )
+    return False
+
+
 def check_talk_access(
     talk: models.Talk | int,
     user: CurrentUser,
     db: Session,
+    *,
+    commit_promotion: bool = True,
 ) -> models.Talk:
     """
     Queries target talk by ID and evaluates authorization:
-    - If user.source == 'sso':
-      * scope_type == 'talk': matches only if talk.id == user.scope_id.
+    - If user.source == AuthSource.SSO:
+      * scope_type == 'talk': matches only if talk.id == user.scope_id (and
+        if role is speaker with an email claim, verifies current speaker membership).
       * scope_type == 'event': matches only if talk.event_id == user.scope_id.
       * Mismatches return HTTP 403 Forbidden.
-    - If user.source == 'api_key':
+    - If user.source == AuthSource.API_KEY:
       * matches if talk.event_id in user.event_ids; else 403.
     - If human admin: unconditional access.
     - If human organizer: access if event.created_by_user_id == user.user_id.
@@ -563,46 +602,25 @@ def check_talk_access(
             detail='Talk not found',
         )
 
-    if user.source == 'sso':
-        if user.scope_type == 'talk':
-            if user.scope_id != target_talk.id:
-                raise HTTPException(
-                    status_code=HTTPStatus.FORBIDDEN,
-                    detail='SSO session is not authorized for this talk',
-                )
-            return target_talk
-        if user.scope_type == 'event':
-            if user.scope_id != target_talk.event_id:
-                raise HTTPException(
-                    status_code=HTTPStatus.FORBIDDEN,
-                    detail='SSO session is not authorized for this event',
-                )
-            if (
-                user.email
-                and target_talk.speaker_email
-                and target_talk.speaker_email.lower() == user.email.lower()
-            ):
-                if user.role == AuthRole.USER:
-                    user.role = AuthRole.SPEAKER
-                    if user.user_id:
-                        db_u = db.scalar(
-                            select(models.User).where(models.User.id == user.user_id)
-                        )
-                        if db_u and db_u.role == AuthRole.USER:
-                            db_u.role = AuthRole.SPEAKER
-                    db.commit()
-            elif user.role == AuthRole.SPEAKER:
-                raise HTTPException(
-                    status_code=HTTPStatus.FORBIDDEN,
-                    detail='SSO speaker session is not authorized for this talk',
-                )
-            return target_talk
-        raise HTTPException(
-            status_code=HTTPStatus.FORBIDDEN,
-            detail='Unauthorized SSO scope',
-        )
+    if user.source == AuthSource.SSO:
+        if not is_sso_talk_authorized(
+            user.scope_type, user.scope_id, user.role, user.email, target_talk
+        ):
+            detail = (
+                'Unauthorized SSO scope'
+                if user.scope_type not in (SSOScopeType.TALK, SSOScopeType.EVENT)
+                else 'SSO session is not authorized for this talk'
+            )
+            raise HTTPException(status_code=HTTPStatus.FORBIDDEN, detail=detail)
+        if (
+            user.scope_type == SSOScopeType.EVENT
+            and user.email
+            and target_talk.has_speaker_email(user.email)
+        ):
+            _promote_user_to_speaker(user, db, commit=commit_promotion)
+        return target_talk
 
-    if user.source == 'api_key':
+    if user.source == AuthSource.API_KEY:
         if not user.has_event_access(target_talk.event_id):
             raise HTTPException(
                 status_code=HTTPStatus.FORBIDDEN,
@@ -613,20 +631,8 @@ def check_talk_access(
     if user.role == AuthRole.ADMIN:
         return target_talk
 
-    if (
-        target_talk.speaker_email
-        and user.email
-        and target_talk.speaker_email.lower() == user.email.lower()
-    ):
-        if user.role == AuthRole.USER:
-            user.role = AuthRole.SPEAKER
-            if user.user_id:
-                db_u = db.scalar(
-                    select(models.User).where(models.User.id == user.user_id)
-                )
-                if db_u and db_u.role == AuthRole.USER:
-                    db_u.role = AuthRole.SPEAKER
-            db.commit()
+    if target_talk.has_speaker_email(user.email):
+        _promote_user_to_speaker(user, db, commit=commit_promotion)
         return target_talk
 
     event = db.scalar(
