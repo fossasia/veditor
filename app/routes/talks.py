@@ -24,6 +24,7 @@ from fastapi import (
 )
 from fastapi.responses import JSONResponse
 from redis.exceptions import RedisError
+from rq import Retry
 from rq.command import send_stop_job_command
 from rq.exceptions import InvalidJobOperation, NoSuchJobError
 from rq.job import Job
@@ -1004,7 +1005,11 @@ def handoff_talk(
 
     if send_email:
         try:
-            light_queue.enqueue(job_send_speaker_handoff_email, talk.id)
+            light_queue.enqueue(
+                job_send_speaker_handoff_email,
+                talk.id,
+                retry=Retry(max=3, interval=[60, 180, 300]),
+            )
         except (OSError, RedisError, RuntimeError) as exc:
             logger.error(
                 'Failed to enqueue handoff email for talk %s: %s', talk.id, exc

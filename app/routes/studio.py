@@ -17,6 +17,7 @@ from fastapi import (
 )
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
 from redis.exceptions import RedisError
+from rq import Retry
 from sqlalchemy import and_, false, func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
@@ -1776,7 +1777,11 @@ def bulk_approve_recording(
 
     for talk in approved_talks:
         if payload.handoff and talk.speaker_emails and not is_eventyay_synced:
-            light_queue.enqueue(job_send_speaker_handoff_email, talk.id)
+            light_queue.enqueue(
+                job_send_speaker_handoff_email,
+                talk.id,
+                retry=Retry(max=3, interval=[60, 180, 300]),
+            )
         dispatch_talk_webhook('talk.bounds_pending', talk, db)
 
     return {

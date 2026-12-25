@@ -1748,7 +1748,7 @@ function maybeShowSpeakerEditModal() {
   const speakers = parseSpeakerEmails(shell.dataset.speakerEmails || shell.dataset.speakerEmail);
 
   if (
-    (status === 'preview' && (editedByOther || !shell.dataset.cutByEmail)) ||
+    (status === 'preview' && (editedByOther || (speakers.length > 1 && !shell.dataset.cutByEmail))) ||
     (isSpeakerOnly && ['cutting', 'generating_previews'].includes(status) && editedByOther) ||
     (isSpeakerOnly && ['assembling', 'transcoding', 'uploading', 'done'].includes(status) && (speakers.length > 1 || editedByOther))
   ) {

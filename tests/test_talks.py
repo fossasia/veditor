@@ -1227,8 +1227,16 @@ def test_handoff_with_speaker_email_enqueues_email(
         assert reloaded.status == TalkStatus.PENDING_BOUNDS
         assert reloaded.speaker_email == 'speaker@example.com'
 
-        enqueued_jobs = [c[0][0] for c in mock_enqueue.call_args_list]
-        assert job_send_speaker_handoff_email in enqueued_jobs
+        handoff_calls = [
+            c
+            for c in mock_enqueue.call_args_list
+            if c[0][0] is job_send_speaker_handoff_email
+        ]
+        assert len(handoff_calls) == 1
+        retry_policy = handoff_calls[0].kwargs.get('retry')
+        assert retry_policy is not None
+        assert retry_policy.max == 3
+        assert retry_policy.intervals == [60, 180, 300]
 
 
 def test_handoff_resend_cooldown_and_missing_speaker(
@@ -1460,8 +1468,16 @@ def test_handoff_platform_user_on_regular_event_sends_email(
         assert reloaded.status == TalkStatus.PENDING_BOUNDS
         assert reloaded.handed_off_at is not None
 
-        enqueued_jobs = [c[0][0] for c in mock_enqueue.call_args_list]
-        assert job_send_speaker_handoff_email in enqueued_jobs
+        handoff_calls = [
+            c
+            for c in mock_enqueue.call_args_list
+            if c[0][0] is job_send_speaker_handoff_email
+        ]
+        assert len(handoff_calls) == 1
+        retry_policy = handoff_calls[0].kwargs.get('retry')
+        assert retry_policy is not None
+        assert retry_policy.max == 3
+        assert retry_policy.intervals == [60, 180, 300]
 
 
 def test_submit_cut_bounds_enqueue_failure_restores_prior_status(
