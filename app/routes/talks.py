@@ -1723,6 +1723,7 @@ async def import_schedule(
         )
 
     event_name = 'Conference Event'
+    event_external_id: str | None = None
     talks_to_create = []
 
     rooms_lookup: dict[Any, str] = {}
