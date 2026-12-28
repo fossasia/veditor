@@ -18,6 +18,8 @@ from .. import models, schemas
 from ..config import settings
 from ..consts import AuthRole
 from ..db import get_db
+from ..i18n import gettext as _
+from ..i18n import ngettext
 from ..queue import light_queue, redis_conn
 from ..security import (
     create_access_token,
@@ -90,7 +92,14 @@ def _get_safe_redirect_target(target: str | None, default: str = '/studio') -> s
 
 
 def _sync_speaker_role(user: models.User, db: Session, email: str) -> None:
-    has_talk = db.scalar(select(models.Talk).where(models.Talk.speaker_email == email))
+    clean = email.strip().lower()
+    has_talk = (
+        db.scalar(
+            select(models.Talk.id).where(models.Talk.speaker_emails.contains([clean]))
+        )
+        if clean
+        else None
+    )
     if user.role == AuthRole.USER and has_talk:
         user.role = AuthRole.SPEAKER
         db.commit()
@@ -130,7 +139,9 @@ def login_page(
         return RedirectResponse(url=target, status_code=HTTPStatus.FOUND)
     notice = None
     if reset == 'success':
-        notice = 'Your password has been reset successfully. Please sign in with your new password.'
+        notice = _(
+            'Your password has been reset successfully. Please sign in with your new password.'
+        )
     return templates.TemplateResponse(
         request,
         'login.html.jinja',
@@ -152,7 +163,7 @@ def login_submit(
             request,
             'login.html.jinja',
             {
-                'error': 'Invalid email or password.',
+                'error': _('Invalid email or password.'),
                 'email': clean_email,
                 'next': next or '',
                 'notice': None,
@@ -169,7 +180,7 @@ def login_submit(
             request,
             'login.html.jinja',
             {
-                'error': 'Invalid email or password.',
+                'error': _('Invalid email or password.'),
                 'email': clean_email,
                 'next': next or '',
                 'notice': None,
@@ -182,7 +193,7 @@ def login_submit(
             request,
             'login.html.jinja',
             {
-                'error': 'Please verify your email address before signing in.',
+                'error': _('Please verify your email address before signing in.'),
                 'email': clean_email,
                 'next': next or '',
                 'unverified': True,
@@ -246,7 +257,7 @@ def signup_submit(
             request,
             'signup.html.jinja',
             {
-                'error': 'Please enter a valid email address.',
+                'error': _('Please enter a valid email address.'),
                 'email': clean_email,
                 'next': next,
             },
@@ -258,7 +269,7 @@ def signup_submit(
             request,
             'signup.html.jinja',
             {
-                'error': 'Password must be at least 8 characters long.',
+                'error': _('Password must be at least 8 characters long.'),
                 'email': clean_email,
                 'next': next,
             },
@@ -270,7 +281,7 @@ def signup_submit(
             request,
             'signup.html.jinja',
             {
-                'error': 'Password must not exceed 256 characters.',
+                'error': _('Password must not exceed 256 characters.'),
                 'email': clean_email,
                 'next': next,
             },
@@ -281,7 +292,7 @@ def signup_submit(
         return templates.TemplateResponse(
             request,
             'signup.html.jinja',
-            {'error': 'Passwords do not match.', 'email': clean_email, 'next': next},
+            {'error': _('Passwords do not match.'), 'email': clean_email, 'next': next},
             status_code=HTTPStatus.BAD_REQUEST,
         )
 
@@ -291,7 +302,7 @@ def signup_submit(
             request,
             'signup.html.jinja',
             {
-                'error': 'An account with this email already exists.',
+                'error': _('An account with this email already exists.'),
                 'email': clean_email,
                 'next': next,
             },
@@ -301,7 +312,7 @@ def signup_submit(
     hashed = hash_password(password)
 
     has_talk = db.scalar(
-        select(models.Talk).where(models.Talk.speaker_email == clean_email)
+        select(models.Talk.id).where(models.Talk.speaker_emails.contains([clean_email]))
     )
     user_role = AuthRole.SPEAKER if has_talk else AuthRole.USER
 
@@ -321,7 +332,7 @@ def signup_submit(
             request,
             'signup.html.jinja',
             {
-                'error': 'An account with this email already exists.',
+                'error': _('An account with this email already exists.'),
                 'email': clean_email,
             },
             status_code=HTTPStatus.BAD_REQUEST,
@@ -471,7 +482,7 @@ def verify_email_pending_page(
 ) -> HTMLResponse:
     error_msg = None
     if error == 'delivery_failed':
-        error_msg = (
+        error_msg = _(
             'We were unable to deliver the verification email automatically. '
             'Please click Resend Verification Email below to try again.'
         )
@@ -503,7 +514,7 @@ def verify_email_confirm_page(
         return templates.TemplateResponse(
             request,
             'verify_email_error.html.jinja',
-            {'error': 'Verification link is missing or invalid.', 'email': ''},
+            {'error': _('Verification link is missing or invalid.'), 'email': ''},
             status_code=HTTPStatus.BAD_REQUEST,
         )
 
@@ -513,7 +524,7 @@ def verify_email_confirm_page(
             request,
             'verify_email_error.html.jinja',
             {
-                'error': 'Verification link is invalid or has expired.',
+                'error': _('Verification link is invalid or has expired.'),
                 'email': '',
             },
             status_code=HTTPStatus.BAD_REQUEST,
@@ -528,7 +539,9 @@ def verify_email_confirm_page(
             request,
             'verify_email_error.html.jinja',
             {
-                'error': 'User account not found, deactivated, or email has changed.',
+                'error': _(
+                    'User account not found, deactivated, or email has changed.'
+                ),
                 'email': token_email or '',
             },
             status_code=HTTPStatus.BAD_REQUEST,
@@ -539,7 +552,9 @@ def verify_email_confirm_page(
             request,
             'verify_email_error.html.jinja',
             {
-                'error': 'This email address has already been verified. Please sign in.',
+                'error': _(
+                    'This email address has already been verified. Please sign in.'
+                ),
                 'email': user.email,
             },
             status_code=HTTPStatus.BAD_REQUEST,
@@ -569,7 +584,7 @@ def verify_email_submit(
         return templates.TemplateResponse(
             request,
             'verify_email_error.html.jinja',
-            {'error': 'Verification link is missing or invalid.', 'email': ''},
+            {'error': _('Verification link is missing or invalid.'), 'email': ''},
             status_code=HTTPStatus.BAD_REQUEST,
         )
 
@@ -579,7 +594,7 @@ def verify_email_submit(
             request,
             'verify_email_error.html.jinja',
             {
-                'error': 'Verification link is invalid or has expired.',
+                'error': _('Verification link is invalid or has expired.'),
                 'email': '',
             },
             status_code=HTTPStatus.BAD_REQUEST,
@@ -594,7 +609,9 @@ def verify_email_submit(
             request,
             'verify_email_error.html.jinja',
             {
-                'error': 'User account not found, deactivated, or email has changed.',
+                'error': _(
+                    'User account not found, deactivated, or email has changed.'
+                ),
                 'email': token_email or '',
             },
             status_code=HTTPStatus.BAD_REQUEST,
@@ -618,7 +635,9 @@ def verify_email_submit(
             request,
             'verify_email_error.html.jinja',
             {
-                'error': 'This email address has already been verified. Please sign in.',
+                'error': _(
+                    'This email address has already been verified. Please sign in.'
+                ),
                 'email': user.email,
             },
             status_code=HTTPStatus.BAD_REQUEST,
@@ -677,7 +696,7 @@ def verify_email_resend_submit(
             request,
             'verify_email_resend.html.jinja',
             {
-                'error': 'Please enter a valid email address.',
+                'error': _('Please enter a valid email address.'),
                 'message': None,
                 'email': clean_email,
                 'next': safe_next,
@@ -696,7 +715,12 @@ def verify_email_resend_submit(
                 request,
                 'verify_email_resend.html.jinja',
                 {
-                    'error': f'Please wait {wait_seconds} seconds before requesting another verification email.',
+                    'error': ngettext(
+                        'Please wait %(num)d second before requesting another verification email.',
+                        'Please wait %(num)d seconds before requesting another verification email.',
+                        wait_seconds,
+                    )
+                    % {'num': wait_seconds},
                     'message': None,
                     'email': clean_email,
                     'next': safe_next,
@@ -709,7 +733,9 @@ def verify_email_resend_submit(
             request,
             'verify_email_resend.html.jinja',
             {
-                'error': 'The service is temporarily unavailable. Please try again later.',
+                'error': _(
+                    'The service is temporarily unavailable. Please try again later.'
+                ),
                 'message': None,
                 'email': clean_email,
                 'next': safe_next,
@@ -752,7 +778,9 @@ def verify_email_resend_submit(
         'verify_email_resend.html.jinja',
         {
             'error': None,
-            'message': 'If an unverified account exists with that email address, a new verification link has been sent.',
+            'message': _(
+                'If an unverified account exists with that email address, a new verification link has been sent.'
+            ),
             'email': clean_email,
             'next': safe_next,
         },
@@ -898,7 +926,7 @@ def forgot_password_submit(
             request,
             'forgot_password.html.jinja',
             {
-                'error': 'Please enter a valid email address.',
+                'error': _('Please enter a valid email address.'),
                 'message': None,
                 'email': clean_email,
             },
@@ -915,7 +943,12 @@ def forgot_password_submit(
                 request,
                 'forgot_password.html.jinja',
                 {
-                    'error': f'Please wait {wait_seconds} seconds before requesting another password reset.',
+                    'error': ngettext(
+                        'Please wait %(num)d second before requesting another password reset.',
+                        'Please wait %(num)d seconds before requesting another password reset.',
+                        wait_seconds,
+                    )
+                    % {'num': wait_seconds},
                     'message': None,
                     'email': clean_email,
                 },
@@ -927,7 +960,9 @@ def forgot_password_submit(
             request,
             'forgot_password.html.jinja',
             {
-                'error': 'The service is temporarily unavailable. Please try again later.',
+                'error': _(
+                    'The service is temporarily unavailable. Please try again later.'
+                ),
                 'message': None,
                 'email': clean_email,
             },
@@ -959,7 +994,9 @@ def forgot_password_submit(
         'forgot_password.html.jinja',
         {
             'error': None,
-            'message': 'If an account exists with that email address, a password reset link has been sent. Please check your inbox.',
+            'message': _(
+                'If an account exists with that email address, a password reset link has been sent. Please check your inbox.'
+            ),
             'email': clean_email,
         },
     )
@@ -979,7 +1016,7 @@ def reset_password_page(
             request,
             'reset_password_error.html.jinja',
             {
-                'error': 'Password reset link is missing or invalid.',
+                'error': _('Password reset link is missing or invalid.'),
                 'expire_hours': expire_hours,
             },
             status_code=HTTPStatus.BAD_REQUEST,
@@ -991,7 +1028,7 @@ def reset_password_page(
             request,
             'reset_password_error.html.jinja',
             {
-                'error': 'Password reset link is invalid or has expired.',
+                'error': _('Password reset link is invalid or has expired.'),
                 'expire_hours': expire_hours,
             },
             status_code=HTTPStatus.BAD_REQUEST,
@@ -1011,7 +1048,9 @@ def reset_password_page(
             request,
             'reset_password_error.html.jinja',
             {
-                'error': 'Password reset link is invalid, expired, or has already been used.',
+                'error': _(
+                    'Password reset link is invalid, expired, or has already been used.'
+                ),
                 'expire_hours': expire_hours,
             },
             status_code=HTTPStatus.BAD_REQUEST,
@@ -1043,7 +1082,7 @@ def reset_password_submit(
             request,
             'reset_password_error.html.jinja',
             {
-                'error': 'Password reset link is missing or invalid.',
+                'error': _('Password reset link is missing or invalid.'),
                 'expire_hours': expire_hours,
             },
             status_code=HTTPStatus.BAD_REQUEST,
@@ -1055,7 +1094,7 @@ def reset_password_submit(
             request,
             'reset_password_error.html.jinja',
             {
-                'error': 'Password reset link is invalid or has expired.',
+                'error': _('Password reset link is invalid or has expired.'),
                 'expire_hours': expire_hours,
             },
             status_code=HTTPStatus.BAD_REQUEST,
@@ -1075,7 +1114,9 @@ def reset_password_submit(
             request,
             'reset_password_error.html.jinja',
             {
-                'error': 'Password reset link is invalid, expired, or has already been used.',
+                'error': _(
+                    'Password reset link is invalid, expired, or has already been used.'
+                ),
                 'expire_hours': expire_hours,
             },
             status_code=HTTPStatus.BAD_REQUEST,
@@ -1086,7 +1127,7 @@ def reset_password_submit(
             request,
             'reset_password.html.jinja',
             {
-                'error': 'Password must be at least 8 characters long.',
+                'error': _('Password must be at least 8 characters long.'),
                 'email': user.email,
                 'token': clean_token,
             },
@@ -1098,7 +1139,7 @@ def reset_password_submit(
             request,
             'reset_password.html.jinja',
             {
-                'error': 'Password must not exceed 256 characters.',
+                'error': _('Password must not exceed 256 characters.'),
                 'email': user.email,
                 'token': clean_token,
             },
@@ -1110,7 +1151,7 @@ def reset_password_submit(
             request,
             'reset_password.html.jinja',
             {
-                'error': 'Passwords do not match.',
+                'error': _('Passwords do not match.'),
                 'email': user.email,
                 'token': clean_token,
             },
@@ -1145,7 +1186,9 @@ def reset_password_submit(
             request,
             'reset_password_error.html.jinja',
             {
-                'error': 'Password reset link is invalid, expired, or has already been used.',
+                'error': _(
+                    'Password reset link is invalid, expired, or has already been used.'
+                ),
                 'expire_hours': expire_hours,
             },
             status_code=HTTPStatus.BAD_REQUEST,

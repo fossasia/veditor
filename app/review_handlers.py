@@ -184,6 +184,8 @@ def handle_reject(
     talk.cut_start = None
     talk.cut_end = None
     talk.cut_segments = None
+    talk.cut_by_email = None
+    talk.cut_at = None
     response = _record_review_and_advance(
         talk, payload, TalkStatus.PENDING_BOUNDS, db, user_id=user_id
     )
