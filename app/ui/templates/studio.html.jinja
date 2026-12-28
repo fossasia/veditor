@@ -50,6 +50,16 @@
   {% endif %}
 {% endmacro %}
 
+{% macro speaker_locked_notice(by_cospeaker) %}
+  <div class="speaker-edit-notice speaker-edit-locked" id="speaker-edit-notice" role="note">
+    {% if by_cospeaker %}
+      {{ _('This video has already been edited and approved by a co-speaker. Edits are locked — please contact an organizer if a change is still required.') }}
+    {% else %}
+      {{ _('This video has already been edited and approved. Edits are locked — please contact an organizer if a change is still required.') }}
+    {% endif %}
+  </div>
+{% endmacro %}
+
 {% block breadcrumb %}
   {% if is_from_admin %}
     <a href="/admin">{{ _('Admin Console') }}</a>
@@ -564,12 +574,16 @@
             </div>
             {% if is_speaker_only and talk.status in ['cutting', 'generating_previews'] and other_speaker_edited %}
               <div class="speaker-edit-notice" id="speaker-edit-notice" role="status">
-                Another speaker{% if talk.cut_by_email %} (<strong>{{ talk.cut_by_email }}</strong>){% endif %} just submitted an edit and the preview is still rendering. Please check back shortly.
+                {% if talk.cut_by_email %}
+                  {% set notice_tpl = _('Another speaker (%(email)s) just submitted an edit and the preview is still rendering. Please check back shortly.', email='__SPEAKER_EMAIL_PLACEHOLDER__') %}
+                  {% set notice_parts = notice_tpl.split('__SPEAKER_EMAIL_PLACEHOLDER__') %}
+                  {% if notice_parts | length == 2 %}{{ notice_parts[0] }}<strong>{{ talk.cut_by_email }}</strong>{{ notice_parts[1] }}{% else %}{{ _('Another speaker (%(email)s) just submitted an edit and the preview is still rendering. Please check back shortly.', email=talk.cut_by_email) }}{% endif %}
+                {% else %}
+                  {{ _('Another speaker just submitted an edit and the preview is still rendering. Please check back shortly.') }}
+                {% endif %}
               </div>
             {% elif is_speaker_only and talk.status in ['assembling', 'transcoding', 'uploading'] %}
-              <div class="speaker-edit-notice speaker-edit-locked" id="speaker-edit-notice" role="note">
-                This video has already been edited and approved{% if talk.speaker_emails | length > 1 or other_speaker_edited %} by a co-speaker{% endif %}. Edits are locked — please contact an organizer if a change is still required.
-              </div>
+              {{ speaker_locked_notice(talk.speaker_emails | length > 1 or other_speaker_edited) }}
             {% endif %}
           {% elif talk.status == 'pending_approval' %}
             <button class="btn btn-success w-full" id="btn-approve" data-edit-control="true">
@@ -620,9 +634,22 @@
             {% endif %}
           {% elif talk.status == 'preview' %}
             {% if is_speaker and other_speaker_edited %}
-              {% set cut_at_utc = (talk.cut_at.astimezone(UTC) if talk.cut_at.tzinfo else talk.cut_at) if talk.cut_at else none %}
+              {% set who_label = talk.cut_by_email or _('a co-speaker') %}
               <div class="speaker-edit-notice" id="speaker-edit-notice" role="note">
-                Already edited by <strong>{{ talk.cut_by_email or 'a co-speaker' }}</strong>{% if cut_at_utc %} on <time datetime="{{ talk.cut_at.isoformat() }}">{{ cut_at_utc.strftime('%b %d, %Y at %H:%M UTC') }}</time>{% endif %}.
+                {% if talk.cut_at %}
+                  {% set notice_tpl = _('Already edited by %(who)s on %(when)s.', who='__WHO_PLACEHOLDER__', when='__WHEN_PLACEHOLDER__') %}
+                  {% set who_parts = notice_tpl.split('__WHO_PLACEHOLDER__') %}
+                  {% if who_parts | length == 2 and '__WHEN_PLACEHOLDER__' in who_parts[1] %}
+                    {% set when_parts = who_parts[1].split('__WHEN_PLACEHOLDER__') %}
+                    {{ who_parts[0] }}<strong>{{ who_label }}</strong>{{ when_parts[0] }}<time datetime="{{ talk.cut_at.isoformat() }}">{{ talk.cut_at | format_datetime_utc }}</time>{{ when_parts[1] }}
+                  {% else %}
+                    {{ _('Already edited by %(who)s on %(when)s.', who=who_label, when=talk.cut_at | format_datetime_utc) }}
+                  {% endif %}
+                {% else %}
+                  {% set notice_tpl = _('Already edited by %(who)s.', who='__WHO_PLACEHOLDER__') %}
+                  {% set who_parts = notice_tpl.split('__WHO_PLACEHOLDER__') %}
+                  {% if who_parts | length == 2 %}{{ who_parts[0] }}<strong>{{ who_label }}</strong>{{ who_parts[1] }}{% else %}{{ _('Already edited by %(who)s.', who=who_label) }}{% endif %}
+                {% endif %}
               </div>
             {% endif %}
             {% if awaiting_speaker %}
@@ -705,9 +732,7 @@
               <span class="badge-dot"></span> {{ _('Completed') }}
             </div>
             {% if is_speaker_only %}
-              <div class="speaker-edit-notice speaker-edit-locked" id="speaker-edit-notice" role="note">
-                This video has already been edited and approved{% if talk.speaker_emails | length > 1 or other_speaker_edited %} by a co-speaker{% endif %}. Edits are locked — please contact an organizer if a change is still required.
-              </div>
+              {{ speaker_locked_notice(talk.speaker_emails | length > 1 or other_speaker_edited) }}
             {% endif %}
 
             <div class="published-download-card">

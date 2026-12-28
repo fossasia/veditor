@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: VEditor VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-28 19:43+0530\n"
+"POT-Creation-Date: 2026-12-28 19:57+0530\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -47,10 +47,10 @@ msgid "User is not authorized to access this event"
 msgstr ""
 
 #: app/auth.py:604 app/routes/reviews.py:47 app/routes/studio.py:126
-#: app/routes/studio.py:748 app/routes/studio.py:795 app/routes/studio.py:927
-#: app/routes/studio.py:1364 app/routes/talks.py:483 app/routes/talks.py:553
-#: app/routes/talks.py:676 app/routes/talks.py:850 app/routes/talks.py:951
-#: app/routes/talks.py:1278 app/routes/talks.py:1335 app/routes/talks.py:1509
+#: app/routes/studio.py:794 app/routes/studio.py:926 app/routes/talks.py:483
+#: app/routes/talks.py:553 app/routes/talks.py:676 app/routes/talks.py:850
+#: app/routes/talks.py:951 app/routes/talks.py:1278 app/routes/talks.py:1335
+#: app/routes/talks.py:1509
 msgid "Talk not found"
 msgstr ""
 
@@ -93,17 +93,17 @@ msgstr ""
 msgid "custom_%(stage)s_path must be an absolute ingest path or staging key"
 msgstr ""
 
-#: app/ingest.py:256
+#: app/ingest.py:255
 #, python-format
 msgid "Invalid or missing custom %(stage)s path: outside allowed ingest roots"
 msgstr ""
 
-#: app/review_handlers.py:42
+#: app/review_handlers.py:43
 #, python-format
 msgid "Cannot approve talk: state has already advanced to '%(status)s'"
 msgstr ""
 
-#: app/review_handlers.py:48
+#: app/review_handlers.py:50
 msgid "Cannot approve a talk without cut bounds."
 msgstr ""
 
@@ -187,7 +187,7 @@ msgstr ""
 msgid "SSO sessions cannot request organizer access"
 msgstr ""
 
-#: app/routes/auth.py:848 app/routes/studio.py:1437
+#: app/routes/auth.py:848 app/routes/studio.py:1435
 msgid "Authentication required"
 msgstr ""
 
@@ -199,8 +199,8 @@ msgstr ""
 msgid "An organizer access request is already pending"
 msgstr ""
 
-#: app/routes/auth.py:866 app/ui/static/js/studio.js:3045
-#: app/ui/static/js/studio.js:3116
+#: app/routes/auth.py:866 app/ui/static/js/studio.js:3051
+#: app/ui/static/js/studio.js:3122
 msgid "Note must be at least 20 characters."
 msgstr ""
 
@@ -280,61 +280,61 @@ msgstr ""
 msgid "Final quality master encode & upload"
 msgstr ""
 
-#: app/routes/studio.py:936 app/routes/studio.py:975
+#: app/routes/studio.py:935 app/routes/studio.py:974
 msgid "Master Video (Final)"
 msgstr ""
 
-#: app/routes/studio.py:937
+#: app/routes/studio.py:936
 msgid "Preview Video"
 msgstr ""
 
-#: app/routes/studio.py:938 app/routes/studio.py:965
+#: app/routes/studio.py:937 app/routes/studio.py:964
 msgid "Raw Recording"
 msgstr ""
 
-#: app/routes/studio.py:1394
+#: app/routes/studio.py:1392
 msgid "Recording not found"
 msgstr ""
 
-#: app/routes/studio.py:1405 app/routes/studio.py:1418
-#: app/routes/studio.py:1432
+#: app/routes/studio.py:1403 app/routes/studio.py:1416
+#: app/routes/studio.py:1430
 msgid "Not authorized to access this recording"
 msgstr ""
 
-#: app/routes/studio.py:1426
+#: app/routes/studio.py:1424
 msgid "A human organizer or administrator is required"
 msgstr ""
 
-#: app/routes/studio.py:1622 app/routes/talks.py:857
+#: app/routes/studio.py:1620 app/routes/talks.py:857
 msgid "Bumper kind must be 'intro' or 'outro'"
 msgstr ""
 
-#: app/routes/studio.py:1665
+#: app/routes/studio.py:1663
 msgid "Recording media is not ready yet"
 msgstr ""
 
-#: app/routes/studio.py:1670
+#: app/routes/studio.py:1668
 msgid "At least one talk must be selected"
 msgstr ""
 
-#: app/routes/studio.py:1679
+#: app/routes/studio.py:1677
 msgid "Recording duration is unavailable"
 msgstr ""
 
-#: app/routes/studio.py:1749 app/routes/talks.py:910
+#: app/routes/studio.py:1747 app/routes/talks.py:910
 #, python-format
 msgid "%(kind)s clip rejected: %(error)s"
 msgstr ""
 
-#: app/routes/studio.py:1777
+#: app/routes/studio.py:1775
 msgid "No valid talks could be approved"
 msgstr ""
 
-#: app/routes/studio.py:1815
+#: app/routes/studio.py:1813
 msgid "Recording is still being staged"
 msgstr ""
 
-#: app/routes/studio.py:1820
+#: app/routes/studio.py:1818
 msgid "Recording is already attached"
 msgstr ""
 
@@ -498,8 +498,8 @@ msgstr ""
 msgid "Please upload a custom outro before approving."
 msgstr ""
 
-#: app/ui/static/js/recording_studio.js:177 app/ui/static/js/studio.js:1852
-#: app/ui/static/js/studio.js:1888
+#: app/ui/static/js/recording_studio.js:177 app/ui/static/js/studio.js:1858
+#: app/ui/static/js/studio.js:1894
 msgid "Processing..."
 msgstr ""
 
@@ -533,11 +533,11 @@ msgstr ""
 msgid "Are you sure you want to reject this recording?"
 msgstr ""
 
-#: app/ui/static/js/recording_studio.js:229 app/ui/static/js/studio.js:2153
+#: app/ui/static/js/recording_studio.js:229 app/ui/static/js/studio.js:2159
 msgid "Reject"
 msgstr ""
 
-#: app/ui/static/js/recording_studio.js:237 app/ui/static/js/studio.js:2158
+#: app/ui/static/js/recording_studio.js:237 app/ui/static/js/studio.js:2164
 msgid "Rejecting..."
 msgstr ""
 
@@ -582,7 +582,7 @@ msgstr ""
 msgid "Cancelled"
 msgstr ""
 
-#: app/ui/static/js/studio.js:426 app/ui/static/js/studio.js:1907
+#: app/ui/static/js/studio.js:426 app/ui/static/js/studio.js:1913
 msgid "Processing"
 msgstr ""
 
@@ -701,148 +701,204 @@ msgstr ""
 msgid "Mute (M)"
 msgstr ""
 
-#: app/ui/static/js/studio.js:1823
+#: app/ui/static/js/studio.js:1766
+msgid "Another speaker"
+msgstr ""
+
+#: app/ui/static/js/studio.js:1774
+msgid "Edit Currently Processing"
+msgstr ""
+
+#: app/ui/static/js/studio.js:1776
+#, python-format
+msgid ""
+"%(who)s just submitted an edit (%(when)s) and the preview is still "
+"rendering. Please check back shortly."
+msgstr ""
+
+#: app/ui/static/js/studio.js:1777
+#, python-format
+msgid ""
+"%(who)s just submitted an edit and the preview is still rendering. Please"
+" check back shortly."
+msgstr ""
+
+#: app/ui/static/js/studio.js:1781
+msgid "Video Already Finalized"
+msgstr ""
+
+#: app/ui/static/js/studio.js:1792
+msgid "Edit Already Exists"
+msgstr ""
+
+#: app/ui/static/js/studio.js:1794
+#, python-format
+msgid ""
+"%(who)s already edited this video on %(when)s.\n"
+"\n"
+"Keep and review the current edit, or change it (pre-loading the existing "
+"cut points)?"
+msgstr ""
+
+#: app/ui/static/js/studio.js:1795
+#, python-format
+msgid ""
+"%(who)s already edited this video.\n"
+"\n"
+"Keep and review the current edit, or change it (pre-loading the existing "
+"cut points)?"
+msgstr ""
+
+#: app/ui/static/js/studio.js:1796
+msgid "Change the edit"
+msgstr ""
+
+#: app/ui/static/js/studio.js:1797
+msgid "Keep / review current edit"
+msgstr ""
+
+#: app/ui/static/js/studio.js:1829
 msgid "Action Failed"
 msgstr ""
 
-#: app/ui/static/js/studio.js:1824
+#: app/ui/static/js/studio.js:1830
 msgid "Unable to update talk status."
 msgstr ""
 
-#: app/ui/static/js/studio.js:1844
+#: app/ui/static/js/studio.js:1850
 #, python-format
 msgid "Server responded with %(status)s"
 msgstr ""
 
-#: app/ui/static/js/studio.js:1859
+#: app/ui/static/js/studio.js:1865
 msgid "Submit"
 msgstr ""
 
-#: app/ui/static/js/studio.js:1872
+#: app/ui/static/js/studio.js:1878
 msgid "Processing in Background"
 msgstr ""
 
-#: app/ui/static/js/studio.js:1873
+#: app/ui/static/js/studio.js:1879
 #, python-format
 msgid ""
 "Talk is currently processing in background (%(status)s). Please wait for "
 "this stage to finish."
 msgstr ""
 
-#: app/ui/static/js/studio.js:1882
+#: app/ui/static/js/studio.js:1888
 msgid "Video Recording Required"
 msgstr ""
 
-#: app/ui/static/js/studio.js:1883
+#: app/ui/static/js/studio.js:1889
 msgid "Please upload a video recording before approving."
 msgstr ""
 
-#: app/ui/static/js/studio.js:1908
+#: app/ui/static/js/studio.js:1914
 msgid "Executing processing pipeline..."
 msgstr ""
 
-#: app/ui/static/js/studio.js:1916
+#: app/ui/static/js/studio.js:1922
 msgid ""
 "Multi-segment cuts cannot be edited or submitted from the preview source."
 " Please switch to the Raw Recording source."
 msgstr ""
 
-#: app/ui/static/js/studio.js:1964
+#: app/ui/static/js/studio.js:1970
 msgid "Failed to upload custom intro bumper"
 msgstr ""
 
-#: app/ui/static/js/studio.js:1965
+#: app/ui/static/js/studio.js:1971
 msgid "Failed to upload custom outro bumper"
 msgstr ""
 
-#: app/ui/static/js/studio.js:1997
+#: app/ui/static/js/studio.js:2003
 msgid "Pipeline complete! Reloading studio..."
 msgstr ""
 
-#: app/ui/static/js/studio.js:2018
+#: app/ui/static/js/studio.js:2024
 msgid "Pipeline Action Failed"
 msgstr ""
 
-#: app/ui/static/js/studio.js:2019
+#: app/ui/static/js/studio.js:2025
 #, python-format
 msgid "Pipeline action failed: %(error)s"
 msgstr ""
 
-#: app/ui/static/js/studio.js:2036
+#: app/ui/static/js/studio.js:2042
 #, python-format
 msgid "Resend Handoff Email (%(num)ds)"
 msgstr ""
 
-#: app/ui/static/js/studio.js:2050
+#: app/ui/static/js/studio.js:2056
 msgid "Sending..."
 msgstr ""
 
-#: app/ui/static/js/studio.js:2059
+#: app/ui/static/js/studio.js:2065
 msgid "Resend Failed"
 msgstr ""
 
-#: app/ui/static/js/studio.js:2060
+#: app/ui/static/js/studio.js:2066
 #, python-format
 msgid "Resend failed: %(error)s"
 msgstr ""
 
-#: app/ui/static/js/studio.js:2087
+#: app/ui/static/js/studio.js:2093
 msgid "Aborting..."
 msgstr ""
 
-#: app/ui/static/js/studio.js:2093
+#: app/ui/static/js/studio.js:2099
 msgid "Abort Failed"
 msgstr ""
 
-#: app/ui/static/js/studio.js:2094
+#: app/ui/static/js/studio.js:2100
 #, python-format
 msgid "Abort failed: %(error)s"
 msgstr ""
 
-#: app/ui/static/js/studio.js:2122 app/ui/static/js/studio.js:2199
+#: app/ui/static/js/studio.js:2128 app/ui/static/js/studio.js:2205
 msgid "Resetting..."
 msgstr ""
 
-#: app/ui/static/js/studio.js:2133 app/ui/static/js/studio.js:2206
+#: app/ui/static/js/studio.js:2139 app/ui/static/js/studio.js:2212
 #, python-format
 msgid "Reset failed: %(error)s"
 msgstr ""
 
-#: app/ui/static/js/studio.js:2151
+#: app/ui/static/js/studio.js:2157
 msgid "Reject Talk"
 msgstr ""
 
-#: app/ui/static/js/studio.js:2152
+#: app/ui/static/js/studio.js:2158
 msgid "Reject this talk?"
 msgstr ""
 
-#: app/ui/static/js/studio.js:2168
+#: app/ui/static/js/studio.js:2174
 msgid "Reject Failed"
 msgstr ""
 
-#: app/ui/static/js/studio.js:2169
+#: app/ui/static/js/studio.js:2175
 #, python-format
 msgid "Reject failed: %(error)s"
 msgstr ""
 
-#: app/ui/static/js/studio.js:2181
+#: app/ui/static/js/studio.js:2187
 msgid "Opening editor..."
 msgstr ""
 
-#: app/ui/static/js/studio.js:2187
+#: app/ui/static/js/studio.js:2193
 msgid "Edit Video Failed"
 msgstr ""
 
-#: app/ui/static/js/studio.js:2188
+#: app/ui/static/js/studio.js:2194
 #, python-format
 msgid "Edit video failed: %(error)s"
 msgstr ""
 
-#: app/ui/static/js/studio.js:2251
+#: app/ui/static/js/studio.js:2257
 msgid "Video Exceeds Allowed Duration"
 msgstr ""
 
-#: app/ui/static/js/studio.js:2257
+#: app/ui/static/js/studio.js:2263
 #, python-format
 msgid ""
 "The selected video duration (%(measured)s) significantly exceeds the "
@@ -853,110 +909,110 @@ msgid ""
 "\"Attach Room Recording\" instead of uploading directly to a single talk."
 msgstr ""
 
-#: app/ui/static/js/studio.js:2272
+#: app/ui/static/js/studio.js:2278
 #, python-format
 msgid "Uploading \"%(name)s\"..."
 msgstr ""
 
-#: app/ui/static/js/studio.js:2286
+#: app/ui/static/js/studio.js:2292
 #, python-format
 msgid "Upload failed with status %(status)s"
 msgstr ""
 
-#: app/ui/static/js/studio.js:2289
+#: app/ui/static/js/studio.js:2295
 msgid "Uploaded! Ingesting & validating video streams..."
 msgstr ""
 
-#: app/ui/static/js/studio.js:2305
+#: app/ui/static/js/studio.js:2311
 msgid "Upload Failed"
 msgstr ""
 
-#: app/ui/static/js/studio.js:2306
+#: app/ui/static/js/studio.js:2312
 #, python-format
 msgid "Video upload failed: %(error)s"
 msgstr ""
 
-#: app/ui/static/js/studio.js:2337
+#: app/ui/static/js/studio.js:2343
 msgid "Edit Mode Active"
 msgstr ""
 
-#: app/ui/static/js/studio.js:2341
+#: app/ui/static/js/studio.js:2347
 msgid ""
 "Edit mode enabled. You can now modify cut bounds, upload recordings, and "
 "execute pipeline actions."
 msgstr ""
 
-#: app/ui/static/js/studio.js:2368
+#: app/ui/static/js/studio.js:2374
 msgid "Lock (View Only)"
 msgstr ""
 
-#: app/ui/static/js/studio.js:2533
+#: app/ui/static/js/studio.js:2539
 #, python-format
 msgid "Started %(time)s"
 msgstr ""
 
-#: app/ui/static/js/studio.js:2538
+#: app/ui/static/js/studio.js:2544
 #, python-format
 msgid "~%(num)ds remaining"
 msgstr ""
 
-#: app/ui/static/js/studio.js:2542
+#: app/ui/static/js/studio.js:2548
 #, python-format
 msgid "%(num)ds elapsed"
 msgstr ""
 
-#: app/ui/static/js/studio.js:2822
+#: app/ui/static/js/studio.js:2828
 msgid "Unable to load rooms"
 msgstr ""
 
-#: app/ui/static/js/studio.js:2869
+#: app/ui/static/js/studio.js:2875
 msgid "Talk title is required."
 msgstr ""
 
-#: app/ui/static/js/studio.js:2869 app/ui/static/js/studio.js:2873
-#: app/ui/static/js/studio.js:2877
+#: app/ui/static/js/studio.js:2875 app/ui/static/js/studio.js:2879
+#: app/ui/static/js/studio.js:2883
 msgid "Validation Error"
 msgstr ""
 
-#: app/ui/static/js/studio.js:2873
+#: app/ui/static/js/studio.js:2879
 msgid "Cannot clear scheduled talk times."
 msgstr ""
 
-#: app/ui/static/js/studio.js:2877
+#: app/ui/static/js/studio.js:2883
 msgid "End time must be after start time."
 msgstr ""
 
-#: app/ui/static/js/studio.js:2887
+#: app/ui/static/js/studio.js:2893
 msgid "Saving..."
-msgstr ""
-
-#: app/ui/static/js/studio.js:2916
-#, python-format
-msgid "Server returned %(status)s"
-msgstr ""
-
-#: app/ui/static/js/studio.js:2921
-msgid "Update Failed"
 msgstr ""
 
 #: app/ui/static/js/studio.js:2922
 #, python-format
+msgid "Server returned %(status)s"
+msgstr ""
+
+#: app/ui/static/js/studio.js:2927
+msgid "Update Failed"
+msgstr ""
+
+#: app/ui/static/js/studio.js:2928
+#, python-format
 msgid "Failed to update talk: %(error)s"
 msgstr ""
 
-#: app/ui/static/js/studio.js:3053 app/ui/static/js/studio.js:3114
+#: app/ui/static/js/studio.js:3059 app/ui/static/js/studio.js:3120
 msgid "Note must be at most 500 characters."
 msgstr ""
 
-#: app/ui/static/js/studio.js:3059
+#: app/ui/static/js/studio.js:3065
 msgid "Submitting…"
 msgstr ""
 
-#: app/ui/static/js/studio.js:3108
+#: app/ui/static/js/studio.js:3114
 msgid "Failed to submit request. Please try again."
 msgstr ""
 
-#: app/ui/static/js/studio.js:3130
+#: app/ui/static/js/studio.js:3136
 msgid "Network error. Please try again."
 msgstr ""
 
@@ -1071,7 +1127,7 @@ msgstr ""
 msgid "Switch to Dark Mode"
 msgstr ""
 
-#: app/ui/templates/base.html.jinja:126 app/ui/templates/studio.html.jinja:55
+#: app/ui/templates/base.html.jinja:126 app/ui/templates/studio.html.jinja:65
 msgid "Admin Console"
 msgstr ""
 
@@ -1174,7 +1230,7 @@ msgid "Recording Studio — %(room)s"
 msgstr ""
 
 #: app/ui/templates/recording_studio.html.jinja:9
-#: app/ui/templates/studio.html.jinja:71
+#: app/ui/templates/studio.html.jinja:81
 msgid "Talks"
 msgstr ""
 
@@ -1239,12 +1295,12 @@ msgid "Recording Information"
 msgstr ""
 
 #: app/ui/templates/recording_studio.html.jinja:59
-#: app/ui/templates/studio.html.jinja:934
+#: app/ui/templates/studio.html.jinja:959
 msgid "Room"
 msgstr ""
 
 #: app/ui/templates/recording_studio.html.jinja:64
-#: app/ui/templates/studio.html.jinja:945
+#: app/ui/templates/studio.html.jinja:970
 msgid "Start Time"
 msgstr ""
 
@@ -1395,7 +1451,7 @@ msgstr ""
 msgid "Password Reset Failed - VEditor"
 msgstr ""
 
-#: app/ui/static/js/studio.js:2132 app/ui/static/js/studio.js:2205
+#: app/ui/static/js/studio.js:2138 app/ui/static/js/studio.js:2211
 #: app/ui/templates/reset_password_error.html.jinja:8
 msgid "Reset Failed"
 msgstr ""
@@ -1498,720 +1554,763 @@ msgstr ""
 msgid "Finished"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:57
+#: app/ui/static/js/studio.js:1782 app/ui/templates/studio.html.jinja:56
+msgid ""
+"This video has already been edited and approved by a co-speaker. Edits "
+"are locked — please contact an organizer if a change is still required."
+msgstr ""
+
+#: app/ui/templates/studio.html.jinja:58
+msgid ""
+"This video has already been edited and approved. Edits are locked — "
+"please contact an organizer if a change is still required."
+msgstr ""
+
+#: app/ui/templates/studio.html.jinja:67
 msgid "Events"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:60 app/ui/templates/studio.html.jinja:73
-#: app/ui/templates/studio.html.jinja:159
+#: app/ui/templates/studio.html.jinja:70 app/ui/templates/studio.html.jinja:83
+#: app/ui/templates/studio.html.jinja:169
 #, python-format
 msgid "Event #%(id)s"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:62
+#: app/ui/templates/studio.html.jinja:72
 msgid "Event"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:91 app/ui/templates/studio.html.jinja:925
+#: app/ui/templates/studio.html.jinja:101
+#: app/ui/templates/studio.html.jinja:950
 msgid "Edit Talk"
 msgstr ""
 
 #: app/ui/static/js/studio.js:339 app/ui/static/js/studio.js:348
-#: app/ui/templates/studio.html.jinja:126
+#: app/ui/templates/studio.html.jinja:136
 msgid "Detecting Recording Metadata"
 msgstr ""
 
 #: app/ui/static/js/studio.js:340 app/ui/static/js/studio.js:350
-#: app/ui/templates/studio.html.jinja:128
+#: app/ui/templates/studio.html.jinja:138
 msgid "Cutting Recording Bounds"
 msgstr ""
 
 #: app/ui/static/js/studio.js:341 app/ui/static/js/studio.js:351
-#: app/ui/templates/studio.html.jinja:130
+#: app/ui/templates/studio.html.jinja:140
 msgid "Generating Preview Video"
 msgstr ""
 
 #: app/ui/static/js/studio.js:342 app/ui/static/js/studio.js:356
-#: app/ui/templates/studio.html.jinja:132
+#: app/ui/templates/studio.html.jinja:142
 msgid "Assembling Talk Media"
 msgstr ""
 
 #: app/ui/static/js/studio.js:343 app/ui/static/js/studio.js:357
-#: app/ui/templates/studio.html.jinja:134
+#: app/ui/templates/studio.html.jinja:144
 msgid "Transcoding Broadcast Master"
 msgstr ""
 
 #: app/ui/static/js/studio.js:344 app/ui/static/js/studio.js:358
-#: app/ui/templates/studio.html.jinja:136
+#: app/ui/templates/studio.html.jinja:146
 msgid "Publishing & Uploading Media"
 msgstr ""
 
-#: app/ui/static/js/studio.js:414 app/ui/templates/studio.html.jinja:138
+#: app/ui/static/js/studio.js:414 app/ui/templates/studio.html.jinja:148
 msgid "Processing Video Pipeline"
 msgstr ""
 
-#: app/ui/static/js/studio.js:443 app/ui/templates/studio.html.jinja:143
+#: app/ui/static/js/studio.js:443 app/ui/templates/studio.html.jinja:153
 #, python-format
 msgid "~%(num)d second remaining"
 msgid_plural "~%(num)d seconds remaining"
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/ui/static/js/studio.js:446 app/ui/templates/studio.html.jinja:146
+#: app/ui/static/js/studio.js:446 app/ui/templates/studio.html.jinja:156
 #, python-format
 msgid "%(num)d second elapsed"
 msgid_plural "%(num)d seconds elapsed"
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/ui/templates/studio.html.jinja:152
+#: app/ui/templates/studio.html.jinja:162
 msgid "Restore Review Panel"
 msgstr ""
 
-#: app/ui/static/js/studio.js:2337 app/ui/templates/studio.html.jinja:163
+#: app/ui/static/js/studio.js:2343 app/ui/templates/studio.html.jinja:173
 msgid "View Only"
 msgstr ""
 
-#: app/ui/static/js/studio.js:2347 app/ui/templates/studio.html.jinja:164
-#: app/ui/templates/studio.html.jinja:165
-#: app/ui/templates/studio.html.jinja:167
+#: app/ui/static/js/studio.js:2353 app/ui/templates/studio.html.jinja:174
+#: app/ui/templates/studio.html.jinja:175
+#: app/ui/templates/studio.html.jinja:177
 #, python-format
 msgid ""
 "Viewing another organizer's talk (%(event)s). Editing and pipeline "
 "actions are locked."
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:172
+#: app/ui/templates/studio.html.jinja:182
 msgid "Back to Event Talks"
 msgstr ""
 
-#: app/ui/static/js/studio.js:2368 app/ui/templates/studio.html.jinja:179
-#: app/ui/templates/studio.html.jinja:858
+#: app/ui/static/js/studio.js:2374 app/ui/templates/studio.html.jinja:189
+#: app/ui/templates/studio.html.jinja:883
 msgid "Enable Edit Mode"
 msgstr ""
 
-#: app/ui/static/js/studio.js:3093 app/ui/templates/studio.html.jinja:197
+#: app/ui/static/js/studio.js:3099 app/ui/templates/studio.html.jinja:207
 msgid "Organizer Request Pending Review"
 msgstr ""
 
-#: app/ui/static/js/studio.js:3096 app/ui/templates/studio.html.jinja:198
-#: app/ui/templates/studio.html.jinja:795
-#: app/ui/templates/studio.html.jinja:839
+#: app/ui/static/js/studio.js:3102 app/ui/templates/studio.html.jinja:208
+#: app/ui/templates/studio.html.jinja:820
+#: app/ui/templates/studio.html.jinja:864
 msgid "Pending"
 msgstr ""
 
-#: app/ui/static/js/studio.js:3101 app/ui/templates/studio.html.jinja:200
+#: app/ui/static/js/studio.js:3107 app/ui/templates/studio.html.jinja:210
 msgid ""
 "Your request for organizer access has been submitted and is pending "
 "administrator review."
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:213
+#: app/ui/templates/studio.html.jinja:223
 msgid "Organizer Privileges Required"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:214
+#: app/ui/templates/studio.html.jinja:224
 msgid ""
 "You are signed in as a standard user. You need organizer privileges to "
 "edit talks and manage pipeline workflows."
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:218
+#: app/ui/templates/studio.html.jinja:228
 msgid "Request Organizer Role"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:239
+#: app/ui/templates/studio.html.jinja:249
 msgid "Attach Recording Video"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:242
+#: app/ui/templates/studio.html.jinja:252
 msgid "Drag & drop raw conference video file here, or click to browse."
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:245
+#: app/ui/templates/studio.html.jinja:255
 msgid "Supports MP4, MKV, MOV, WebM"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:248
+#: app/ui/templates/studio.html.jinja:258
 msgid "Browse Video File"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:252
+#: app/ui/templates/studio.html.jinja:262
 msgid "Uploading & validating video streams..."
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:260
+#: app/ui/templates/studio.html.jinja:270
 msgid "Preview quality notice"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:267
+#: app/ui/templates/studio.html.jinja:277
 msgid "Low-Quality Preview:"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:267
+#: app/ui/templates/studio.html.jinja:277
 msgid ""
 "This preview is generated for reviewing edits and timing. It does not "
 "reflect the final video quality."
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:273
+#: app/ui/templates/studio.html.jinja:283
 msgid "Video processing status"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:295
+#: app/ui/templates/studio.html.jinja:305
 msgid "Your browser does not support HTML5 video."
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:298
+#: app/ui/templates/studio.html.jinja:308
 msgid "Video preview not available"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:312
+#: app/ui/templates/studio.html.jinja:322
 msgid "Jump to:"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:313
+#: app/ui/templates/studio.html.jinja:323
 msgid "MM:SS"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:317
+#: app/ui/templates/studio.html.jinja:327
 msgid "Speed:"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:327
+#: app/ui/templates/studio.html.jinja:337
 msgid "Mute / Unmute (M)"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:327
+#: app/ui/templates/studio.html.jinja:337
 msgid "Mute or unmute audio"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:334
+#: app/ui/templates/studio.html.jinja:344
 msgid "Source:"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:335
+#: app/ui/templates/studio.html.jinja:345
 msgid "Select video source"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:342
+#: app/ui/templates/studio.html.jinja:352
 msgid "Download video"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:348
-#: app/ui/templates/studio.html.jinja:760
+#: app/ui/templates/studio.html.jinja:358
+#: app/ui/templates/studio.html.jinja:785
 msgid "Download"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:357
+#: app/ui/templates/studio.html.jinja:367
 msgid "Rewind 5 minutes (-5m)"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:358
+#: app/ui/templates/studio.html.jinja:368
 msgid "Rewind 1 minute (-1m)"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:359
+#: app/ui/templates/studio.html.jinja:369
 msgid "Back 5s (-5s)"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:360
+#: app/ui/templates/studio.html.jinja:370
 msgid "Rewind 0.5s (-0.5s)"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:363
+#: app/ui/templates/studio.html.jinja:373
 msgid "Play / Pause (Space)"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:369
+#: app/ui/templates/studio.html.jinja:379
 msgid "Forward 0.5s (+0.5s)"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:370
+#: app/ui/templates/studio.html.jinja:380
 msgid "Forward 5s (+5s)"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:371
+#: app/ui/templates/studio.html.jinja:381
 msgid "Forward 1 minute (+1m)"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:372
+#: app/ui/templates/studio.html.jinja:382
 msgid "Forward 5 minutes (+5m)"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:379
+#: app/ui/templates/studio.html.jinja:389
 msgid "Timeline"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:380
+#: app/ui/templates/studio.html.jinja:390
 msgid "Timeline Zoom Controls"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:381
+#: app/ui/templates/studio.html.jinja:391
 msgid "Zoom out timeline (-)"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:382
+#: app/ui/templates/studio.html.jinja:392
 msgid "Timeline zoom level"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:382
+#: app/ui/templates/studio.html.jinja:392
 msgid "Zoom timeline"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:383
+#: app/ui/templates/studio.html.jinja:393
 msgid "Zoom in timeline (+)"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:385
+#: app/ui/templates/studio.html.jinja:395
 msgid "Zoom to fit cut with padding (0)"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:385
+#: app/ui/templates/studio.html.jinja:395
 msgid "Fit"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:386
+#: app/ui/templates/studio.html.jinja:396
 msgid "Show full recording (1x)"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:386
+#: app/ui/templates/studio.html.jinja:396
 msgid "Full"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:392
+#: app/ui/templates/studio.html.jinja:402
 msgid "Timeline horizontal scroll"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:396
+#: app/ui/templates/studio.html.jinja:406
 msgid "Click or drag to scrub · Scroll or pinch to zoom · Shift+scroll to pan"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:401
+#: app/ui/templates/studio.html.jinja:411
 msgid "Drag Start Point (or press I)"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:402
+#: app/ui/templates/studio.html.jinja:412
 msgid "Drag End Point (or press O)"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:418
+#: app/ui/templates/studio.html.jinja:428
 msgid "Cut Segments"
 msgstr ""
 
-#: app/ui/static/js/studio.js:1129 app/ui/templates/studio.html.jinja:420
+#: app/ui/static/js/studio.js:1129 app/ui/templates/studio.html.jinja:430
 msgid "Add another cut segment"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:422
+#: app/ui/templates/studio.html.jinja:432
 msgid "Add Cut"
 msgstr ""
 
-#: app/ui/static/js/studio.js:1135 app/ui/templates/studio.html.jinja:424
+#: app/ui/static/js/studio.js:1135 app/ui/templates/studio.html.jinja:434
 msgid "Split current cut at playhead (S)"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:426
+#: app/ui/templates/studio.html.jinja:436
 msgid "Split (S)"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:435
+#: app/ui/templates/studio.html.jinja:445
 msgid "Set In-Point (I)"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:436
+#: app/ui/templates/studio.html.jinja:446
 msgid "Set In (I)"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:441
+#: app/ui/templates/studio.html.jinja:451
 msgid "to"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:445
+#: app/ui/templates/studio.html.jinja:455
 msgid "Set Out-Point (O)"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:446
+#: app/ui/templates/studio.html.jinja:456
 msgid "Set Out (O)"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:452
+#: app/ui/templates/studio.html.jinja:462
 msgid "Selected Cut: 0s"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:453
+#: app/ui/templates/studio.html.jinja:463
 msgid "Play trimmed range"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:455
+#: app/ui/templates/studio.html.jinja:465
 msgid "Play Cut Range"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:473
+#: app/ui/templates/studio.html.jinja:483
 msgid "Workflow & Review"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:475
+#: app/ui/templates/studio.html.jinja:485
 msgid "Collapse Review Panel"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:487
+#: app/ui/templates/studio.html.jinja:497
 msgid "Review Actions"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:491
+#: app/ui/templates/studio.html.jinja:501
 msgid "Review actions guide"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:499
+#: app/ui/templates/studio.html.jinja:509
 msgid "Button Actions"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:501
-#: app/ui/templates/studio.html.jinja:634
+#: app/ui/templates/studio.html.jinja:511
+#: app/ui/templates/studio.html.jinja:661
 msgid "Approve Video"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:502
+#: app/ui/templates/studio.html.jinja:512
 msgid "Approve preview and start final production transcode."
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:505
-#: app/ui/templates/studio.html.jinja:637
-#: app/ui/templates/studio.html.jinja:731
+#: app/ui/templates/studio.html.jinja:515
+#: app/ui/templates/studio.html.jinja:664
+#: app/ui/templates/studio.html.jinja:756
 msgid "Edit Video"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:506
+#: app/ui/templates/studio.html.jinja:516
 msgid "Reopen timestamp editor to adjust cut boundaries."
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:509
-#: app/ui/templates/studio.html.jinja:640
-#: app/ui/templates/studio.html.jinja:905
-#: app/ui/templates/studio.html.jinja:915
+#: app/ui/templates/studio.html.jinja:519
+#: app/ui/templates/studio.html.jinja:667
+#: app/ui/templates/studio.html.jinja:930
+#: app/ui/templates/studio.html.jinja:940
 msgid "Reset Video"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:510
+#: app/ui/templates/studio.html.jinja:520
 msgid "Clear cuts and bumpers to start over from raw recording."
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:519
+#: app/ui/templates/studio.html.jinja:529
 msgid "Reviewer Notes"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:520
+#: app/ui/templates/studio.html.jinja:530
 msgid "Optional note for organizer"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:531
+#: app/ui/templates/studio.html.jinja:541
 msgid "Timestamps to Submit"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:537
+#: app/ui/templates/studio.html.jinja:547
 msgid "Start (In)"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:542
+#: app/ui/templates/studio.html.jinja:552
 msgid "End (Out)"
 msgstr ""
 
-#: app/ui/static/js/studio.js:1104 app/ui/templates/studio.html.jinja:548
+#: app/ui/static/js/studio.js:1104 app/ui/templates/studio.html.jinja:558
 msgid "Cut Duration:"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:558
+#: app/ui/templates/studio.html.jinja:568
 msgid "Status: Awaiting Recording Upload (Drop file in player)"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:563
+#: app/ui/templates/studio.html.jinja:573
 #, python-format
 msgid "Processing in background (%(status)s)..."
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:576
+#: app/ui/templates/studio.html.jinja:578
+#: app/ui/templates/studio.html.jinja:580
+#, python-format
+msgid ""
+"Another speaker (%(email)s) just submitted an edit and the preview is "
+"still rendering. Please check back shortly."
+msgstr ""
+
+#: app/ui/templates/studio.html.jinja:582
+msgid ""
+"Another speaker just submitted an edit and the preview is still "
+"rendering. Please check back shortly."
+msgstr ""
+
+#: app/ui/templates/studio.html.jinja:590
 msgid "Approve Raw Video"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:579
+#: app/ui/templates/studio.html.jinja:593
 msgid "Reject Raw Video"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:584
+#: app/ui/templates/studio.html.jinja:598
 msgid "Awaiting Speaker to Submit Timestamps"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:588
-#: app/ui/templates/studio.html.jinja:613
+#: app/ui/templates/studio.html.jinja:602
+#: app/ui/templates/studio.html.jinja:627
 msgid "Submit Timestamps"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:593
+#: app/ui/templates/studio.html.jinja:607
 msgid "Speaker handoff requested"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:596
+#: app/ui/templates/studio.html.jinja:610
 msgid "You can resend after the 60-second cooldown"
 msgstr ""
 
-#: app/ui/static/js/studio.js:2040 app/ui/templates/studio.html.jinja:597
+#: app/ui/static/js/studio.js:2046 app/ui/templates/studio.html.jinja:611
 msgid "Resend Handoff Email"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:599
+#: app/ui/templates/studio.html.jinja:613
 msgid "Resend is limited to once every 60 seconds."
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:603
-#: app/ui/templates/studio.html.jinja:618
-#: app/ui/templates/studio.html.jinja:645
-#: app/ui/templates/studio.html.jinja:687
-#: app/ui/templates/studio.html.jinja:700
-#: app/ui/templates/studio.html.jinja:886
+#: app/ui/templates/studio.html.jinja:617
+#: app/ui/templates/studio.html.jinja:632
+#: app/ui/templates/studio.html.jinja:672
+#: app/ui/templates/studio.html.jinja:714
+#: app/ui/templates/studio.html.jinja:727
+#: app/ui/templates/studio.html.jinja:911
 msgid "Abort Talk"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:609
+#: app/ui/templates/studio.html.jinja:623
 msgid "Awaiting Speaker to Submit Revised Timestamps"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:630
+#: app/ui/templates/studio.html.jinja:637
+msgid "a co-speaker"
+msgstr ""
+
+#: app/ui/templates/studio.html.jinja:640
+#: app/ui/templates/studio.html.jinja:646
+#, python-format
+msgid "Already edited by %(who)s on %(when)s."
+msgstr ""
+
+#: app/ui/templates/studio.html.jinja:649
+#: app/ui/templates/studio.html.jinja:651
+#, python-format
+msgid "Already edited by %(who)s."
+msgstr ""
+
+#: app/ui/templates/studio.html.jinja:657
 msgid "Awaiting Speaker to Review Preview"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:656
+#: app/ui/templates/studio.html.jinja:683
 msgid "SPEAKER HANDOFF"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:660
+#: app/ui/templates/studio.html.jinja:687
 msgid "Assigned Speaker"
 msgid_plural "Assigned Speakers"
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/ui/templates/studio.html.jinja:671
+#: app/ui/templates/studio.html.jinja:698
 msgid "Assign Speaker (Email)"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:673
-#: app/ui/templates/studio.html.jinja:941
+#: app/ui/templates/studio.html.jinja:700
+#: app/ui/templates/studio.html.jinja:966
 msgid "alice@example.com, bob@example.com"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:674
+#: app/ui/templates/studio.html.jinja:701
 msgid "Separate multiple speaker emails with commas."
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:679
+#: app/ui/templates/studio.html.jinja:706
 msgid "Handoff to Speaker"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:682
+#: app/ui/templates/studio.html.jinja:709
 msgid "Back to Options"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:691
+#: app/ui/templates/studio.html.jinja:718
 msgid "Awaiting Organizer Intro/Outro Selection"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:696
+#: app/ui/templates/studio.html.jinja:723
 msgid "Talk Rejected"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:696
+#: app/ui/templates/studio.html.jinja:723
 msgid "Processing Failed (Broken)"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:705
+#: app/ui/templates/studio.html.jinja:732
 msgid "Completed"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:715
+#: app/ui/templates/studio.html.jinja:740
 msgid "Production Video"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:716
+#: app/ui/templates/studio.html.jinja:741
 msgid "READY"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:718
+#: app/ui/templates/studio.html.jinja:743
 msgid "Master broadcast transcode is finished and published."
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:720
-#: app/ui/templates/studio.html.jinja:726
+#: app/ui/templates/studio.html.jinja:745
+#: app/ui/templates/studio.html.jinja:751
 msgid "Download Master Video"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:738
+#: app/ui/templates/studio.html.jinja:763
 msgid "FINAL"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:739
+#: app/ui/templates/studio.html.jinja:764
 msgid "PREVIEW"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:740
+#: app/ui/templates/studio.html.jinja:765
 msgid "RAW"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:741
+#: app/ui/templates/studio.html.jinja:766
 msgid "INTRO"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:742
+#: app/ui/templates/studio.html.jinja:767
 msgid "OUTRO"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:745
+#: app/ui/templates/studio.html.jinja:770
 msgid "All Generated Assets"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:754
+#: app/ui/templates/studio.html.jinja:779
 #, python-format
 msgid "Download %(label)s"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:774
+#: app/ui/templates/studio.html.jinja:799
 msgid "Processing Pipeline..."
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:782
+#: app/ui/templates/studio.html.jinja:807
 msgid "Generating title slates, cutting clip & creating preview..."
 msgstr ""
 
 #: app/ui/static/js/studio.js:382 app/ui/static/js/studio.js:383
-#: app/ui/templates/studio.html.jinja:792
-#: app/ui/templates/studio.html.jinja:833
+#: app/ui/templates/studio.html.jinja:817
+#: app/ui/templates/studio.html.jinja:858
 msgid "Done"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:793
-#: app/ui/templates/studio.html.jinja:835
+#: app/ui/templates/studio.html.jinja:818
+#: app/ui/templates/studio.html.jinja:860
 msgid "In Progress"
 msgstr ""
 
-#: app/ui/static/js/studio.js:384 app/ui/templates/studio.html.jinja:794
-#: app/ui/templates/studio.html.jinja:837
+#: app/ui/static/js/studio.js:384 app/ui/templates/studio.html.jinja:819
+#: app/ui/templates/studio.html.jinja:862
 msgid "Failed"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:799
+#: app/ui/templates/studio.html.jinja:824
 msgid "Pipeline Milestones"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:802
+#: app/ui/templates/studio.html.jinja:827
 #, python-format
 msgid "%(completed)d of %(total)d Complete"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:809
+#: app/ui/templates/studio.html.jinja:834
 #, python-format
 msgid "%(title)s (%(state)s)"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:859
+#: app/ui/templates/studio.html.jinja:884
 msgid "Close modal"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:863
+#: app/ui/templates/studio.html.jinja:888
 msgid "This talk belongs to another organizer's event:"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:866
+#: app/ui/templates/studio.html.jinja:891
 msgid ""
 "Enabling edit mode allows you to modify recording bounds, trigger "
 "processing, upload media, or submit review decisions that impact this "
 "event's production."
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:869
+#: app/ui/templates/studio.html.jinja:894
 msgid "Are you sure you want to enable editing for this talk?"
 msgstr ""
 
-#: app/ui/static/js/modal.js:133 app/ui/templates/studio.html.jinja:873
-#: app/ui/templates/studio.html.jinja:895
-#: app/ui/templates/studio.html.jinja:914
-#: app/ui/templates/studio.html.jinja:955
+#: app/ui/static/js/modal.js:133 app/ui/templates/studio.html.jinja:898
+#: app/ui/templates/studio.html.jinja:920
+#: app/ui/templates/studio.html.jinja:939
 #: app/ui/templates/studio.html.jinja:980
+#: app/ui/templates/studio.html.jinja:1005
 msgid "Cancel"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:874
+#: app/ui/templates/studio.html.jinja:899
 msgid "Confirm & Enable Editing"
 msgstr ""
 
 #: app/ui/static/js/modal.js:80 app/ui/static/js/modal.js:162
-#: app/ui/templates/studio.html.jinja:887
-#: app/ui/templates/studio.html.jinja:906
-#: app/ui/templates/studio.html.jinja:926
-#: app/ui/templates/studio.html.jinja:968
+#: app/ui/templates/studio.html.jinja:912
+#: app/ui/templates/studio.html.jinja:931
+#: app/ui/templates/studio.html.jinja:951
+#: app/ui/templates/studio.html.jinja:993
 msgid "Close dialog"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:891
+#: app/ui/templates/studio.html.jinja:916
 msgid ""
 "Are you sure you want to abort this talk? This will throw away the "
 "uploaded recording and clear all progress."
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:896
+#: app/ui/templates/studio.html.jinja:921
 msgid "Yes, Abort Talk"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:910
+#: app/ui/templates/studio.html.jinja:935
 msgid ""
 "Are you sure you want to reset this talk to the initial raw video? All "
 "cut bounds and previews will be cleared, and you can re-trim the raw "
 "video from scratch."
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:930
+#: app/ui/templates/studio.html.jinja:955
 msgid "Talk Title"
 msgstr ""
 
-#: app/ui/static/js/studio.js:2818 app/ui/templates/studio.html.jinja:936
+#: app/ui/static/js/studio.js:2824 app/ui/templates/studio.html.jinja:961
 msgid "No room"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:940
+#: app/ui/templates/studio.html.jinja:965
 msgid "Speaker Emails (comma-separated)"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:949
+#: app/ui/templates/studio.html.jinja:974
 msgid "End Time"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:956
+#: app/ui/templates/studio.html.jinja:981
 msgid "Save Changes"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:967
+#: app/ui/templates/studio.html.jinja:992
 msgid "Request Organizer Access"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:971
+#: app/ui/templates/studio.html.jinja:996
 msgid ""
 "Organizer access lets you create events, register talks, and ingest "
 "recordings. Optionally describe your role or the event you are "
 "organizing."
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:973
+#: app/ui/templates/studio.html.jinja:998
 msgid "Note"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:973
+#: app/ui/templates/studio.html.jinja:998
 msgid "optional"
 msgstr ""
 
-#: app/ui/templates/studio.html.jinja:974
+#: app/ui/templates/studio.html.jinja:999
 msgid "e.g. I am organizing FOSSASIA Summit 2027 and need to upload recordings..."
 msgstr ""
 
-#: app/ui/static/js/studio.js:3126 app/ui/static/js/studio.js:3134
-#: app/ui/templates/studio.html.jinja:981
+#: app/ui/static/js/studio.js:3132 app/ui/static/js/studio.js:3140
+#: app/ui/templates/studio.html.jinja:1006
 msgid "Submit Request"
 msgstr ""
 

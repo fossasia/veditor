@@ -801,3 +801,152 @@ def test_api_error_detail_respects_request_locale() -> None:
     )
     assert res_en.status_code == 401
     assert res_en.json()['detail'] == 'Authentication required'
+
+
+def test_studio_speaker_notices_and_js_catalog_render_german_and_english() -> None:
+    _clear_i18n_caches()
+    fake_request = Request(
+        {'type': 'http', 'method': 'GET', 'path': '/studio/1', 'headers': []}
+    )
+    base_talk = {
+        'id': 1,
+        'title': 'Co-Speaker Talk',
+        'event_id': 7,
+        'event': SimpleNamespace(name='FOSSASIA'),
+        'room': 'Track 1',
+        'start': datetime(2026, 10, 14, 10, 0, tzinfo=UTC),
+        'end': datetime(2026, 10, 14, 10, 30, tzinfo=UTC),
+        'speaker_email': 'alice@example.com',
+        'speaker_emails': ['alice@example.com', 'bob@example.com'],
+        'cut_by_email': 'alice@example.com',
+        'cut_at': datetime(2026, 10, 14, 12, 30, tzinfo=UTC),
+        'cut_start': 0.0,
+        'cut_end': 60.0,
+        'cut_segments': None,
+        'handed_off_at': None,
+        'jobs': [],
+        'include_intro': False,
+        'intro_source': 'generated',
+        'custom_intro_path': '',
+        'include_outro': False,
+        'outro_source': 'generated',
+        'custom_outro_path': '',
+    }
+    speaker_user = CurrentUser(
+        user_id=2,
+        client_id=None,
+        email='bob@example.com',
+        display_name='Bob',
+        role=AuthRole.SPEAKER,
+        source='cookie',
+        event_ids=[],
+    )
+    ctx_base = {
+        'request': fake_request,
+        'duration_seconds': 1800,
+        'media_assets': [],
+        'final_asset': None,
+        'preview_urls': [],
+        'is_speaker': True,
+        'viewer_email': 'bob@example.com',
+        'is_other_organizer_talk': False,
+        'is_from_admin': False,
+        'back_url': '/studio',
+        'milestones': [],
+        'user': speaker_user,
+        'supported_locales': i18n.SUPPORTED_LOCALES,
+    }
+
+    talk_cutting = SimpleNamespace(**{**base_talk, 'status': 'cutting'})
+    talk_cutting_anon = SimpleNamespace(
+        **{**base_talk, 'status': 'cutting', 'cut_by_email': None}
+    )
+    talk_transcoding = SimpleNamespace(**{**base_talk, 'status': 'transcoding'})
+    talk_preview = SimpleNamespace(**{**base_talk, 'status': 'preview'})
+    talk_preview_anon = SimpleNamespace(
+        **{**base_talk, 'status': 'preview', 'cut_by_email': None}
+    )
+    talk_done_single = SimpleNamespace(
+        **{
+            **base_talk,
+            'status': 'done',
+            'speaker_emails': ['bob@example.com'],
+            'cut_by_email': 'bob@example.com',
+        }
+    )
+
+    tokens_de = i18n.set_current_locale('de')
+    try:
+        tpl = templating.templates.get_template('studio.html.jinja')
+        html_cutting_de = tpl.render(**ctx_base, talk=talk_cutting, locale='de')
+        html_cutting_anon_de = tpl.render(
+            **ctx_base, talk=talk_cutting_anon, locale='de'
+        )
+        html_transcoding_de = tpl.render(**ctx_base, talk=talk_transcoding, locale='de')
+        html_preview_de = tpl.render(**ctx_base, talk=talk_preview, locale='de')
+        html_preview_anon_de = tpl.render(
+            **ctx_base, talk=talk_preview_anon, locale='de'
+        )
+        html_done_single_de = tpl.render(**ctx_base, talk=talk_done_single, locale='de')
+    finally:
+        i18n.reset_current_locale(tokens_de)
+
+    assert (
+        'Eine andere vortragende Person (<strong>alice@example.com</strong>) '
+        'hat gerade eine Bearbeitung eingereicht und die Vorschau wird noch '
+        'gerendert. Bitte schauen Sie in Kürze noch einmal vorbei.'
+    ) in html_cutting_de
+    assert (
+        'Eine andere vortragende Person hat gerade eine Bearbeitung eingereicht '
+        'und die Vorschau wird noch gerendert. Bitte schauen Sie in Kürze noch '
+        'einmal vorbei.'
+    ) in html_cutting_anon_de
+    assert (
+        'Dieses Video wurde bereits von einer mitvortragenden Person bearbeitet '
+        'und freigegeben. Bearbeitungen sind gesperrt'
+    ) in html_transcoding_de
+    assert (
+        'Bereits bearbeitet von <strong>alice@example.com</strong> am '
+        '<time datetime="2026-10-14T12:30:00+00:00">14.10.2026 um 12:30 UTC</time>.'
+    ) in html_preview_de
+    assert (
+        'Bereits bearbeitet von <strong>einer mitvortragenden Person</strong> am '
+        '<time datetime="2026-10-14T12:30:00+00:00">14.10.2026 um 12:30 UTC</time>.'
+    ) in html_preview_anon_de
+    assert (
+        'Dieses Video wurde bereits bearbeitet und freigegeben. '
+        'Bearbeitungen sind gesperrt'
+    ) in html_done_single_de
+
+    tokens_en = i18n.set_current_locale('en')
+    try:
+        tpl = templating.templates.get_template('studio.html.jinja')
+        html_cutting_en = tpl.render(**ctx_base, talk=talk_cutting, locale='en')
+        html_preview_en = tpl.render(**ctx_base, talk=talk_preview, locale='en')
+    finally:
+        i18n.reset_current_locale(tokens_en)
+
+    assert (
+        'Another speaker (<strong>alice@example.com</strong>) just submitted an '
+        'edit and the preview is still rendering.'
+    ) in html_cutting_en
+    assert (
+        'Already edited by <strong>alice@example.com</strong> on '
+        '<time datetime="2026-10-14T12:30:00+00:00">Oct 14, 2026 at 12:30 UTC</time>.'
+    ) in html_preview_en
+
+    client = TestClient(app)
+    resp = client.get('/i18n/de.js')
+    assert resp.status_code == 200
+    payload = resp.text.split('window.VEDITOR_I18N = ', 1)[1].split(';\n', 1)[0]
+    translations = json.loads(payload)
+    assert translations['Edit Currently Processing'] == (
+        'Bearbeitung wird derzeit verarbeitet'
+    )
+    assert translations['Video Already Finalized'] == 'Video bereits finalisiert'
+    assert translations['Edit Already Exists'] == 'Bearbeitung bereits vorhanden'
+    assert translations['Change the edit'] == 'Bearbeitung ändern'
+    assert (
+        translations['Keep / review current edit']
+        == 'Aktuelle Bearbeitung behalten / prüfen'
+    )

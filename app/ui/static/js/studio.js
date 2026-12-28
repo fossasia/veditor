@@ -1763,19 +1763,23 @@ function parseSpeakerEmails(raw) {
 async function promptExistingEdit(talkId, info, { reloadOnKeep = false } = {}) {
   if (!window.Modal) return;
   const status = info?.status || '';
-  const who = info?.cut_by_email || 'Another speaker';
+  const who = info?.cut_by_email || window.t('Another speaker');
   const parsedTime = info?.cut_at ? new Date(info.cut_at) : null;
-  const when = parsedTime && !isNaN(parsedTime.getTime()) ? parsedTime.toLocaleString() : '';
+  const when = parsedTime && !isNaN(parsedTime.getTime())
+    ? parsedTime.toLocaleString(document.documentElement.lang || undefined)
+    : '';
 
   const lockNotice = ['cutting', 'generating_previews'].includes(status)
     ? {
-        title: 'Edit Currently Processing',
-        message: `${who} just submitted an edit${when ? ` (${when})` : ''} and the preview is still rendering. Please check back shortly.`,
+        title: window.t('Edit Currently Processing'),
+        message: when
+          ? window.t('%(who)s just submitted an edit (%(when)s) and the preview is still rendering. Please check back shortly.', { who, when })
+          : window.t('%(who)s just submitted an edit and the preview is still rendering. Please check back shortly.', { who }),
       }
     : ['assembling', 'transcoding', 'uploading', 'done'].includes(status)
       ? {
-          title: 'Video Already Finalized',
-          message: 'This video has already been edited and approved by a co-speaker. Edits are locked — please contact an organizer if a change is still required.',
+          title: window.t('Video Already Finalized'),
+          message: window.t('This video has already been edited and approved by a co-speaker. Edits are locked — please contact an organizer if a change is still required.'),
         }
       : null;
   if (lockNotice) {
@@ -1785,10 +1789,12 @@ async function promptExistingEdit(talkId, info, { reloadOnKeep = false } = {}) {
   }
 
   const change = await Modal.confirm({
-    title: 'Edit Already Exists',
-    message: `${who} already edited this video${when ? ` on ${when}` : ''}.\n\nKeep and review the current edit, or change it (pre-loading the existing cut points)?`,
-    confirmText: 'Change the edit',
-    cancelText: 'Keep / review current edit',
+    title: window.t('Edit Already Exists'),
+    message: when
+      ? window.t('%(who)s already edited this video on %(when)s.\n\nKeep and review the current edit, or change it (pre-loading the existing cut points)?', { who, when })
+      : window.t('%(who)s already edited this video.\n\nKeep and review the current edit, or change it (pre-loading the existing cut points)?', { who }),
+    confirmText: window.t('Change the edit'),
+    cancelText: window.t('Keep / review current edit'),
     variant: 'warning',
   });
   if (change) {
