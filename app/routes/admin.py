@@ -722,9 +722,13 @@ async def update_setting(
         defn = SYSTEM_SETTING_DEFINITIONS.get(setting.key)
         return schemas.SystemSettingRead(
             key=setting.key,
-            title=defn.title if defn else None,
+            title=_(defn.title) if defn else None,
             value=setting.value,
-            description=setting.description,
+            description=(
+                _(defn.description)
+                if defn and setting.description in (None, defn.description)
+                else setting.description
+            ),
             updated_at=setting.updated_at,
             is_overridden=_is_setting_overridden(setting.value, defn),
             default_value=str(defn.default_value) if defn else None,
