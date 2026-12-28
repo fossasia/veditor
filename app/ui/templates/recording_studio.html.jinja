@@ -121,8 +121,9 @@
                   <span class="rec-talk-schedule">
                     {{ talk.start.strftime('%H:%M') }} &ndash; {{ talk.end.strftime('%H:%M') }}
                   </span>
-                  {% if talk.speaker_email %}
-                    <span class="rec-talk-speaker" title="{{ talk.speaker_email }}">&bull; {{ talk.speaker_email }}</span>
+                  {% if talk.speaker_emails %}
+                    {% set speakers_display = talk.speaker_emails | join(', ') %}
+                    <span class="rec-talk-speaker" title="{{ speakers_display }}">&bull; {{ speakers_display }}</span>
                   {% else %}
                     <span class="rec-talk-speaker-missing">&bull; No speaker email</span>
                   {% endif %}
