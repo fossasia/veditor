@@ -4599,6 +4599,8 @@ def test_multiday_room_recording_client_validation_and_labels(
     assert dash_js.status_code == 200
     i18n_js = client.get('/static/js/i18n.js')
     assert i18n_js.status_code == 200
+    de_i18n_js = client.get('/i18n/de.js')
+    assert de_i18n_js.status_code == 200
     js_content = dash_js.text
 
     # Verify key client-side guards are present in dashboard.js
@@ -4614,8 +4616,9 @@ def test_multiday_room_recording_client_validation_and_labels(
 const assert = require('assert');
 const code = process.argv[1];
 const i18nCode = process.argv[2];
+const deCatalogCode = process.argv[3];
 
-function setupEnvironment() {
+function setupEnvironment(opts = {}) {
   const elements = {};
   function makeElement(id, tag = 'div') {
     const el = {
@@ -4686,6 +4689,7 @@ function setupEnvironment() {
   }
 
   const document = {
+    documentElement: { lang: opts.lang || 'en' },
     getElementById: (id) => elements[id] || makeElement(id),
     querySelector: () => null,
     querySelectorAll: () => [],
@@ -4744,6 +4748,9 @@ function setupEnvironment() {
     return { ok: true, json: async () => ({ attached_count: 1, room: 'Room A' }) };
   };
 
+  if (opts.catalogCode) {
+    new Function('window', opts.catalogCode)(window);
+  }
   new Function('window', i18nCode)(window);
   const fn = new Function('window', 'document', 'Modal', 'FormData', 'fetch', 'location', code);
   fn(window, document, Modal, FormData, fetch, location);
@@ -5407,6 +5414,40 @@ async function runTests() {
     assert.strictEqual(env.getReloadCount(), 1);
     assert.strictEqual(env.Modal.alerts.filter(a => a.title === 'Attachment Successful').length, 1);
   }
+
+  // Test 16: Localized (de) room-day options and submit label with day_number and session_count
+  {
+    const env = setupEnvironment({ catalogCode: deCatalogCode, lang: 'de' });
+    const roomSel = env.getElement('attach-room-select');
+    roomSel.value = 'Room DE';
+    const dateSel = env.getElement('attach-room-date');
+    const btn = env.getElement('btn-submit-attach-room');
+
+    env.roomDaysResponses['Room DE'] = {
+      days: [
+        { date: '2026-11-08', day_number: 1, session_count: 1, label: 'Day 1: Nov 8, 2026 (1 session)' },
+        { date: '2026-11-09', day_number: 2, session_count: 2, label: 'Day 2: Nov 9, 2026 (2 sessions)' }
+      ]
+    };
+
+    await env.window._loadRoomDays('Room DE');
+    assert.strictEqual(dateSel.options[0].textContent, 'Tag auswählen (2 Tage gefunden)');
+    assert.strictEqual(dateSel.options[1].dataset.dayNumber, '1');
+    assert.strictEqual(dateSel.options[2].dataset.dayNumber, '2');
+    assert.ok(dateSel.options[1].textContent.startsWith('Tag 1: '));
+    assert.ok(dateSel.options[1].textContent.includes('(1 Sitzung)'));
+    assert.ok(dateSel.options[2].textContent.startsWith('Tag 2: '));
+    assert.ok(dateSel.options[2].textContent.includes('(2 Sitzungen)'));
+    assert.strictEqual(btn.textContent, 'Tag zum Verknüpfen der Aufnahme auswählen');
+
+    dateSel.selectedIndex = 1;
+    env.window._updateAttachSubmitLabel();
+    assert.strictEqual(btn.textContent, 'Mit Tag 1-Sitzungen verknüpfen (Room DE)');
+
+    dateSel.selectedIndex = 2;
+    env.window._updateAttachSubmitLabel();
+    assert.strictEqual(btn.textContent, 'Mit Tag 2-Sitzungen verknüpfen (Room DE)');
+  }
 }
 
 runTests().catch(err => {
@@ -5415,7 +5456,7 @@ runTests().catch(err => {
 });
 """
         proc = subprocess.run(
-            [node_bin, '-e', node_script, js_content, i18n_js.text],
+            [node_bin, '-e', node_script, js_content, i18n_js.text, de_i18n_js.text],
             capture_output=True,
             text=True,
             check=True,
