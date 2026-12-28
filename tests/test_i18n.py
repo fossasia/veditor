@@ -1,10 +1,11 @@
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from unittest.mock import patch
 
 from babel.messages.catalog import Catalog
-from babel.messages.pofile import write_po
+from babel.messages.pofile import read_po, write_po
 from fastapi import FastAPI, Request, Response
 from fastapi.responses import FileResponse, PlainTextResponse
 from fastapi.testclient import TestClient
@@ -322,6 +323,114 @@ def test_base_topbar_renders_real_german_catalog() -> None:
     assert prefixed.status_code == 200
     assert '<script src="/veditor/i18n/de.js"></script>' in prefixed.text
     assert 'data-locale-url="/veditor/i18n/locale"' in prefixed.text
+
+
+def test_de_po_has_no_untranslated_entries() -> None:
+    i18n.load_translations.cache_clear()
+    i18n.load_js_catalog_script.cache_clear()
+    po_path = LOCALES_DIR / 'de' / 'LC_MESSAGES' / f'{i18n.LOCALE_DOMAIN}.po'
+    with po_path.open('rb') as po_file:
+        catalog = read_po(po_file, locale='de')
+
+    missing = [
+        msg.id
+        for msg in catalog
+        if msg.id
+        and (not all(msg.string) if isinstance(msg.string, tuple) else not msg.string)
+    ]
+    assert missing == []
+
+
+def test_auth_pages_render_german_and_english() -> None:
+    i18n.load_translations.cache_clear()
+    i18n.load_js_catalog_script.cache_clear()
+    client = TestClient(app)
+
+    en_login = client.get('/login', headers={'Cookie': f'{i18n.LOCALE_COOKIE_NAME}=en'})
+    assert en_login.status_code == 200
+    assert 'Sign in to your VEditor console account' in en_login.text
+
+    de_checks = [
+        ('/login', 200, 'Melden Sie sich bei Ihrem VEditor-Konsolenkonto an'),
+        ('/signup', 200, 'Neues VEditor-Konsolenkonto erstellen'),
+        ('/forgot-password', 200, 'Passwort zurücksetzen'),
+        ('/verify-email/pending', 200, 'Bestätigen Sie Ihre E-Mail-Adresse'),
+        ('/verify-email/resend', 200, 'Bestätigung erneut senden'),
+        ('/verify-email', 400, 'Der Bestätigungslink fehlt oder ist ungültig.'),
+        (
+            '/reset-password',
+            400,
+            'Der Link zum Zurücksetzen des Passworts fehlt oder ist ungültig.',
+        ),
+    ]
+    for path, status_code, expected in de_checks:
+        resp = client.get(path, headers={'Cookie': f'{i18n.LOCALE_COOKIE_NAME}=de'})
+        assert resp.status_code == status_code, path
+        assert expected in resp.text, path
+
+
+def test_auth_server_errors_and_pluralization_in_german() -> None:
+    i18n.load_translations.cache_clear()
+    client = TestClient(app)
+
+    mismatch_resp = client.post(
+        '/signup',
+        data={
+            'email': 'user@example.com',
+            'password': 'secretpassword',
+            'password_confirm': 'differentpassword',
+        },
+        headers={'Cookie': f'{i18n.LOCALE_COOKIE_NAME}=de'},
+    )
+    assert mismatch_resp.status_code == 400
+    assert 'Die Passwörter stimmen nicht überein.' in mismatch_resp.text
+
+    fake_request = Request(
+        {'type': 'http', 'method': 'GET', 'path': '/reset-password', 'headers': []}
+    )
+    tokens = i18n.set_current_locale('de')
+    try:
+        singular = templating.templates.get_template(
+            'reset_password_error.html.jinja'
+        ).render(
+            request=fake_request,
+            error=None,
+            expire_hours=1,
+            locale='de',
+            supported_locales=i18n.SUPPORTED_LOCALES,
+        )
+        plural = templating.templates.get_template(
+            'reset_password_error.html.jinja'
+        ).render(
+            request=fake_request,
+            error=None,
+            expire_hours=2,
+            locale='de',
+            supported_locales=i18n.SUPPORTED_LOCALES,
+        )
+    finally:
+        i18n.reset_current_locale(tokens)
+
+    assert '1 Stunde gültig' in singular
+    assert '2 Stunden gültig' in plural
+
+
+def test_de_js_catalog_includes_auth_validation_strings() -> None:
+    i18n.load_js_catalog_script.cache_clear()
+    client = TestClient(app)
+    resp = client.get('/i18n/de.js')
+    assert resp.status_code == 200
+    payload = resp.text.split('window.VEDITOR_I18N = ', 1)[1].split(';\n', 1)[0]
+    translations = json.loads(payload)
+    assert translations['Password must be at least 8 characters long.'] == (
+        'Das Passwort muss mindestens 8 Zeichen lang sein.'
+    )
+    assert translations['Password must not exceed 256 characters.'] == (
+        'Das Passwort darf höchstens 256 Zeichen lang sein.'
+    )
+    assert translations['Passwords do not match.'] == (
+        'Die Passwörter stimmen nicht überein.'
+    )
 
 
 def test_js_catalog_plural_rule_for_multi_form_locale(tmp_path: Path) -> None:
