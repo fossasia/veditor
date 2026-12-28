@@ -1,8 +1,10 @@
 from collections.abc import Generator
 from datetime import UTC, datetime, timedelta
+from http import HTTPStatus
 from pathlib import Path
 from typing import Any
 from unittest.mock import MagicMock, patch
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 from fastapi.testclient import TestClient
@@ -13,12 +15,12 @@ from sqlalchemy.orm import Session
 
 from app import models
 from app.auth import CurrentUser, get_client, get_current_user, hash_api_key
-from app.consts import AuthRole, JobKind, TalkStatus
+from app.consts import AuthRole, JobKind, SSOScopeType, TalkStatus
 from app.db import get_db
 from app.ingest import IngestPathRejectedError, InsufficientStorageError
 from app.main import app
 from app.pipeline.detect import DetectResult
-from app.security import create_sso_token
+from app.security import create_sso_token, decode_sso_token
 from app.storage import get_storage_backend
 from app.tasks import (
     STAGE_CONFIG,
@@ -1225,8 +1227,16 @@ def test_handoff_with_speaker_email_enqueues_email(
         assert reloaded.status == TalkStatus.PENDING_BOUNDS
         assert reloaded.speaker_email == 'speaker@example.com'
 
-        enqueued_jobs = [c[0][0] for c in mock_enqueue.call_args_list]
-        assert job_send_speaker_handoff_email in enqueued_jobs
+        handoff_calls = [
+            c
+            for c in mock_enqueue.call_args_list
+            if c[0][0] is job_send_speaker_handoff_email
+        ]
+        assert len(handoff_calls) == 1
+        retry_policy = handoff_calls[0].kwargs.get('retry')
+        assert retry_policy is not None
+        assert retry_policy.max == 3
+        assert retry_policy.intervals == [60, 180, 300]
 
 
 def test_handoff_resend_cooldown_and_missing_speaker(
@@ -1458,8 +1468,16 @@ def test_handoff_platform_user_on_regular_event_sends_email(
         assert reloaded.status == TalkStatus.PENDING_BOUNDS
         assert reloaded.handed_off_at is not None
 
-        enqueued_jobs = [c[0][0] for c in mock_enqueue.call_args_list]
-        assert job_send_speaker_handoff_email in enqueued_jobs
+        handoff_calls = [
+            c
+            for c in mock_enqueue.call_args_list
+            if c[0][0] is job_send_speaker_handoff_email
+        ]
+        assert len(handoff_calls) == 1
+        retry_policy = handoff_calls[0].kwargs.get('retry')
+        assert retry_policy is not None
+        assert retry_policy.max == 3
+        assert retry_policy.intervals == [60, 180, 300]
 
 
 def test_submit_cut_bounds_enqueue_failure_restores_prior_status(
@@ -1486,3 +1504,216 @@ def test_submit_cut_bounds_enqueue_failure_restores_prior_status(
         reloaded = db_session.get(models.Talk, talk.id)
         assert reloaded is not None
         assert reloaded.status == TalkStatus.PENDING_BOUNDS
+
+
+def test_multi_speaker_handoff_and_cut_conflict(
+    db_session: Session,
+    fake_storage: FakeStorageBackend,
+    out_of_band_sessions: Generator[None],
+) -> None:
+    """Core multi-speaker check: import, per-speaker links, 409 cut conflict, and revocation."""
+    api_key = f'multi_{hash_api_key("m")[:8]}'
+    db_session.add(models.Client(hashed_key=hash_api_key(api_key), event_ids=[]))
+    db_session.commit()
+
+    res = client.post(
+        '/talks/schedule/import',
+        json={
+            'event_name': 'Panel Conf',
+            'talks': [
+                {
+                    'title': 'Panel Talk',
+                    'start': '2026-10-01T10:00:00Z',
+                    'duration': 60,
+                    'persons': [
+                        {'email': 'alice@panel.org'},
+                        {'email': 'BOB@panel.org'},
+                    ],
+                }
+            ],
+        },
+        headers={'X-API-Key': api_key},
+    )
+    assert res.status_code == HTTPStatus.OK
+    talk = db_session.scalar(
+        select(models.Talk).where(models.Talk.title == 'Panel Talk')
+    )
+    assert talk is not None and talk.speaker_emails == [
+        'alice@panel.org',
+        'bob@panel.org',
+    ]
+
+    sent: list[tuple[str, str]] = []
+
+    def _capture_email(recipient: str, studio_url: str, **_kw: object) -> bool:
+        sent.append((recipient, studio_url))
+        return True
+
+    with patch('app.email.send_speaker_handoff_email', side_effect=_capture_email):
+        assert job_send_speaker_handoff_email(talk.id) is True
+    assert [r for r, _ in sent] == ['alice@panel.org', 'bob@panel.org']
+    tokens = {
+        r: decode_sso_token(parse_qs(urlsplit(u).query)['sso_token'][0])
+        for r, u in sent
+    }
+    assert all(
+        p is not None
+        and p.email == r
+        and p.scope_type == SSOScopeType.TALK
+        and p.scope_id == talk.id
+        and p.role == AuthRole.SPEAKER
+        for r, p in tokens.items()
+    )
+
+    talk.status = TalkStatus.PENDING_BOUNDS
+    talk.raw_duration_seconds = 60.0
+    db_session.commit()
+    fake_storage.put(f'{talk.id}/raw/raw.mp4', b'data')
+    app.dependency_overrides[get_storage_backend] = lambda: fake_storage
+
+    tok_alice = create_sso_token(
+        scope_type=SSOScopeType.TALK,
+        scope_id=talk.id,
+        role=AuthRole.SPEAKER,
+        email='alice@panel.org',
+    )
+    tok_bob = create_sso_token(
+        scope_type=SSOScopeType.TALK,
+        scope_id=talk.id,
+        role=AuthRole.SPEAKER,
+        email='bob@panel.org',
+    )
+    with patch('app.routes.talks.light_queue.enqueue'):
+        r1 = client.post(
+            f'/talks/{talk.id}/cut',
+            json={
+                'cut_start': '00:00:01',
+                'cut_end': '00:00:05',
+                'expected_cut_at': None,
+            },
+            headers={'X-SSO-Token': tok_alice},
+        )
+        assert r1.status_code == HTTPStatus.ACCEPTED
+        assert r1.json()['cut_by_email'] == 'alice@panel.org'
+
+        r2 = client.post(
+            f'/talks/{talk.id}/cut',
+            json={
+                'cut_start': '00:00:02',
+                'cut_end': '00:00:06',
+                'expected_cut_at': None,
+            },
+            headers={'X-SSO-Token': tok_bob},
+        )
+        assert r2.status_code == HTTPStatus.CONFLICT
+        assert r2.json()['conflict']['cut_by_email'] == 'alice@panel.org'
+
+        talk.status = TalkStatus.PENDING_BOUNDS
+        db_session.commit()
+        r2_pending = client.post(
+            f'/talks/{talk.id}/cut',
+            json={
+                'cut_start': '00:00:02',
+                'cut_end': '00:00:06',
+                'expected_cut_at': None,
+            },
+            headers={'X-SSO-Token': tok_bob},
+        )
+        assert r2_pending.status_code == HTTPStatus.CONFLICT
+        assert r2_pending.json()['conflict']['cut_by_email'] == 'alice@panel.org'
+
+        talk.speaker_emails = ['bob@panel.org']
+        db_session.commit()
+        r3 = client.post(
+            f'/talks/{talk.id}/cut',
+            json={
+                'cut_start': '00:00:02',
+                'cut_end': '00:00:06',
+                'expected_cut_at': r1.json()['cut_at'],
+            },
+            headers={'X-SSO-Token': tok_alice},
+        )
+        assert r3.status_code == HTTPStatus.FORBIDDEN
+
+
+def test_talk_upsert_and_schedule_reimport_preserve_speakers(
+    db_session: Session,
+) -> None:
+    """Omitting speaker fields in upsert or lacking emails in re-import preserves speakers."""
+    api_key = f'preserve_{hash_api_key("p")[:8]}'
+    event = models.Event(name='Preserve Conf', source='manual')
+    db_session.add(event)
+    db_session.flush()
+    db_session.add(
+        models.Client(hashed_key=hash_api_key(api_key), event_ids=[event.id])
+    )
+    talk = models.Talk(
+        event_id=event.id,
+        title='Panel Session',
+        room='Room A',
+        start=datetime(2026, 10, 1, 10, 0, tzinfo=UTC),
+        end=datetime(2026, 10, 1, 11, 0, tzinfo=UTC),
+        speaker_emails=['alice@panel.org', 'bob@panel.org'],
+        status=TalkStatus.WAITING_FILES,
+    )
+    db_session.add(talk)
+    db_session.commit()
+
+    # Metadata-only upsert without speaker fields preserves existing speaker_emails.
+    upsert_res = client.post(
+        '/talks',
+        json={
+            'event_id': event.id,
+            'title': 'Panel Session',
+            'room': 'Room B',
+            'start': '2026-10-01T10:00:00Z',
+            'end': '2026-10-01T11:30:00Z',
+        },
+        headers={'X-API-Key': api_key},
+    )
+    assert upsert_res.status_code == HTTPStatus.OK
+    assert upsert_res.json()['speaker_emails'] == [
+        'alice@panel.org',
+        'bob@panel.org',
+    ]
+
+    # Schedule re-import with persons lacking inline emails preserves existing speakers.
+    reimport_res = client.post(
+        '/talks/schedule/import',
+        json={
+            'event_id': event.id,
+            'talks': [
+                {
+                    'title': 'Panel Session',
+                    'start': '2026-10-01T10:00:00Z',
+                    'duration': 60,
+                    'persons': [{'name': 'Alice'}, {'name': 'Bob'}],
+                }
+            ],
+        },
+        headers={'X-API-Key': api_key},
+    )
+    assert reimport_res.status_code == HTTPStatus.OK
+    db_session.refresh(talk)
+    assert talk.speaker_emails == ['alice@panel.org', 'bob@panel.org']
+
+    # Whitespace-only inline email falls back to speakers lookup by code.
+    lookup_res = client.post(
+        '/talks/schedule/import',
+        json={
+            'event_id': event.id,
+            'speakers': [{'code': 'SPK1', 'email': 'carol@panel.org'}],
+            'talks': [
+                {
+                    'title': 'Panel Session',
+                    'start': '2026-10-01T10:00:00Z',
+                    'duration': 60,
+                    'persons': [{'email': '   ', 'code': 'SPK1'}],
+                }
+            ],
+        },
+        headers={'X-API-Key': api_key},
+    )
+    assert lookup_res.status_code == HTTPStatus.OK
+    db_session.refresh(talk)
+    assert talk.speaker_emails == ['carol@panel.org']
