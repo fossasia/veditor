@@ -460,6 +460,7 @@ def test_de_po_has_no_untranslated_entries() -> None:
         for msg in pot_catalog
         if msg.id and (msg.id, msg.context or None) not in po_entries
     ]
+    fuzzy = [msg.id for msg in catalog if msg.id and msg.fuzzy]
     missing = [
         msg.id
         for msg in catalog
@@ -471,6 +472,7 @@ def test_de_po_has_no_untranslated_entries() -> None:
         )
     ]
     assert omitted == []
+    assert fuzzy == []
     assert missing == []
 
 
@@ -553,6 +555,11 @@ def test_studio_template_and_milestones_render_german_and_english() -> None:
     assert 'Pipeline-Meilensteine' in html_de
     assert 'Bearbeitungsmodus aktivieren' in html_de
     assert '~12 Sekunden verbleibend' in html_de
+    assert (
+        'Ansicht des Vortrags eines anderen Organisators (<strong>FOSSASIA</strong>).'
+        ' Bearbeitung und Pipeline-Aktionen sind gesperrt.'
+    ) in html_de
+    assert 'E-Mail-Adressen der Vortragenden (kommagetrennt)' in html_de
 
     tokens_en = i18n.set_current_locale('en')
     try:
@@ -656,3 +663,141 @@ def test_de_js_catalog_includes_studio_and_modal_strings() -> None:
     assert '%(name)s (Wird hochgeladen…)' in resp.text
     assert 'Abbrechen' in resp.text
     assert 'Bestätigen' in resp.text
+    assert '"Queued": "In Warteschlange"' in resp.text
+    assert '"Running": "Läuft"' in resp.text
+    assert '"Cancelled": "Abgebrochen"' in resp.text
+    assert (
+        "Viewing another organizer's talk (%(event)s). Editing and pipeline actions are locked."
+        in resp.text
+    )
+
+
+def test_studio_template_localized_handoff_date_and_asset_badges() -> None:
+    _clear_i18n_caches()
+    fake_request = Request(
+        {'type': 'http', 'method': 'GET', 'path': '/studio/1', 'headers': []}
+    )
+    talk_pending = SimpleNamespace(
+        id=1,
+        title='Handoff Talk',
+        event_id=7,
+        event=SimpleNamespace(name='FOSSASIA'),
+        room='Track 1',
+        start=datetime(2026, 10, 14, 10, 0, tzinfo=UTC),
+        end=datetime(2026, 10, 14, 10, 30, tzinfo=UTC),
+        status='pending_bounds',
+        speaker_email='speaker@example.com',
+        speaker_emails=['speaker@example.com'],
+        cut_by_email=None,
+        cut_at=None,
+        cut_start=None,
+        cut_end=None,
+        cut_segments=None,
+        handed_off_at=datetime(2026, 10, 14, 12, 30, tzinfo=UTC),
+        jobs=[],
+        include_intro=False,
+        intro_source='generated',
+        custom_intro_path='',
+        include_outro=False,
+        outro_source='generated',
+        custom_outro_path='',
+    )
+    talk_done = SimpleNamespace(**{**talk_pending.__dict__, 'status': 'done'})
+    assets = [
+        {
+            'label': 'Master Video (Final)',
+            'category': 'final',
+            'url': '/studio/media/1/final/final.mp4',
+        },
+        {
+            'label': 'Preview Video',
+            'category': 'preview',
+            'url': '/studio/media/1/preview/preview.mp4',
+        },
+        {
+            'label': 'Raw Recording',
+            'category': 'raw',
+            'url': '/studio/media/1/raw/raw.mp4',
+        },
+        {
+            'label': 'Custom Extra',
+            'category': 'extra_clip',
+            'url': '/studio/media/1/extra/extra.mp4',
+        },
+    ]
+    ctx_base = {
+        'request': fake_request,
+        'duration_seconds': 1800,
+        'media_assets': assets,
+        'final_asset': assets[0],
+        'preview_urls': [assets[0]['url']],
+        'is_speaker': False,
+        'viewer_email': None,
+        'is_other_organizer_talk': False,
+        'is_from_admin': False,
+        'back_url': '/studio',
+        'milestones': [],
+        'user': CurrentUser(
+            user_id=1,
+            client_id=None,
+            email='admin@example.com',
+            display_name='Admin',
+            role=AuthRole.ADMIN,
+            source='cookie',
+            event_ids=[],
+        ),
+        'supported_locales': i18n.SUPPORTED_LOCALES,
+    }
+
+    tokens_de = i18n.set_current_locale('de')
+    try:
+        html_pending_de = templating.templates.get_template('studio.html.jinja').render(
+            **ctx_base, talk=talk_pending, locale='de'
+        )
+        html_done_de = templating.templates.get_template('studio.html.jinja').render(
+            **ctx_base, talk=talk_done, locale='de'
+        )
+    finally:
+        i18n.reset_current_locale(tokens_de)
+
+    assert '14.10.2026 um 12:30 UTC' in html_pending_de
+    assert 'VORSCHAU' in html_done_de
+    assert 'ROH' in html_done_de
+    assert 'EXTRA_CLIP' in html_done_de
+
+    tokens_en = i18n.set_current_locale('en')
+    try:
+        html_pending_en = templating.templates.get_template('studio.html.jinja').render(
+            **ctx_base, talk=talk_pending, locale='en'
+        )
+        html_done_en = templating.templates.get_template('studio.html.jinja').render(
+            **ctx_base, talk=talk_done, locale='en'
+        )
+    finally:
+        i18n.reset_current_locale(tokens_en)
+
+    assert 'Oct 14, 2026 at 12:30 UTC' in html_pending_en
+    assert 'PREVIEW' in html_done_en
+    assert 'RAW' in html_done_en
+    assert 'EXTRA_CLIP' in html_done_en
+
+
+def test_api_error_detail_respects_request_locale() -> None:
+    _clear_i18n_caches()
+    client = TestClient(app)
+
+    res_de = client.post(
+        '/users/request-organizer',
+        json={'note': 'too short'},
+        headers={'Cookie': f'{i18n.LOCALE_COOKIE_NAME}=de'},
+    )
+    assert res_de.status_code == 401
+    assert res_de.json()['detail'] == 'Authentifizierung erforderlich'
+
+    res_en = client.post(
+        '/users/request-organizer',
+        json={'note': 'too short'},
+        headers={'Cookie': f'{i18n.LOCALE_COOKIE_NAME}=en'},
+    )
+    assert res_en.status_code == 401
+    assert res_en.json()['detail'] == 'Authentication required'

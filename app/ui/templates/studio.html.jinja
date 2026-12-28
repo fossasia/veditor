@@ -162,7 +162,9 @@
       <div class="banner-info-group">
         <span class="badge badge-warning" id="banner-mode-badge">{{ _('View Only') }}</span>
         <span class="banner-text-desc" id="banner-mode-text" data-event-name="{{ other_event_name }}" data-default-text="{{ _("Viewing another organizer's talk (%(event)s). Editing and pipeline actions are locked.", event=other_event_name) }}">
-          {{ _("Viewing another organizer's talk") }} (<strong>{{ other_event_name }}</strong>). {{ _('Editing and pipeline actions are locked.') }}
+          {% set banner_tpl = _("Viewing another organizer's talk (%(event)s). Editing and pipeline actions are locked.", event='__EVENT_PLACEHOLDER__') %}
+          {% set banner_parts = banner_tpl.split('__EVENT_PLACEHOLDER__') %}
+          {% if banner_parts | length == 2 %}{{ banner_parts[0] }}<strong>{{ other_event_name }}</strong>{{ banner_parts[1] }}{% else %}{{ _("Viewing another organizer's talk (%(event)s). Editing and pipeline actions are locked.", event=other_event_name) }}{% endif %}
         </span>
       </div>
       <div class="banner-actions-group">
@@ -587,10 +589,9 @@
               </button>
             {% endif %}
             {% if is_admin_or_org and talk.handed_off_at %}
-              {% set handed_off_at_utc = talk.handed_off_at.astimezone(UTC) if talk.handed_off_at.tzinfo else talk.handed_off_at %}
               <div class="handoff-status">
                 <span class="handoff-status-label">{{ _('Speaker handoff requested') }}</span>
-                <time datetime="{{ talk.handed_off_at.isoformat() }}">{{ handed_off_at_utc.strftime('%b %d, %Y at %H:%M UTC') }}</time>
+                <time datetime="{{ talk.handed_off_at.isoformat() }}">{{ talk.handed_off_at | format_datetime_utc }}</time>
               </div>
               <button class="btn btn-ghost w-full handoff-resend-btn" id="btn-resend-handoff" data-edit-control="true" data-handed-off-at="{{ talk.handed_off_at.isoformat() }}" title="{{ _('You can resend after the 60-second cooldown') }}">
                 {{ _('Resend Handoff Email') }}
@@ -733,6 +734,13 @@
             </div>
 
             {% if media_assets and media_assets | length > 1 %}
+              {% set asset_category_labels = {
+                'final': _('FINAL'),
+                'preview': _('PREVIEW'),
+                'raw': _('RAW'),
+                'intro': _('INTRO'),
+                'outro': _('OUTRO'),
+              } %}
               <div class="published-other-assets">
                 <div class="published-other-title">{{ _('All Generated Assets') }}</div>
                 <div class="published-assets-list">
@@ -740,7 +748,7 @@
                     {% if asset.category != 'final' %}
                       <div class="published-asset-row">
                         <span class="badge media-asset-badge {% if asset.category == 'intro' or asset.category == 'outro' %}badge-pending{% elif asset.category == 'raw' %}badge-waiting{% else %}badge-preview{% endif %}">
-                          {{ asset.category | upper }}
+                          {{ asset_category_labels.get(asset.category, asset.category | upper) }}
                         </span>
                         <span class="published-asset-name" title="{{ asset.label }}">{{ asset.label }}</span>
                         <a href="{{ asset.url }}?download=true" download class="btn btn-ghost btn-xs btn-asset-download" title="{{ _('Download %(label)s', label=asset.label) }}">
@@ -929,8 +937,8 @@
         </select>
       </div>
       <div class="v-modal-field-sm">
-        <label class="v-modal-label v-modal-label-tight" for="edit-talk-speaker-emails">Speaker Emails (comma-separated)</label>
-        <input type="text" id="edit-talk-speaker-emails" class="input-field" placeholder="alice@example.com, bob@example.com">
+        <label class="v-modal-label v-modal-label-tight" for="edit-talk-speaker-emails">{{ _('Speaker Emails (comma-separated)') }}</label>
+        <input type="text" id="edit-talk-speaker-emails" class="input-field" placeholder="{{ _('alice@example.com, bob@example.com') }}">
       </div>
       <div class="v-modal-grid-2">
         <div>

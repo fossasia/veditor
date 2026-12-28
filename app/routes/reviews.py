@@ -14,6 +14,7 @@ from ..auth import (
 )
 from ..consts import AuthRole, AuthSource, TalkStatus
 from ..db import get_db
+from ..i18n import gettext as _
 from ..review_handlers import DECISION_HANDLERS
 from ..schemas import ReviewResponse
 from ..storage import StorageBackend, get_storage_backend
@@ -43,7 +44,7 @@ def review_talk(
     if not talk:
         raise HTTPException(
             status_code=HTTPStatus.NOT_FOUND,
-            detail='Talk not found',
+            detail=_('Talk not found'),
         )
 
     if user.source == AuthSource.SSO or user.role == AuthRole.SPEAKER:
@@ -55,7 +56,7 @@ def review_talk(
         ):
             raise HTTPException(
                 status_code=HTTPStatus.FORBIDDEN,
-                detail="Operation requires minimum role 'organizer'",
+                detail=_("Operation requires minimum role 'organizer'"),
             )
         check_event_access(talk.event_id, user, db)
 
@@ -63,17 +64,23 @@ def review_talk(
         if payload.decision != schemas.ReviewDecision.needs_work:
             raise HTTPException(
                 status_code=HTTPStatus.CONFLICT,
-                detail=f"Cannot review talk in status '{talk.status}'; talk must be in 'preview'",
+                detail=_(
+                    "Cannot review talk in status '%(status)s'; talk must be in 'preview'"
+                )
+                % {'status': talk.status},
             )
         if user.role not in (AuthRole.ORGANIZER, AuthRole.ADMIN):
             raise HTTPException(
                 status_code=HTTPStatus.FORBIDDEN,
-                detail="Operation requires minimum role 'organizer'",
+                detail=_("Operation requires minimum role 'organizer'"),
             )
     elif talk.status != TalkStatus.PREVIEW:
         raise HTTPException(
             status_code=HTTPStatus.CONFLICT,
-            detail=f"Cannot review talk in status '{talk.status}'; talk must be in 'preview'",
+            detail=_(
+                "Cannot review talk in status '%(status)s'; talk must be in 'preview'"
+            )
+            % {'status': talk.status},
         )
 
     user_id = user.user_id if (not user.is_machine and not user.is_sso) else None

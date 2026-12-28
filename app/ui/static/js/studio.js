@@ -376,6 +376,17 @@ const STATUS_LABELS = {
   broken: window.t('Broken'),
 };
 
+const JOB_STATUS_LABELS = {
+  queued: window.t('Queued'),
+  running: window.t('Running'),
+  done: window.t('Done'),
+  success: window.t('Done'),
+  failed: window.t('Failed'),
+  broken: window.t('Broken'),
+  rejected: window.t('Rejected'),
+  cancelled: window.t('Cancelled'),
+};
+
 function updateStudioLoader(talkStatus, activeJob) {
   const panel = document.getElementById('player-panel');
   const loader = document.getElementById('studio-viewport-loader');
@@ -1809,8 +1820,8 @@ function maybeShowSpeakerEditModal() {
       cut_at: shell.dataset.cutAt || '',
     }).catch((err) => {
       Modal.alert({
-        title: 'Action Failed',
-        message: err?.message || 'Unable to update talk status.',
+        title: window.t('Action Failed'),
+        message: err?.message || window.t('Unable to update talk status.'),
         variant: 'danger',
       });
     });
@@ -1825,7 +1836,12 @@ async function postAPI(path, body = {}, method = 'POST') {
   });
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
-    const err = new Error(data.detail || window.t('Server responded with %(status)s', { status: res.status }));
+    const detailMsg = typeof data.detail === 'string'
+      ? data.detail
+      : (Array.isArray(data.detail) && data.detail[0]?.msg
+        ? data.detail[0].msg.replace(/^Value error,\s*/i, '')
+        : '');
+    const err = new Error(detailMsg || window.t('Server responded with %(status)s', { status: res.status }));
     err.status = res.status;
     err.data = data;
     throw err;
@@ -2328,11 +2344,19 @@ function initAdminViewOnlyMode() {
       } else if (desc.dataset.defaultText) {
         const eventName = desc.dataset.eventName;
         if (eventName) {
-          desc.textContent = window.t("Viewing another organizer's talk") + ' (';
-          const strong = document.createElement('strong');
-          strong.textContent = eventName;
-          desc.appendChild(strong);
-          desc.appendChild(document.createTextNode('). ' + window.t('Editing and pipeline actions are locked.')));
+          const template = window.t(
+            "Viewing another organizer's talk (%(event)s). Editing and pipeline actions are locked."
+          );
+          const parts = template.split('%(event)s');
+          desc.textContent = '';
+          parts.forEach((part, idx) => {
+            if (part) desc.appendChild(document.createTextNode(part));
+            if (idx < parts.length - 1) {
+              const strong = document.createElement('strong');
+              strong.textContent = eventName;
+              desc.appendChild(strong);
+            }
+          });
         } else {
           desc.textContent = desc.dataset.defaultText;
         }
@@ -2459,7 +2483,7 @@ function renderRecentJobs(jobs) {
 
     const kindSpan = document.createElement('span');
     kindSpan.style.cssText = 'font-family:var(--v-font-mono);font-weight:600;';
-    kindSpan.textContent = job.kind || '';
+    kindSpan.textContent = (job.kind && JOB_KIND_TITLES[job.kind]) || job.kind || '';
 
     const badgeGroup = document.createElement('div');
     badgeGroup.style.cssText = 'display:flex;align-items:center;gap:5px;';
@@ -2480,7 +2504,9 @@ function renderRecentJobs(jobs) {
       spinner.className = 'spinner spinner-sm';
       statusBadge.appendChild(spinner);
     }
-    statusBadge.appendChild(document.createTextNode(job.status || ''));
+    statusBadge.appendChild(
+      document.createTextNode((job.status && JOB_STATUS_LABELS[job.status]) || job.status || '')
+    );
     badgeGroup.appendChild(statusBadge);
 
     header.appendChild(kindSpan);
@@ -3083,7 +3109,14 @@ function initOrganizerRequest() {
           if (typeof data.detail === 'string' && data.detail.trim()) {
             msg = data.detail;
           } else if (Array.isArray(data.detail) && data.detail[0]?.msg) {
-            msg = data.detail[0].msg.replace(/^Value error,\s*/i, '');
+            const rawMsg = data.detail[0].msg.replace(/^Value error,\s*/i, '');
+            if (/at most 500 characters/i.test(rawMsg)) {
+              msg = window.t('Note must be at most 500 characters.');
+            } else if (/at least 20 characters/i.test(rawMsg)) {
+              msg = window.t('Note must be at least 20 characters.');
+            } else {
+              msg = rawMsg;
+            }
           }
           if (errorEl) {
             errorEl.textContent = msg;

@@ -189,8 +189,13 @@ document.addEventListener('DOMContentLoaded', function () {
       var data = await response.json().catch(function () { return {}; });
 
       if (!response.ok) {
+        var detailMsg = typeof data.detail === 'string'
+          ? data.detail
+          : (Array.isArray(data.detail) && data.detail[0]?.msg
+            ? data.detail[0].msg.replace(/^Value error,\s*/i, '')
+            : '');
         throw new Error(
-          data.detail || window.t('Server returned HTTP %(status)s', { status: response.status })
+          detailMsg || window.t('Server returned HTTP %(status)s', { status: response.status })
         );
       }
 
@@ -242,8 +247,13 @@ document.addEventListener('DOMContentLoaded', function () {
 
         if (!response.ok) {
           var data = await response.json().catch(function () { return {}; });
+          var detailMsg = typeof data.detail === 'string'
+            ? data.detail
+            : (Array.isArray(data.detail) && data.detail[0]?.msg
+              ? data.detail[0].msg.replace(/^Value error,\s*/i, '')
+              : '');
           throw new Error(
-            data.detail || window.t('Server returned HTTP %(status)s', { status: response.status })
+            detailMsg || window.t('Server returned HTTP %(status)s', { status: response.status })
           );
         }
 

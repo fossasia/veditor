@@ -68,7 +68,8 @@ window.initBumperControls = function (uploadUrl, options) {
         if (uploadGen !== currentUploadGen) return;
         if (!res.ok) {
           const err = await res.json().catch(function () { return {}; });
-          throw new Error(err.detail || window.t('Upload failed'));
+          const detailMsg = typeof err.detail === 'string' ? err.detail : '';
+          throw new Error(detailMsg || window.t('Upload failed'));
         }
         const data = await res.json();
         if (uploadGen !== currentUploadGen) return;
