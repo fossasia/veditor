@@ -14,10 +14,11 @@ from fastapi.testclient import TestClient
 
 from app import i18n
 from app.auth import CurrentUser
-from app.consts import AuthRole, TalkStatus
+from app.consts import AuthRole, RecordingStatus, TalkStatus
 from app.main import app
+from app.routes.studio import get_evaluated_milestones
 from app.ui import templating
-from scripts.i18n import LOCALES_DIR
+from scripts.i18n import LOCALES_DIR, extract_pot
 
 
 def _write_test_po(base_dir: Path, locale: str) -> None:
@@ -442,6 +443,529 @@ def test_js_catalog_plural_rule_for_multi_form_locale(tmp_path: Path) -> None:
             assert 'n % 10 >= 2 && n % 10 <= 4' in script
         finally:
             _clear_i18n_caches()
+
+
+def test_de_po_has_no_untranslated_entries() -> None:
+    _clear_i18n_caches()
+    with patch('scripts.i18n._write_po_atomic'):
+        pot_catalog = extract_pot()
+
+    po_path = LOCALES_DIR / 'de' / 'LC_MESSAGES' / f'{i18n.LOCALE_DOMAIN}.po'
+    with po_path.open('rb') as po_file:
+        catalog = read_po(po_file, locale='de')
+
+    po_entries = {(msg.id, msg.context or None): msg for msg in catalog if msg.id}
+    omitted = [
+        msg.id
+        for msg in pot_catalog
+        if msg.id and (msg.id, msg.context or None) not in po_entries
+    ]
+    fuzzy = [msg.id for msg in catalog if msg.id and msg.fuzzy]
+    missing = [
+        msg.id
+        for msg in catalog
+        if msg.id
+        and (
+            not (isinstance(msg.string, (tuple, list)) and all(msg.string))
+            if msg.pluralizable
+            else not msg.string
+        )
+    ]
+    assert omitted == []
+    assert fuzzy == []
+    assert missing == []
+
+
+def test_studio_template_and_milestones_render_german_and_english() -> None:
+    _clear_i18n_caches()
+    fake_request = Request(
+        {'type': 'http', 'method': 'GET', 'path': '/studio/1', 'headers': []}
+    )
+    talk = SimpleNamespace(
+        id=1,
+        title='Intro to VEditor',
+        event_id=7,
+        event=SimpleNamespace(name='FOSSASIA'),
+        room='Track 1',
+        start=datetime(2026, 3, 10, 10, 0, tzinfo=UTC),
+        end=datetime(2026, 3, 10, 10, 30, tzinfo=UTC),
+        status='pending_intro_outro',
+        speaker_email=None,
+        speaker_emails=[],
+        cut_by_email=None,
+        cut_at=None,
+        cut_start=None,
+        cut_end=None,
+        cut_segments=None,
+        handed_off_at=None,
+        jobs=[
+            SimpleNamespace(
+                status='running',
+                progress_pct=50,
+                estimated_remaining=12,
+                elapsed_time=5,
+            )
+        ],
+        include_intro=True,
+        intro_source='generated',
+        custom_intro_path='',
+        include_outro=False,
+        outro_source='custom',
+        custom_outro_path='',
+    )
+    ctx_base = {
+        'request': fake_request,
+        'talk': talk,
+        'duration_seconds': 1800,
+        'media_assets': [],
+        'final_asset': None,
+        'preview_urls': [],
+        'is_speaker': False,
+        'viewer_email': None,
+        'is_other_organizer_talk': True,
+        'is_from_admin': False,
+        'back_url': '/studio',
+        'user': CurrentUser(
+            user_id=1,
+            client_id=None,
+            email='admin@example.com',
+            display_name='Admin',
+            role=AuthRole.ADMIN,
+            source='cookie',
+            event_ids=[],
+        ),
+        'supported_locales': i18n.SUPPORTED_LOCALES,
+    }
+
+    tokens_de = i18n.set_current_locale('de')
+    try:
+        milestones_de = get_evaluated_milestones('preview')
+        html_de = templating.templates.get_template('studio.html.jinja').render(
+            **ctx_base,
+            milestones=milestones_de,
+            locale='de',
+        )
+    finally:
+        i18n.reset_current_locale(tokens_de)
+
+    assert milestones_de[1]['title'] == 'Zeitstempelprüfung'
+    assert 'Vor-/Abspann ausstehend' in html_de
+    assert 'Eröffnungs-Intro' in html_de
+    assert 'ÜBERGABE AN VORTRAGENDE' in html_de
+    assert 'Pipeline-Meilensteine' in html_de
+    assert 'Bearbeitungsmodus aktivieren' in html_de
+    assert '~12 Sekunden verbleibend' in html_de
+    assert (
+        'Ansicht des Vortrags eines anderen Organisators (<strong>FOSSASIA</strong>).'
+        ' Bearbeitung und Pipeline-Aktionen sind gesperrt.'
+    ) in html_de
+    assert 'E-Mail-Adressen der Vortragenden (kommagetrennt)' in html_de
+
+    tokens_en = i18n.set_current_locale('en')
+    try:
+        milestones_en = get_evaluated_milestones('preview')
+        html_en = templating.templates.get_template('studio.html.jinja').render(
+            **ctx_base,
+            milestones=milestones_en,
+            locale='en',
+        )
+    finally:
+        i18n.reset_current_locale(tokens_en)
+
+    assert milestones_en[1]['title'] == 'Timestamp Review'
+    assert 'Pending Bumpers' in html_en
+    assert 'Opening Intro' in html_en
+    assert 'Pipeline Milestones' in html_en
+    assert '~12 seconds remaining' in html_en
+
+
+def test_recording_studio_template_renders_german_and_english() -> None:
+    _clear_i18n_caches()
+    fake_request = Request(
+        {
+            'type': 'http',
+            'method': 'GET',
+            'path': '/studio/recordings/5',
+            'headers': [],
+        }
+    )
+    talk = SimpleNamespace(
+        id=42,
+        title='Keynote Session',
+        start=datetime(2026, 3, 10, 9, 0, tzinfo=UTC),
+        end=datetime(2026, 3, 10, 9, 30, tzinfo=UTC),
+        speaker_email='speaker@example.com',
+        speaker_emails=['speaker@example.com'],
+    )
+    ctx_base = {
+        'request': fake_request,
+        'user': None,
+        'recording': SimpleNamespace(
+            id=5,
+            room='Main Hall',
+            status=RecordingStatus.READY,
+            recording_start=datetime(2026, 3, 10, 8, 55, tzinfo=UTC),
+            duration_seconds=3661,
+        ),
+        'room_talks': [talk],
+        'matched_by_id': {
+            42: SimpleNamespace(
+                talk_id=42,
+                overlap_fraction=0.85,
+                is_full=False,
+                cut_start_offset=300,
+                cut_end_offset=2100,
+            )
+        },
+        'can_mutate': True,
+        'supported_locales': i18n.SUPPORTED_LOCALES,
+    }
+
+    tokens_de = i18n.set_current_locale('de')
+    try:
+        html_de = templating.templates.get_template(
+            'recording_studio.html.jinja'
+        ).render(**ctx_base, locale='de')
+    finally:
+        i18n.reset_current_locale(tokens_de)
+
+    assert 'Aufnahmestudio — Main Hall' in html_de
+    assert 'Aufnahmeinformationen' in html_de
+    assert '10.03.2026 um 08:55 UTC' in html_de
+    assert 'Bereit' in html_de
+    assert '85% Überschneidung' in html_de
+    assert 'Eröffnungs-Intro' in html_de
+    assert 'Auswahl freigeben & übergeben' in html_de
+
+    tokens_en = i18n.set_current_locale('en')
+    try:
+        html_en = templating.templates.get_template(
+            'recording_studio.html.jinja'
+        ).render(**ctx_base, locale='en')
+    finally:
+        i18n.reset_current_locale(tokens_en)
+
+    assert 'Recording Studio — Main Hall' in html_en
+    assert 'Mar 10, 2026 at 08:55 UTC' in html_en
+    assert '85% overlap' in html_en
+    assert 'Approve & Handoff Selected' in html_en
+
+
+def test_de_js_catalog_includes_studio_and_modal_strings() -> None:
+    _clear_i18n_caches()
+    client = TestClient(app)
+    resp = client.get('/i18n/de.js')
+    assert resp.status_code == 200
+    assert 'Schnitt %(num)d (%(duration)s)' in resp.text
+    assert '~%(num)d Sekunde verbleibend' in resp.text
+    assert '~%(num)d Sekunden verbleibend' in resp.text
+    assert (
+        '%(num)d Vortrag erfolgreich freigegeben und mit Video verknüpft!' in resp.text
+    )
+    assert '%(name)s (Wird hochgeladen…)' in resp.text
+    assert 'Abbrechen' in resp.text
+    assert 'Bestätigen' in resp.text
+    assert '"Queued": "In Warteschlange"' in resp.text
+    assert '"Running": "Läuft"' in resp.text
+    assert '"Cancelled": "Abgebrochen"' in resp.text
+    assert (
+        "Viewing another organizer's talk (%(event)s). Editing and pipeline actions are locked."
+        in resp.text
+    )
+
+
+def test_studio_template_localized_handoff_date_and_asset_badges() -> None:
+    _clear_i18n_caches()
+    fake_request = Request(
+        {'type': 'http', 'method': 'GET', 'path': '/studio/1', 'headers': []}
+    )
+    talk_pending = SimpleNamespace(
+        id=1,
+        title='Handoff Talk',
+        event_id=7,
+        event=SimpleNamespace(name='FOSSASIA'),
+        room='Track 1',
+        start=datetime(2026, 10, 14, 10, 0, tzinfo=UTC),
+        end=datetime(2026, 10, 14, 10, 30, tzinfo=UTC),
+        status='pending_bounds',
+        speaker_email='speaker@example.com',
+        speaker_emails=['speaker@example.com'],
+        cut_by_email=None,
+        cut_at=None,
+        cut_start=None,
+        cut_end=None,
+        cut_segments=None,
+        handed_off_at=datetime(2026, 10, 14, 12, 30, tzinfo=UTC),
+        jobs=[],
+        include_intro=False,
+        intro_source='generated',
+        custom_intro_path='',
+        include_outro=False,
+        outro_source='generated',
+        custom_outro_path='',
+    )
+    talk_done = SimpleNamespace(**{**talk_pending.__dict__, 'status': 'done'})
+    assets = [
+        {
+            'label': 'Master Video (Final)',
+            'category': 'final',
+            'url': '/studio/media/1/final/final.mp4',
+        },
+        {
+            'label': 'Preview Video',
+            'category': 'preview',
+            'url': '/studio/media/1/preview/preview.mp4',
+        },
+        {
+            'label': 'Raw Recording',
+            'category': 'raw',
+            'url': '/studio/media/1/raw/raw.mp4',
+        },
+        {
+            'label': 'Custom Extra',
+            'category': 'extra_clip',
+            'url': '/studio/media/1/extra/extra.mp4',
+        },
+    ]
+    ctx_base = {
+        'request': fake_request,
+        'duration_seconds': 1800,
+        'media_assets': assets,
+        'final_asset': assets[0],
+        'preview_urls': [assets[0]['url']],
+        'is_speaker': False,
+        'viewer_email': None,
+        'is_other_organizer_talk': False,
+        'is_from_admin': False,
+        'back_url': '/studio',
+        'milestones': [],
+        'user': CurrentUser(
+            user_id=1,
+            client_id=None,
+            email='admin@example.com',
+            display_name='Admin',
+            role=AuthRole.ADMIN,
+            source='cookie',
+            event_ids=[],
+        ),
+        'supported_locales': i18n.SUPPORTED_LOCALES,
+    }
+
+    tokens_de = i18n.set_current_locale('de')
+    try:
+        html_pending_de = templating.templates.get_template('studio.html.jinja').render(
+            **ctx_base, talk=talk_pending, locale='de'
+        )
+        html_done_de = templating.templates.get_template('studio.html.jinja').render(
+            **ctx_base, talk=talk_done, locale='de'
+        )
+    finally:
+        i18n.reset_current_locale(tokens_de)
+
+    assert '14.10.2026 um 12:30 UTC' in html_pending_de
+    assert 'VORSCHAU' in html_done_de
+    assert 'ROH' in html_done_de
+    assert 'EXTRA_CLIP' in html_done_de
+
+    tokens_en = i18n.set_current_locale('en')
+    try:
+        html_pending_en = templating.templates.get_template('studio.html.jinja').render(
+            **ctx_base, talk=talk_pending, locale='en'
+        )
+        html_done_en = templating.templates.get_template('studio.html.jinja').render(
+            **ctx_base, talk=talk_done, locale='en'
+        )
+    finally:
+        i18n.reset_current_locale(tokens_en)
+
+    assert 'Oct 14, 2026 at 12:30 UTC' in html_pending_en
+    assert 'PREVIEW' in html_done_en
+    assert 'RAW' in html_done_en
+    assert 'EXTRA_CLIP' in html_done_en
+
+
+def test_api_error_detail_respects_request_locale() -> None:
+    _clear_i18n_caches()
+    client = TestClient(app)
+
+    res_de = client.post(
+        '/users/request-organizer',
+        json={'note': 'too short'},
+        headers={'Cookie': f'{i18n.LOCALE_COOKIE_NAME}=de'},
+    )
+    assert res_de.status_code == 401
+    assert res_de.json()['detail'] == 'Authentifizierung erforderlich'
+
+    res_en = client.post(
+        '/users/request-organizer',
+        json={'note': 'too short'},
+        headers={'Cookie': f'{i18n.LOCALE_COOKIE_NAME}=en'},
+    )
+    assert res_en.status_code == 401
+    assert res_en.json()['detail'] == 'Authentication required'
+
+    media_de = client.get(
+        '/studio/media/1/bogus/a.mp4',
+        headers={'Cookie': f'{i18n.LOCALE_COOKIE_NAME}=de'},
+    )
+    assert media_de.status_code == 404
+    assert media_de.json()['detail'] == 'Medien nicht gefunden'
+
+    media_en = client.get(
+        '/studio/media/1/bogus/a.mp4',
+        headers={'Cookie': f'{i18n.LOCALE_COOKIE_NAME}=en'},
+    )
+    assert media_en.status_code == 404
+    assert media_en.json()['detail'] == 'Media not found'
+
+
+def test_studio_speaker_notices_and_js_catalog_render_german_and_english() -> None:
+    _clear_i18n_caches()
+    fake_request = Request(
+        {'type': 'http', 'method': 'GET', 'path': '/studio/1', 'headers': []}
+    )
+    base_talk = {
+        'id': 1,
+        'title': 'Co-Speaker Talk',
+        'event_id': 7,
+        'event': SimpleNamespace(name='FOSSASIA'),
+        'room': 'Track 1',
+        'start': datetime(2026, 10, 14, 10, 0, tzinfo=UTC),
+        'end': datetime(2026, 10, 14, 10, 30, tzinfo=UTC),
+        'speaker_email': 'alice@example.com',
+        'speaker_emails': ['alice@example.com', 'bob@example.com'],
+        'cut_by_email': 'alice@example.com',
+        'cut_at': datetime(2026, 10, 14, 12, 30, tzinfo=UTC),
+        'cut_start': 0.0,
+        'cut_end': 60.0,
+        'cut_segments': None,
+        'handed_off_at': None,
+        'jobs': [],
+        'include_intro': False,
+        'intro_source': 'generated',
+        'custom_intro_path': '',
+        'include_outro': False,
+        'outro_source': 'generated',
+        'custom_outro_path': '',
+    }
+    speaker_user = CurrentUser(
+        user_id=2,
+        client_id=None,
+        email='bob@example.com',
+        display_name='Bob',
+        role=AuthRole.SPEAKER,
+        source='cookie',
+        event_ids=[],
+    )
+    ctx_base = {
+        'request': fake_request,
+        'duration_seconds': 1800,
+        'media_assets': [],
+        'final_asset': None,
+        'preview_urls': [],
+        'is_speaker': True,
+        'viewer_email': 'bob@example.com',
+        'is_other_organizer_talk': False,
+        'is_from_admin': False,
+        'back_url': '/studio',
+        'milestones': [],
+        'user': speaker_user,
+        'supported_locales': i18n.SUPPORTED_LOCALES,
+    }
+
+    talk_cutting = SimpleNamespace(**{**base_talk, 'status': 'cutting'})
+    talk_cutting_anon = SimpleNamespace(
+        **{**base_talk, 'status': 'cutting', 'cut_by_email': None}
+    )
+    talk_transcoding = SimpleNamespace(**{**base_talk, 'status': 'transcoding'})
+    talk_preview = SimpleNamespace(**{**base_talk, 'status': 'preview'})
+    talk_preview_anon = SimpleNamespace(
+        **{**base_talk, 'status': 'preview', 'cut_by_email': None}
+    )
+    talk_done_single = SimpleNamespace(
+        **{
+            **base_talk,
+            'status': 'done',
+            'speaker_emails': ['bob@example.com'],
+            'cut_by_email': 'bob@example.com',
+        }
+    )
+
+    tokens_de = i18n.set_current_locale('de')
+    try:
+        tpl = templating.templates.get_template('studio.html.jinja')
+        html_cutting_de = tpl.render(**ctx_base, talk=talk_cutting, locale='de')
+        html_cutting_anon_de = tpl.render(
+            **ctx_base, talk=talk_cutting_anon, locale='de'
+        )
+        html_transcoding_de = tpl.render(**ctx_base, talk=talk_transcoding, locale='de')
+        html_preview_de = tpl.render(**ctx_base, talk=talk_preview, locale='de')
+        html_preview_anon_de = tpl.render(
+            **ctx_base, talk=talk_preview_anon, locale='de'
+        )
+        html_done_single_de = tpl.render(**ctx_base, talk=talk_done_single, locale='de')
+    finally:
+        i18n.reset_current_locale(tokens_de)
+
+    assert (
+        'Eine andere vortragende Person (<strong>alice@example.com</strong>) '
+        'hat gerade eine Bearbeitung eingereicht und die Vorschau wird noch '
+        'gerendert. Bitte schauen Sie in Kürze noch einmal vorbei.'
+    ) in html_cutting_de
+    assert (
+        'Eine andere vortragende Person hat gerade eine Bearbeitung eingereicht '
+        'und die Vorschau wird noch gerendert. Bitte schauen Sie in Kürze noch '
+        'einmal vorbei.'
+    ) in html_cutting_anon_de
+    assert (
+        'Dieses Video wurde bereits von einer mitvortragenden Person bearbeitet '
+        'und freigegeben. Bearbeitungen sind gesperrt'
+    ) in html_transcoding_de
+    assert (
+        'Bereits bearbeitet von <strong>alice@example.com</strong> am '
+        '<time datetime="2026-10-14T12:30:00+00:00">14.10.2026 um 12:30 UTC</time>.'
+    ) in html_preview_de
+    assert (
+        'Bereits bearbeitet von <strong>einer mitvortragenden Person</strong> am '
+        '<time datetime="2026-10-14T12:30:00+00:00">14.10.2026 um 12:30 UTC</time>.'
+    ) in html_preview_anon_de
+    assert (
+        'Dieses Video wurde bereits bearbeitet und freigegeben. '
+        'Bearbeitungen sind gesperrt'
+    ) in html_done_single_de
+
+    tokens_en = i18n.set_current_locale('en')
+    try:
+        tpl = templating.templates.get_template('studio.html.jinja')
+        html_cutting_en = tpl.render(**ctx_base, talk=talk_cutting, locale='en')
+        html_preview_en = tpl.render(**ctx_base, talk=talk_preview, locale='en')
+    finally:
+        i18n.reset_current_locale(tokens_en)
+
+    assert (
+        'Another speaker (<strong>alice@example.com</strong>) just submitted an '
+        'edit and the preview is still rendering.'
+    ) in html_cutting_en
+    assert (
+        'Already edited by <strong>alice@example.com</strong> on '
+        '<time datetime="2026-10-14T12:30:00+00:00">Oct 14, 2026 at 12:30 UTC</time>.'
+    ) in html_preview_en
+
+    client = TestClient(app)
+    resp = client.get('/i18n/de.js')
+    assert resp.status_code == 200
+    payload = resp.text.split('window.VEDITOR_I18N = ', 1)[1].split(';\n', 1)[0]
+    translations = json.loads(payload)
+    assert translations['Edit Currently Processing'] == (
+        'Bearbeitung wird derzeit verarbeitet'
+    )
+    assert translations['Video Already Finalized'] == 'Video bereits finalisiert'
+    assert translations['Edit Already Exists'] == 'Bearbeitung bereits vorhanden'
+    assert translations['Change the edit'] == 'Bearbeitung ändern'
+    assert (
+        translations['Keep / review current edit']
+        == 'Aktuelle Bearbeitung behalten / prüfen'
+    )
 
 
 def test_de_po_catalog_complete_and_valid() -> None:

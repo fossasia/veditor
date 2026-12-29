@@ -80,6 +80,22 @@ def format_timecode_filter(seconds: float | None) -> str:
 _env.filters['timecode'] = format_timecode_filter
 
 
+def format_datetime_utc(dt: datetime | None) -> str:
+    if dt is None:
+        return ''
+    utc_dt = dt.astimezone(UTC) if dt.tzinfo else dt.replace(tzinfo=UTC)
+    locale = app_i18n.get_current_locale()
+    date_str = format_date(utc_dt, format='medium', locale=locale)
+    time_str = utc_dt.strftime('%H:%M')
+    return app_i18n.gettext('%(date)s at %(time)s UTC') % {
+        'date': date_str,
+        'time': time_str,
+    }
+
+
+_env.filters['format_datetime_utc'] = format_datetime_utc
+
+
 def babel_date_filter(value: date | datetime | None, fmt: str = 'medium') -> str:
     if value is None:
         return ''
