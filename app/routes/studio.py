@@ -693,7 +693,7 @@ def get_talk_media_default(
     storage: Annotated[StorageBackend, Depends(get_storage_backend)],
 ) -> FileResponse:
     talk = _authorize_studio_talk(
-        talk_id, request, db, not_found_detail='Media not found'
+        talk_id, request, db, not_found_detail=_('Media not found')
     )
 
     safe_filename = Path(filename).name
@@ -720,7 +720,7 @@ def get_talk_media_default(
                 filename=download_filename,
                 headers={'Cache-Control': 'no-store'},
             )
-    raise HTTPException(status_code=404, detail='Media not found')
+    raise HTTPException(status_code=404, detail=_('Media not found'))
 
 
 @router.get('/media/{talk_id}/{category}/{filename}')
@@ -734,7 +734,7 @@ def get_talk_media_categorized(
 ) -> FileResponse:
     safe_category = Path(category).name
     if safe_category not in ALLOWED_MEDIA_CATEGORIES:
-        raise HTTPException(status_code=404, detail='Media not found')
+        raise HTTPException(status_code=404, detail=_('Media not found'))
 
     talk = None
     # Final published media on completed talks is public for agendas and webhook consumers.
@@ -751,18 +751,21 @@ def get_talk_media_categorized(
             user = _get_authenticated_user_from_cookie(request, db)
             client = get_optional_ui_client(request, db)
             if not raw_sso and not user and not client:
-                raise HTTPException(status_code=404, detail='Media not found')
+                raise HTTPException(status_code=404, detail=_('Media not found'))
 
     # All other categories and non-done states require studio authentication.
     if not talk:
         talk = _authorize_studio_talk(
-            talk_id, request, db, not_found_detail='Media not found'
+            talk_id, request, db, not_found_detail=_('Media not found')
         )
 
     safe_filename = Path(filename).name
     key = f'{talk_id}/{safe_category}/{safe_filename}'
     if not storage.exists(key):
-        raise HTTPException(status_code=404, detail=f'Media {key} not found')
+        raise HTTPException(
+            status_code=404,
+            detail=_('Media %(key)s not found') % {'key': key},
+        )
     path = storage.get(key)
 
     download_filename = (
@@ -797,7 +800,7 @@ def get_talk_waveform(
     if category and filename:
         safe_category = Path(category).name
         if safe_category not in ALLOWED_MEDIA_CATEGORIES:
-            raise HTTPException(status_code=404, detail='Media not found')
+            raise HTTPException(status_code=404, detail=_('Media not found'))
         cand = f'{talk_id}/{safe_category}/{Path(filename).name}'
         if storage.exists(cand):
             media_key = cand
@@ -854,13 +857,13 @@ def studio(
         if not raw_sso:
             raise HTTPException(
                 status_code=HTTPStatus.UNAUTHORIZED,
-                detail='Invalid or expired SSO token',
+                detail=_('Invalid or expired SSO token'),
             )
         sso_payload = decode_sso_token(raw_sso)
         if not sso_payload:
             raise HTTPException(
                 status_code=HTTPStatus.UNAUTHORIZED,
-                detail='Invalid or expired SSO token',
+                detail=_('Invalid or expired SSO token'),
             )
         if (
             sso_payload.scope_type == SSOScopeType.TALK
@@ -868,7 +871,7 @@ def studio(
         ):
             raise HTTPException(
                 status_code=HTTPStatus.FORBIDDEN,
-                detail='SSO token is not authorized for this talk',
+                detail=_('SSO token is not authorized for this talk'),
             )
         if sso_payload.scope_type == SSOScopeType.EVENT or (
             sso_payload.role == AuthRole.SPEAKER and sso_payload.email is not None
@@ -876,7 +879,7 @@ def studio(
             talk_obj = db.scalar(select(models.Talk).where(models.Talk.id == talk_id))
             if not talk_obj:
                 raise HTTPException(
-                    status_code=HTTPStatus.NOT_FOUND, detail='Talk not found'
+                    status_code=HTTPStatus.NOT_FOUND, detail=_('Talk not found')
                 )
             if not is_sso_talk_authorized(
                 sso_payload.scope_type,
@@ -886,10 +889,10 @@ def studio(
                 talk_obj,
             ):
                 detail = (
-                    'SSO token is not authorized for this event'
+                    _('SSO token is not authorized for this event')
                     if sso_payload.scope_type == SSOScopeType.EVENT
                     and talk_obj.event_id != sso_payload.scope_id
-                    else 'SSO token is not authorized for this talk'
+                    else _('SSO token is not authorized for this talk')
                 )
                 raise HTTPException(status_code=HTTPStatus.FORBIDDEN, detail=detail)
 
@@ -904,13 +907,15 @@ def studio(
     if 'api_key' in request.query_params:
         raise HTTPException(
             status_code=HTTPStatus.UNAUTHORIZED,
-            detail="Query parameter 'api_key' is not supported. Please provide X-API-Key header or veditor_api_key cookie.",
+            detail=_(
+                "Query parameter 'api_key' is not supported. Please provide X-API-Key header or veditor_api_key cookie."
+            ),
         )
 
     if request.headers.get('X-API-Key') and client is None:
         raise HTTPException(
             status_code=HTTPStatus.UNAUTHORIZED,
-            detail='Invalid API Key. Please verify your credentials.',
+            detail=_('Invalid API Key. Please verify your credentials.'),
         )
 
     if not user and not sso_user and client is None:
@@ -1517,7 +1522,7 @@ def get_recording_studio(
         if not raw_sso or not sso_payload:
             raise HTTPException(
                 status_code=HTTPStatus.UNAUTHORIZED,
-                detail='Invalid or expired SSO token',
+                detail=_('Invalid or expired SSO token'),
             )
         _authorize_studio_recording(
             recording_id,
@@ -1537,7 +1542,7 @@ def get_recording_studio(
             status_code=HTTPStatus.FOUND,
         )
 
-    recording, _ = _authorize_studio_recording(
+    recording, _rec_user = _authorize_studio_recording(
         recording_id,
         request,
         db,
@@ -1546,7 +1551,7 @@ def get_recording_studio(
 
     room_talks = _get_recording_room_talks(db, recording)
 
-    _, _, matched = get_recording_match_context(recording, room_talks)
+    _rec_start, _dur, matched = get_recording_match_context(recording, room_talks)
     matched_by_id = {m.talk_id: m for m in matched}
 
     can_mutate = user is not None or sso_payload is not None
@@ -1582,7 +1587,7 @@ def stream_recording_video(
     storage: Annotated[StorageBackend, Depends(get_storage_backend)],
 ) -> Response:
     """Stream recording video for HTML5 playback."""
-    recording, _ = _authorize_studio_recording(recording_id, request, db)
+    recording, _rec_user = _authorize_studio_recording(recording_id, request, db)
 
     media_key: str | None = None
     if recording.storage_key and storage.exists(recording.storage_key):
@@ -1597,7 +1602,7 @@ def stream_recording_video(
     if media_key is None:
         raise HTTPException(
             status_code=HTTPStatus.NOT_FOUND,
-            detail='Recording video not found or not yet available',
+            detail=_('Recording video not found or not yet available'),
         )
 
     return FileResponse(

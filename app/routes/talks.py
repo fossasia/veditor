@@ -391,7 +391,9 @@ def get_talk(
             talk_filters.append(models.Talk.event_id.in_(user.event_ids))
         talk = db.scalar(select(models.Talk).where(*talk_filters))
     if not talk or (user.is_machine and not user.has_event_access(talk.event_id)):
-        raise HTTPException(status_code=HTTPStatus.NOT_FOUND, detail='Talk not found')
+        raise HTTPException(
+            status_code=HTTPStatus.NOT_FOUND, detail=_('Talk not found')
+        )
     check_talk_access(talk, user, db)
 
     candidate_keys = [
@@ -431,7 +433,9 @@ def get_talk_jobs(
             talk_filters.append(models.Talk.event_id.in_(user.event_ids))
         talk = db.scalar(select(models.Talk).where(*talk_filters))
     if not talk or (user.is_machine and not user.has_event_access(talk.event_id)):
-        raise HTTPException(status_code=HTTPStatus.NOT_FOUND, detail='Talk not found')
+        raise HTTPException(
+            status_code=HTTPStatus.NOT_FOUND, detail=_('Talk not found')
+        )
     check_talk_access(talk, user, db)
     jobs = list(
         db.scalars(

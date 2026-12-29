@@ -62,7 +62,7 @@
             {% if recording.recording_start %}
             <div class="rec-meta-item">
               <span class="rec-meta-label">{{ _('Start Time') }}</span>
-              <span class="rec-meta-value">{{ recording.recording_start.strftime('%Y-%m-%d %H:%M:%S') }} UTC</span>
+              <span class="rec-meta-value">{{ recording.recording_start | format_datetime_utc }}</span>
             </div>
             {% endif %}
             {% if recording.duration_seconds %}

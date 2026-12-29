@@ -631,6 +631,7 @@ def test_recording_studio_template_renders_german_and_english() -> None:
 
     assert 'Aufnahmestudio — Main Hall' in html_de
     assert 'Aufnahmeinformationen' in html_de
+    assert '10.03.2026 um 08:55 UTC' in html_de
     assert 'Bereit' in html_de
     assert '85% Überschneidung' in html_de
     assert 'Eröffnungs-Intro' in html_de
@@ -645,6 +646,7 @@ def test_recording_studio_template_renders_german_and_english() -> None:
         i18n.reset_current_locale(tokens_en)
 
     assert 'Recording Studio — Main Hall' in html_en
+    assert 'Mar 10, 2026 at 08:55 UTC' in html_en
     assert '85% overlap' in html_en
     assert 'Approve & Handoff Selected' in html_en
 
@@ -801,6 +803,20 @@ def test_api_error_detail_respects_request_locale() -> None:
     )
     assert res_en.status_code == 401
     assert res_en.json()['detail'] == 'Authentication required'
+
+    media_de = client.get(
+        '/studio/media/1/bogus/a.mp4',
+        headers={'Cookie': f'{i18n.LOCALE_COOKIE_NAME}=de'},
+    )
+    assert media_de.status_code == 404
+    assert media_de.json()['detail'] == 'Medien nicht gefunden'
+
+    media_en = client.get(
+        '/studio/media/1/bogus/a.mp4',
+        headers={'Cookie': f'{i18n.LOCALE_COOKIE_NAME}=en'},
+    )
+    assert media_en.status_code == 404
+    assert media_en.json()['detail'] == 'Media not found'
 
 
 def test_studio_speaker_notices_and_js_catalog_render_german_and_english() -> None:

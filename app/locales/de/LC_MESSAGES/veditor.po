@@ -48,10 +48,11 @@ msgid "User is not authorized to access this event"
 msgstr "Der Benutzer ist nicht berechtigt, auf diese Veranstaltung zuzugreifen"
 
 #: app/auth.py:604 app/routes/reviews.py:47 app/routes/studio.py:126
-#: app/routes/studio.py:794 app/routes/studio.py:926 app/routes/talks.py:483
-#: app/routes/talks.py:553 app/routes/talks.py:676 app/routes/talks.py:850
-#: app/routes/talks.py:951 app/routes/talks.py:1278 app/routes/talks.py:1335
-#: app/routes/talks.py:1509
+#: app/routes/studio.py:797 app/routes/studio.py:882 app/routes/studio.py:931
+#: app/routes/talks.py:395 app/routes/talks.py:437 app/routes/talks.py:487
+#: app/routes/talks.py:557 app/routes/talks.py:680 app/routes/talks.py:854
+#: app/routes/talks.py:955 app/routes/talks.py:1282 app/routes/talks.py:1339
+#: app/routes/talks.py:1513
 msgid "Talk not found"
 msgstr "Vortrag nicht gefunden"
 
@@ -363,7 +364,7 @@ msgstr ""
 msgid "SSO sessions cannot request organizer access"
 msgstr "SSO-Sitzungen können keinen Organisator-Zugriff anfordern"
 
-#: app/routes/auth.py:848 app/routes/studio.py:1438
+#: app/routes/auth.py:848 app/routes/studio.py:1443
 msgid "Authentication required"
 msgstr "Authentifizierung erforderlich"
 
@@ -413,7 +414,7 @@ msgstr ""
 "Der Link zum Zurücksetzen des Passworts ist ungültig, abgelaufen oder "
 "wurde bereits verwendet."
 
-#: app/routes/reviews.py:59 app/routes/reviews.py:75 app/routes/talks.py:688
+#: app/routes/reviews.py:59 app/routes/reviews.py:75 app/routes/talks.py:692
 msgid "Operation requires minimum role 'organizer'"
 msgstr "Diese Aktion erfordert mindestens die Rolle „organizer“"
 
@@ -468,110 +469,148 @@ msgstr "Transkodieren & Veröffentlichen"
 msgid "Final quality master encode & upload"
 msgstr "Finale Master-Kodierung & Upload"
 
-#: app/routes/studio.py:935 app/routes/studio.py:974
+#: app/routes/studio.py:696 app/routes/studio.py:723 app/routes/studio.py:737
+#: app/routes/studio.py:754 app/routes/studio.py:759 app/routes/studio.py:803
+msgid "Media not found"
+msgstr "Medien nicht gefunden"
+
+#: app/routes/studio.py:767
+#, python-format
+msgid "Media %(key)s not found"
+msgstr "Medien %(key)s nicht gefunden"
+
+#: app/routes/studio.py:860 app/routes/studio.py:866 app/routes/studio.py:1525
+msgid "Invalid or expired SSO token"
+msgstr "Ungültiges oder abgelaufenes SSO-Token"
+
+#: app/routes/studio.py:874 app/routes/studio.py:895
+msgid "SSO token is not authorized for this talk"
+msgstr "Das SSO-Token ist für diesen Vortrag nicht autorisiert"
+
+#: app/routes/studio.py:892
+msgid "SSO token is not authorized for this event"
+msgstr "Das SSO-Token ist für diese Veranstaltung nicht autorisiert"
+
+#: app/routes/studio.py:911
+msgid ""
+"Query parameter 'api_key' is not supported. Please provide X-API-Key "
+"header or veditor_api_key cookie."
+msgstr ""
+"Der Abfrageparameter „api_key“ wird nicht unterstützt. Bitte verwenden Sie "
+"den Header „X-API-Key“ oder das Cookie „veditor_api_key“."
+
+#: app/routes/studio.py:918
+msgid "Invalid API Key. Please verify your credentials."
+msgstr "Ungültiger API-Schlüssel. Bitte überprüfen Sie Ihre Zugangsdaten."
+
+#: app/routes/studio.py:940 app/routes/studio.py:979
 msgid "Master Video (Final)"
 msgstr "Master-Video (Final)"
 
-#: app/routes/studio.py:936
+#: app/routes/studio.py:941
 msgid "Preview Video"
 msgstr "Vorschauvideo"
 
-#: app/routes/studio.py:937 app/routes/studio.py:964
+#: app/routes/studio.py:942 app/routes/studio.py:969
 msgid "Raw Recording"
 msgstr "Rohaufnahme"
 
-#: app/routes/studio.py:1070
+#: app/routes/studio.py:1075
 msgid "You do not have the permission to access that page"
 msgstr "Sie sind nicht berechtigt, auf diese Seite zuzugreifen"
 
-#: app/routes/studio.py:1096 app/routes/studio.py:1099
+#: app/routes/studio.py:1101 app/routes/studio.py:1104
 msgid "Speaker review window must be a positive integer"
 msgstr "Das Prüfungsfenster für Vortragende muss eine positive ganze Zahl sein"
 
-#: app/routes/studio.py:1114
+#: app/routes/studio.py:1119
 #, python-format
 msgid "Invalid date format: '%(value)s', expected YYYY-MM-DD"
 msgstr "Ungültiges Datumsformat: „%(value)s“, erwartet wird JJJJ-MM-TT"
 
-#: app/routes/studio.py:1130
+#: app/routes/studio.py:1135
 #, python-format
 msgid "Invalid timezone: '%(value)s'"
 msgstr "Ungültige Zeitzone: „%(value)s“"
 
-#: app/routes/studio.py:1213
+#: app/routes/studio.py:1218
 msgid "Event name is required."
 msgstr "Veranstaltungsname ist erforderlich."
 
-#: app/routes/studio.py:1228 app/routes/studio.py:1311
+#: app/routes/studio.py:1233 app/routes/studio.py:1316
 msgid "End date must be greater than or equal to start date."
 msgstr "Das Enddatum muss größer oder gleich dem Startdatum sein."
 
-#: app/routes/studio.py:1395
+#: app/routes/studio.py:1400
 msgid "Recording not found"
 msgstr "Aufnahme nicht gefunden"
 
-#: app/routes/studio.py:1406 app/routes/studio.py:1419
-#: app/routes/studio.py:1433
+#: app/routes/studio.py:1411 app/routes/studio.py:1424
+#: app/routes/studio.py:1438
 msgid "Not authorized to access this recording"
 msgstr "Nicht berechtigt, auf diese Aufnahme zuzugreifen"
 
-#: app/routes/studio.py:1427
+#: app/routes/studio.py:1432
 msgid "A human organizer or administrator is required"
 msgstr "Ein menschlicher Organisator oder Administrator ist erforderlich"
 
-#: app/routes/studio.py:1623 app/routes/talks.py:857
+#: app/routes/studio.py:1605
+msgid "Recording video not found or not yet available"
+msgstr "Aufnahmevideo nicht gefunden oder noch nicht verfügbar"
+
+#: app/routes/studio.py:1628 app/routes/talks.py:861
 msgid "Bumper kind must be 'intro' or 'outro'"
 msgstr "Der Bumper-Typ muss „intro“ oder „outro“ sein"
 
-#: app/routes/studio.py:1666
+#: app/routes/studio.py:1671
 msgid "Recording media is not ready yet"
 msgstr "Die Aufnahmedatei ist noch nicht bereit"
 
-#: app/routes/studio.py:1671
+#: app/routes/studio.py:1676
 msgid "At least one talk must be selected"
 msgstr "Mindestens ein Vortrag muss ausgewählt werden"
 
-#: app/routes/studio.py:1680
+#: app/routes/studio.py:1685
 msgid "Recording duration is unavailable"
 msgstr "Die Aufnahmedauer ist nicht verfügbar"
 
-#: app/routes/studio.py:1750 app/routes/talks.py:910
+#: app/routes/studio.py:1755 app/routes/talks.py:914
 #, python-format
 msgid "%(kind)s clip rejected: %(error)s"
 msgstr "%(kind)s-Clip abgelehnt: %(error)s"
 
-#: app/routes/studio.py:1778
+#: app/routes/studio.py:1783
 msgid "No valid talks could be approved"
 msgstr "Es konnten keine gültigen Vorträge freigegeben werden"
 
-#: app/routes/studio.py:1816
+#: app/routes/studio.py:1821
 msgid "Recording is still being staged"
 msgstr "Die Aufnahme wird noch vorbereitet"
 
-#: app/routes/studio.py:1821
+#: app/routes/studio.py:1826
 msgid "Recording is already attached"
 msgstr "Die Aufnahme ist bereits verknüpft"
 
-#: app/routes/talks.py:490 app/routes/talks.py:1516
+#: app/routes/talks.py:494 app/routes/talks.py:1520
 #, python-format
 msgid "Cannot ingest recording for talk in status '%(status)s'"
 msgstr "Aufnahme kann für Vortrag im Status „%(status)s“ nicht importiert werden"
 
-#: app/routes/talks.py:560
+#: app/routes/talks.py:564
 #, python-format
 msgid "Cannot approve/reject talk in status '%(status)s'"
 msgstr ""
 "Vortrag im Status „%(status)s“ kann nicht freigegeben oder abgelehnt "
 "werden"
 
-#: app/routes/talks.py:695
+#: app/routes/talks.py:699
 #, python-format
 msgid "Cannot submit cut bounds for talk in status '%(status)s'"
 msgstr ""
 "Schnittgrenzen können für Vortrag im Status „%(status)s“ nicht "
 "übermittelt werden"
 
-#: app/routes/talks.py:715
+#: app/routes/talks.py:719
 msgid ""
 "This talk was updated since you loaded it; please review the latest edit "
 "before submitting"
@@ -579,30 +618,30 @@ msgstr ""
 "Dieser Vortrag wurde seit dem Laden aktualisiert; bitte prüfen Sie die "
 "neueste Bearbeitung vor dem Absenden"
 
-#: app/routes/talks.py:718
+#: app/routes/talks.py:722
 msgid "This talk was already edited by another speaker"
 msgstr ""
 "Dieser Vortrag wurde bereits von einer anderen vortragenden Person "
 "bearbeitet"
 
-#: app/routes/talks.py:727
+#: app/routes/talks.py:731
 msgid "Talk has no detected raw duration; cannot validate cut bounds"
 msgstr ""
 "Für den Vortrag wurde keine Rohdauer erkannt; Schnittgrenzen können nicht"
 " geprüft werden"
 
-#: app/routes/talks.py:738
+#: app/routes/talks.py:742
 #, python-format
 msgid "Cut bounds [%(start)ss, %(end)ss] exceed raw file duration %(duration).3fs"
 msgstr ""
 "Schnittgrenzen [%(start)ss, %(end)ss] überschreiten die Rohdateidauer von"
 " %(duration).3fs"
 
-#: app/routes/talks.py:752
+#: app/routes/talks.py:756
 msgid "No raw recording found for talk"
 msgstr "Keine Rohaufnahme für diesen Vortrag gefunden"
 
-#: app/routes/talks.py:828
+#: app/routes/talks.py:832
 msgid ""
 "Cut processing queue is temporarily unavailable; cut bounds were not "
 "queued. Please try again."
@@ -610,12 +649,12 @@ msgstr ""
 "Die Schnitt-Warteschlange ist vorübergehend nicht verfügbar; "
 "Schnittgrenzen wurden nicht eingereiht. Bitte versuchen Sie es erneut."
 
-#: app/routes/talks.py:903
+#: app/routes/talks.py:907
 #, python-format
 msgid "Custom %(kind)s clip path is required"
 msgstr "Pfad für benutzerdefinierten %(kind)s-Clip ist erforderlich"
 
-#: app/routes/talks.py:959
+#: app/routes/talks.py:963
 #, python-format
 msgid ""
 "Cannot handoff talk in status '%(status)s'; talk must be in "
@@ -624,7 +663,7 @@ msgstr ""
 "Vortrag im Status „%(status)s“ kann nicht übergeben werden; der Vortrag "
 "muss sich im Status „pending_intro_outro“ oder „pending_bounds“ befinden"
 
-#: app/routes/talks.py:1003
+#: app/routes/talks.py:1007
 msgid ""
 "Handoff email cannot be sent for talks synced from Eventyay (managed via "
 "SSO)"
@@ -632,43 +671,43 @@ msgstr ""
 "Für aus Eventyay synchronisierte Vorträge kann keine Übergabe-E-Mail "
 "gesendet werden (Verwaltung über SSO)"
 
-#: app/routes/talks.py:1009
+#: app/routes/talks.py:1013
 msgid "speaker_email is required to resend handoff email"
 msgstr "speaker_email ist erforderlich, um die Übergabe-E-Mail erneut zu senden"
 
-#: app/routes/talks.py:1022
+#: app/routes/talks.py:1026
 msgid "A handoff email was sent recently; please wait before resending"
 msgstr ""
 "Kürzlich wurde bereits eine Übergabe-E-Mail gesendet; bitte warten Sie "
 "vor dem erneuten Senden"
 
-#: app/routes/talks.py:1081
+#: app/routes/talks.py:1085
 msgid "Handoff email queue is temporarily unavailable; please try again."
 msgstr ""
 "Die E-Mail-Warteschlange für die Übergabe ist vorübergehend nicht "
 "verfügbar; bitte versuchen Sie es erneut."
 
-#: app/routes/talks.py:1330
+#: app/routes/talks.py:1334
 msgid "SSO sessions are not permitted to modify talk metadata"
 msgstr "SSO-Sitzungen dürfen keine Vortragsmetadaten ändern"
 
-#: app/routes/talks.py:1348
+#: app/routes/talks.py:1352
 msgid "Talk title cannot be empty"
 msgstr "Der Vortragstitel darf nicht leer sein"
 
-#: app/routes/talks.py:1358
+#: app/routes/talks.py:1362
 msgid "Talk start time cannot be empty"
 msgstr "Die Startzeit des Vortrags darf nicht leer sein"
 
-#: app/routes/talks.py:1363
+#: app/routes/talks.py:1367
 msgid "Talk end time cannot be empty"
 msgstr "Die Endzeit des Vortrags darf nicht leer sein"
 
-#: app/routes/talks.py:1371
+#: app/routes/talks.py:1375
 msgid "Talk end time must be after start time"
 msgstr "Die Endzeit des Vortrags muss nach der Startzeit liegen"
 
-#: app/routes/talks.py:1389
+#: app/routes/talks.py:1393
 msgid "A talk with this title and start time already exists for this event"
 msgstr ""
 "Ein Vortrag mit diesem Titel und dieser Startzeit existiert für diese "
