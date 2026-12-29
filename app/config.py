@@ -211,26 +211,35 @@ class SettingDefinition:
     step: float | None = None
 
 
+def N_(message: str) -> str:
+    """Identity marker so Babel extracts static configuration strings without runtime coupling."""
+    return message
+
+
 SYSTEM_SETTING_DEFINITIONS: dict[str, SettingDefinition] = {
     'speaker_magic_link_expire_hours': SettingDefinition(
         key='speaker_magic_link_expire_hours',
-        title='Speaker Review Magic Link Expiry',
-        description='Default expiration window (in hours) for speaker review magic links sent via email.',
+        title=N_('Speaker Review Magic Link Expiry'),
+        description=N_(
+            'Default expiration window (in hours) for speaker review magic links sent via email.'
+        ),
         default_value=168,
         value_type=int,
         input_type='select',
         options=(
-            ('24', '1 day (24 hours)'),
-            ('72', '3 days (72 hours)'),
-            ('168', '7 days (168 hours) - Default'),
-            ('336', '14 days (336 hours)'),
-            ('720', '30 days (720 hours)'),
+            ('24', N_('1 day (24 hours)')),
+            ('72', N_('3 days (72 hours)')),
+            ('168', N_('7 days (168 hours) - Default')),
+            ('336', N_('14 days (336 hours)')),
+            ('720', N_('30 days (720 hours)')),
         ),
     ),
     'detect_duration_tolerance_seconds': SettingDefinition(
         key='detect_duration_tolerance_seconds',
-        title='Schedule Time Margin',
-        description='Allowed difference between the scheduled talk time and the video recording length.',
+        title=N_('Schedule Time Margin'),
+        description=N_(
+            'Allowed difference between the scheduled talk time and the video recording length.'
+        ),
         default_value=300.0,
         value_type=float,
         input_type='range',
@@ -238,52 +247,58 @@ SYSTEM_SETTING_DEFINITIONS: dict[str, SettingDefinition] = {
         max_value=1800.0,
         step=30.0,
         options=(
-            ('60.0', 'Strict (1 minute)'),
-            ('180.0', 'Moderate (3 minutes)'),
-            ('300.0', 'Standard (5 minutes) - Default'),
-            ('600.0', 'Relaxed (10 minutes)'),
-            ('900.0', 'Wide (15 minutes)'),
-            ('1800.0', 'Maximum (30 minutes)'),
+            ('60.0', N_('Strict (1 minute)')),
+            ('180.0', N_('Moderate (3 minutes)')),
+            ('300.0', N_('Standard (5 minutes) - Default')),
+            ('600.0', N_('Relaxed (10 minutes)')),
+            ('900.0', N_('Wide (15 minutes)')),
+            ('1800.0', N_('Maximum (30 minutes)')),
         ),
     ),
     'loudness_target_lufs': SettingDefinition(
         key='loudness_target_lufs',
-        title='Speech Volume Level',
-        description='Standardized loudness level for speech so all recorded talks have even, balanced audio.',
+        title=N_('Speech Volume Level'),
+        description=N_(
+            'Standardized loudness level for speech so all recorded talks have even, balanced audio.'
+        ),
         default_value=-16.0,
         value_type=float,
         min_value=-70.0,
         max_value=-5.0,
         options=(
-            ('-14.0', 'Loud (-14 LUFS - for noisy venues or mobile)'),
-            ('-16.0', 'Standard Web (-16 LUFS - Recommended / Default)'),
-            ('-18.0', 'Cinematic (-18 LUFS)'),
-            ('-23.0', 'European Broadcast (-23 LUFS - EBU R128)'),
-            ('-24.0', 'US Broadcast (-24 LUFS - ATSC A/85)'),
+            ('-14.0', N_('Loud (-14 LUFS - for noisy venues or mobile)')),
+            ('-16.0', N_('Standard Web (-16 LUFS - Recommended / Default)')),
+            ('-18.0', N_('Cinematic (-18 LUFS)')),
+            ('-23.0', N_('European Broadcast (-23 LUFS - EBU R128)')),
+            ('-24.0', N_('US Broadcast (-24 LUFS - ATSC A/85)')),
         ),
     ),
     'default_preview_preset': SettingDefinition(
         key='default_preview_preset',
-        title='Draft Video Preview Quality',
-        description='Quality and resolution profile used for generating quick draft previews in the editor.',
+        title=N_('Draft Video Preview Quality'),
+        description=N_(
+            'Quality and resolution profile used for generating quick draft previews in the editor.'
+        ),
         default_value='small_video',
         value_type=str,
         options=(
-            ('small_video', 'Standard Draft (320x180, Fastest) - Default'),
-            ('big_video', 'High Detail Draft (640x360, Sharper)'),
+            ('small_video', N_('Standard Draft (320x180, Fastest) - Default')),
+            ('big_video', N_('High Detail Draft (640x360, Sharper)')),
         ),
     ),
     'default_transcode_preset': SettingDefinition(
         key='default_transcode_preset',
-        title='Final Video Export Quality',
-        description='Resolution and quality profile used when rendering the finished published video.',
+        title=N_('Final Video Export Quality'),
+        description=N_(
+            'Resolution and quality profile used when rendering the finished published video.'
+        ),
         default_value='1080p_default',
         value_type=str,
         options=(
-            ('480p', 'SD (480p)'),
-            ('720p', 'HD (720p, Standard)'),
-            ('1080p_default', 'Full HD (1080p, High Quality) - Default'),
-            ('1440p', 'QHD (1440p)'),
+            ('480p', N_('SD (480p)')),
+            ('720p', N_('HD (720p, Standard)')),
+            ('1080p_default', N_('Full HD (1080p, High Quality) - Default')),
+            ('1440p', N_('QHD (1440p)')),
             # ("4k_master", "Ultra HD (4K Master)"),
         ),
     ),
