@@ -6,8 +6,10 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
+from contextlib import closing
 from decimal import ROUND_CEILING, Decimal
 from html.parser import HTMLParser
+from http.client import HTTPResponse
 from pathlib import Path
 from typing import BinaryIO
 from urllib.request import Request
@@ -21,6 +23,8 @@ from .storage import StorageBackend
 
 
 logger = logging.getLogger(__name__)
+
+MAX_CONFIRM_HTML_BYTES = 1024 * 1024
 
 
 class IngestPathRejectedError(ValueError):
@@ -369,65 +373,22 @@ def download_media_url(url: str, output_path: Path) -> Path:
     }
 
     req = Request(resolved_url, headers=headers)
+    chunk_size = 64 * 1024  # 64 KB chunk
 
-    try:
-        resp = opener.open(req, timeout=120)
-
-        # Handle Google Drive large-file virus scan confirmation page
-        content_type = resp.headers.get('Content-Type', '').lower()
-        if 'text/html' in content_type:
-            resp_url = resp.geturl().lower()
-            if (
-                'drive.google.com' in resolved_url
-                or 'drive.google.com' in resp_url
-                or 'drive.usercontent.google.com' in resp_url
-            ):
-                body = resp.read().decode('utf-8', errors='ignore')
-                parser = _DriveFormParser()
-                parser.feed(body)
-                confirm_url = None
-                if parser.action:
-                    query = urllib.parse.urlencode(parser.inputs)
-                    confirm_url = f'{parser.action}?{query}' if query else parser.action
-                elif parser.download_link:
-                    confirm_url = urllib.parse.urljoin(
-                        'https://drive.google.com', parser.download_link
-                    )
-
-                if confirm_url:
-                    req_confirm = Request(confirm_url, headers=headers)
-                    resp = opener.open(req_confirm, timeout=120)
-                else:
-                    raise ValueError(
-                        'Google Drive returned an HTML page without a valid download confirmation action.'
-                    )
-            else:
-                parsed_netloc = urllib.parse.urlsplit(url).netloc.lower()
-                if 'youtube.com' in parsed_netloc or 'youtu.be' in parsed_netloc:
-                    raise ValueError(
-                        'YouTube watch/stream links are web pages, not direct video files. '
-                        'Please provide a direct video URL (.mp4), Google Drive, or Dropbox link.'
-                    )
-                raise ValueError(
-                    f'The provided URL returned a web page ({content_type}) instead of a direct video stream. '
-                    'Please ensure the link points directly to a video file, Google Drive, or Dropbox.'
-                )
-
+    def _write_media_stream(active_resp: HTTPResponse) -> None:
         downloaded_bytes = 0
-        chunk_size = 64 * 1024  # 64 KB chunk
-
         # storage-boundary-exempt: write downloaded media stream to staging file
         with open(temp_target, 'wb') as f_out:
             first_chunk = True
             while True:
-                chunk = resp.read(chunk_size)
+                chunk = active_resp.read(chunk_size)
                 if not chunk:
                     break
                 if first_chunk:
                     first_chunk = False
-                    stripped = chunk.lstrip()
-                    if stripped.startswith(
-                        (b'<!DOCTYPE', b'<html', b'<HTML', b'<?xml')
+                    normalized = chunk.removeprefix(b'\xef\xbb\xbf').lstrip().lower()
+                    if normalized.startswith(
+                        (b'<!doctype', b'<html', b'<?xml', b'<!--')
                     ):
                         raise ValueError(
                             'URL response contains HTML web markup rather than a video file. '
@@ -442,6 +403,83 @@ def download_media_url(url: str, output_path: Path) -> Path:
 
         if downloaded_bytes == 0:
             raise ValueError(f"Downloaded media from '{url}' is empty (0 bytes)")
+
+    try:
+        confirm_url: str | None = None
+        with closing(opener.open(req, timeout=120)) as resp:
+            # Handle Google Drive large-file virus scan confirmation page
+            content_type = resp.headers.get('Content-Type', '').lower()
+            if 'text/html' in content_type:
+                resp_url = resp.geturl().lower()
+                if (
+                    'drive.google.com' in resolved_url
+                    or 'drive.google.com' in resp_url
+                    or 'drive.usercontent.google.com' in resp_url
+                ):
+                    base_url = resp.geturl() or resolved_url
+                    confirm_limit = (
+                        min(MAX_CONFIRM_HTML_BYTES, max_bytes)
+                        if max_bytes > 0
+                        else MAX_CONFIRM_HTML_BYTES
+                    )
+                    raw_body = resp.read(confirm_limit + 1)
+                    if len(raw_body) > confirm_limit:
+                        raise ValueError(
+                            f'Google Drive confirmation page exceeded maximum allowed size of {confirm_limit} bytes'
+                        )
+                    body = raw_body.decode('utf-8', errors='ignore')
+                    parser = _DriveFormParser()
+                    parser.feed(body)
+                    if parser.action:
+                        action_url = urllib.parse.urljoin(base_url, parser.action)
+                        parsed_action = urllib.parse.urlsplit(action_url)
+                        merged_params = dict(
+                            urllib.parse.parse_qsl(
+                                parsed_action.query, keep_blank_values=True
+                            )
+                        )
+                        merged_params.update(parser.inputs)
+                        confirm_url = urllib.parse.urlunsplit(
+                            parsed_action._replace(
+                                query=urllib.parse.urlencode(merged_params)
+                            )
+                        )
+                    elif parser.download_link:
+                        confirm_url = urllib.parse.urljoin(
+                            base_url, parser.download_link
+                        )
+                    else:
+                        raise ValueError(
+                            'Google Drive returned an HTML page without a valid download confirmation action.'
+                        )
+                else:
+                    parsed_netloc = urllib.parse.urlsplit(url).netloc.lower()
+                    if 'youtube.com' in parsed_netloc or 'youtu.be' in parsed_netloc:
+                        raise ValueError(
+                            'YouTube watch/stream links are web pages, not direct video files. '
+                            'Please provide a direct video URL (.mp4), Google Drive, or Dropbox link.'
+                        )
+                    raise ValueError(
+                        f'The provided URL returned a web page ({content_type}) instead of a direct video stream. '
+                        'Please ensure the link points directly to a video file, Google Drive, or Dropbox.'
+                    )
+            else:
+                _write_media_stream(resp)
+
+        if confirm_url is not None:
+            req_confirm = Request(confirm_url, headers=headers)
+            with closing(opener.open(req_confirm, timeout=120)) as confirm_resp:
+                confirm_content_type = confirm_resp.headers.get(
+                    'Content-Type', ''
+                ).lower()
+                if (
+                    'text/html' in confirm_content_type
+                    or 'application/xhtml+xml' in confirm_content_type
+                ):
+                    raise ValueError(
+                        f'Google Drive confirmation returned a web page ({confirm_content_type}) instead of a direct video stream.'
+                    )
+                _write_media_stream(confirm_resp)
 
         # Atomically replace destination path
         temp_target.replace(output_path)
