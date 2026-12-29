@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 from . import models
 from .consts import AuthRole, AuthSource, SSOScopeType
 from .db import SessionLocal, get_db
+from .i18n import gettext as _
 from .security import (
     decode_access_token,
     decode_session_token,
@@ -431,14 +432,14 @@ def get_current_user(
 
         raise HTTPException(
             status_code=HTTPStatus.UNAUTHORIZED,
-            detail='Invalid or expired access token',
+            detail=_('Invalid or expired access token'),
             headers={'WWW-Authenticate': 'Bearer'},
         )
 
     # 5. No credentials present
     raise HTTPException(
         status_code=HTTPStatus.UNAUTHORIZED,
-        detail='Not authenticated',
+        detail=_('Not authenticated'),
         headers={'WWW-Authenticate': 'Bearer'},
     )
 
@@ -456,7 +457,8 @@ def require_role(min_role: AuthRole) -> Callable[[CurrentUser], CurrentUser]:
         if user.role.rank < min_role.rank:
             raise HTTPException(
                 status_code=HTTPStatus.FORBIDDEN,
-                detail=f"Operation requires minimum role '{min_role}'",
+                detail=_("Operation requires minimum role '%(role)s'")
+                % {'role': min_role},
             )
         return user
 
@@ -496,13 +498,13 @@ def check_event_access(
         if not user.has_event_access(event_id):
             raise HTTPException(
                 status_code=HTTPStatus.FORBIDDEN,
-                detail='Client is not authorized to access this event',
+                detail=_('Client is not authorized to access this event'),
             )
         event = db.scalar(select(models.Event).where(models.Event.id == event_id))
         if not event:
             raise HTTPException(
                 status_code=HTTPStatus.NOT_FOUND,
-                detail='Event not found',
+                detail=_('Event not found'),
             )
         return event
 
@@ -510,7 +512,7 @@ def check_event_access(
     if not event:
         raise HTTPException(
             status_code=HTTPStatus.NOT_FOUND,
-            detail='Event not found',
+            detail=_('Event not found'),
         )
 
     if user.source == AuthSource.SSO:
@@ -518,7 +520,7 @@ def check_event_access(
             return event
         raise HTTPException(
             status_code=HTTPStatus.FORBIDDEN,
-            detail='SSO session is not authorized to access this event',
+            detail=_('SSO session is not authorized to access this event'),
         )
 
     # Human administrator: unconditional access
@@ -531,7 +533,7 @@ def check_event_access(
 
     raise HTTPException(
         status_code=HTTPStatus.FORBIDDEN,
-        detail='User is not authorized to access this event',
+        detail=_('User is not authorized to access this event'),
     )
 
 
@@ -599,7 +601,7 @@ def check_talk_access(
     if not target_talk:
         raise HTTPException(
             status_code=HTTPStatus.NOT_FOUND,
-            detail='Talk not found',
+            detail=_('Talk not found'),
         )
 
     if user.source == AuthSource.SSO:
@@ -607,9 +609,9 @@ def check_talk_access(
             user.scope_type, user.scope_id, user.role, user.email, target_talk
         ):
             detail = (
-                'Unauthorized SSO scope'
+                _('Unauthorized SSO scope')
                 if user.scope_type not in (SSOScopeType.TALK, SSOScopeType.EVENT)
-                else 'SSO session is not authorized for this talk'
+                else _('SSO session is not authorized for this talk')
             )
             raise HTTPException(status_code=HTTPStatus.FORBIDDEN, detail=detail)
         if (
@@ -624,7 +626,7 @@ def check_talk_access(
         if not user.has_event_access(target_talk.event_id):
             raise HTTPException(
                 status_code=HTTPStatus.FORBIDDEN,
-                detail='Client is not authorized to access this talk',
+                detail=_('Client is not authorized to access this talk'),
             )
         return target_talk
 
@@ -643,7 +645,7 @@ def check_talk_access(
 
     raise HTTPException(
         status_code=HTTPStatus.FORBIDDEN,
-        detail='User is not authorized to access this talk',
+        detail=_('User is not authorized to access this talk'),
     )
 
 

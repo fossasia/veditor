@@ -2132,3 +2132,46 @@ def test_admin_users_pending_requests_filter(
 
     # 3. Filtered list preserves pending parameter in search form and links
     assert 'name="pending" value="true"' in res_filtered.text
+
+
+def test_admin_settings_localized_german(
+    client: TestClient, db_session: Session, setup_database: None
+) -> None:
+    """Admin settings route translates setting titles, descriptions, and options."""
+    admin = _create_test_user(
+        db_session, 'admin_de_settings@admin-test.com', role=AuthRole.ADMIN
+    )
+    client.cookies.set('veditor_session', create_session_token(admin.id, admin.role))
+    client.cookies.set('veditor_lang', 'de')
+
+    res = client.get('/admin/settings', headers={'Accept': 'text/html'})
+    assert res.status_code == 200
+    assert 'Plattform-Einstellungen' in res.text
+    assert 'Zeitplan-Toleranz' in res.text
+    assert 'Sprachlautstärke-Pegel' in res.text
+    assert 'Web-Standard (-16 LUFS - Empfohlen / Standard)' in res.text
+
+    save_default_desc = client.post(
+        '/admin/settings',
+        json={'key': 'loudness_target_lufs', 'value': '-20.0'},
+    )
+    assert save_default_desc.status_code == 200
+    default_data = save_default_desc.json()
+    assert default_data['title'] == 'Sprachlautstärke-Pegel'
+    assert default_data['description'] == (
+        'Standardisierter Lautheitspegel für Sprache, damit alle aufgezeichneten '
+        'Vorträge einen gleichmäßigen, ausgewogenen Ton haben.'
+    )
+
+    save_custom_desc = client.post(
+        '/admin/settings',
+        json={
+            'key': 'loudness_target_lufs',
+            'value': '-18.0',
+            'description': 'Custom venue loudness note',
+        },
+    )
+    assert save_custom_desc.status_code == 200
+    custom_data = save_custom_desc.json()
+    assert custom_data['title'] == 'Sprachlautstärke-Pegel'
+    assert custom_data['description'] == 'Custom venue loudness note'

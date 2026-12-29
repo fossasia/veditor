@@ -838,24 +838,24 @@ def request_organizer_role(
     ) or request.headers.get('X-SSO-Token'):
         raise HTTPException(
             status_code=HTTPStatus.FORBIDDEN,
-            detail='SSO sessions cannot request organizer access',
+            detail=_('SSO sessions cannot request organizer access'),
         )
 
     user = _get_authenticated_user_from_cookie(request, db)
     if not user:
         raise HTTPException(
             status_code=HTTPStatus.UNAUTHORIZED,
-            detail='Authentication required',
+            detail=_('Authentication required'),
         )
     if user.role != AuthRole.USER:
         raise HTTPException(
             status_code=HTTPStatus.BAD_REQUEST,
-            detail='Only standard users can request organizer access',
+            detail=_('Only standard users can request organizer access'),
         )
     if user.organizer_requested:
         raise HTTPException(
             status_code=HTTPStatus.CONFLICT,
-            detail='An organizer access request is already pending',
+            detail=_('An organizer access request is already pending'),
         )
 
     requested_at = datetime.now(UTC)
@@ -863,7 +863,7 @@ def request_organizer_role(
     if note_val and len(note_val) < 20:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-            detail='Note must be at least 20 characters.',
+            detail=_('Note must be at least 20 characters.'),
         )
 
     result = db.execute(
@@ -888,11 +888,11 @@ def request_organizer_role(
         if current_db_user and current_db_user.role != AuthRole.USER:
             raise HTTPException(
                 status_code=HTTPStatus.BAD_REQUEST,
-                detail='Only standard users can request organizer access',
+                detail=_('Only standard users can request organizer access'),
             )
         raise HTTPException(
             status_code=HTTPStatus.CONFLICT,
-            detail='An organizer access request is already pending',
+            detail=_('An organizer access request is already pending'),
         )
     db.commit()
     db.refresh(user)

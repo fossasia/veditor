@@ -38,6 +38,7 @@ from ..config import (
 from ..consts import AuthRole, TalkStatus
 from ..db import get_db
 from ..email import send_organizer_approved_email
+from ..i18n import gettext as _
 from ..models import User
 from ..queue import redis_conn
 from ..schemas import SystemSettingRead, UserRead
@@ -60,7 +61,7 @@ def _get_setting_options(
     if not defn:
         return []
     options = [
-        schemas.SystemSettingOption(value=v, label=lbl) for v, lbl in defn.options
+        schemas.SystemSettingOption(value=v, label=_(lbl)) for v, lbl in defn.options
     ]
     if key == 'default_preview_preset':
         existing_keys = {opt.value for opt in options}
@@ -104,9 +105,9 @@ def _get_all_settings_data(db: Session) -> list[schemas.SystemSettingRead]:
         results.append(
             schemas.SystemSettingRead(
                 key=def_key,
-                title=defn.title,
+                title=_(defn.title),
                 value=current_value,
-                description=defn.description,
+                description=_(defn.description),
                 updated_at=row.updated_at if row else None,
                 is_overridden=is_overridden,
                 default_value=str(defn.default_value),
@@ -721,9 +722,13 @@ async def update_setting(
         defn = SYSTEM_SETTING_DEFINITIONS.get(setting.key)
         return schemas.SystemSettingRead(
             key=setting.key,
-            title=defn.title if defn else None,
+            title=_(defn.title) if defn else None,
             value=setting.value,
-            description=setting.description,
+            description=(
+                _(defn.description)
+                if defn and setting.description in (None, defn.description)
+                else setting.description
+            ),
             updated_at=setting.updated_at,
             is_overridden=_is_setting_overridden(setting.value, defn),
             default_value=str(defn.default_value) if defn else None,

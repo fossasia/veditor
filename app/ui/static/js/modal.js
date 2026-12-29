@@ -50,9 +50,11 @@
 
     alert(opts) {
       const options = typeof opts === 'string' ? { message: opts } : (opts || {});
-      const title = options.title || (options.variant === 'danger' ? 'Error' : 'Notice');
+      const hasT = typeof window.t === 'function';
+      const title = options.title || (options.variant === 'danger' ? (hasT ? window.t('Error') : 'Error') : (hasT ? window.t('Notice') : 'Notice'));
       const message = options.message || '';
-      const confirmText = options.confirmText || 'OK';
+      const confirmText = options.confirmText || (hasT ? window.t('OK') : 'OK');
+      const closeLabel = hasT ? window.t('Close dialog') : 'Close dialog';
       const btnVariant = options.variant === 'danger' ? 'btn-danger' : 'btn-primary';
 
       return enqueueDynamicPrompt((resolve) => {
@@ -77,7 +79,7 @@
         closeBtn.type = 'button';
         closeBtn.className = 'btn btn-ghost btn-sm';
         closeBtn.setAttribute('data-modal-close', '');
-        closeBtn.setAttribute('aria-label', 'Close dialog');
+        closeBtn.setAttribute('aria-label', closeLabel);
         closeBtn.textContent = '✕';
         header.appendChild(titleEl);
         header.appendChild(closeBtn);
@@ -127,10 +129,12 @@
 
     confirm(opts) {
       const options = typeof opts === 'string' ? { message: opts } : (opts || {});
-      const title = options.title || 'Confirm Action';
-      const message = options.message || 'Are you sure you want to proceed?';
-      const confirmText = options.confirmText || 'Confirm';
-      const cancelText = options.cancelText || 'Cancel';
+      const hasT = typeof window.t === 'function';
+      const title = options.title || (hasT ? window.t('Confirm Action') : 'Confirm Action');
+      const message = options.message || (hasT ? window.t('Are you sure you want to proceed?') : 'Are you sure you want to proceed?');
+      const confirmText = options.confirmText || (hasT ? window.t('Confirm') : 'Confirm');
+      const cancelText = options.cancelText || (hasT ? window.t('Cancel') : 'Cancel');
+      const closeLabel = hasT ? window.t('Close dialog') : 'Close dialog';
       const btnVariant = options.variant === 'danger'
         ? 'btn-danger'
         : (options.variant === 'warning' ? 'btn-warning' : 'btn-primary');
@@ -159,7 +163,7 @@
         closeBtn.type = 'button';
         closeBtn.className = 'btn btn-ghost btn-sm';
         closeBtn.setAttribute('data-modal-close', '');
-        closeBtn.setAttribute('aria-label', 'Close dialog');
+        closeBtn.setAttribute('aria-label', closeLabel);
         closeBtn.textContent = '✕';
         header.appendChild(titleEl);
         header.appendChild(closeBtn);

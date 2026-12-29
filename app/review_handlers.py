@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 from . import models, schemas
 from . import tasks as app_tasks
 from .consts import JobKind, JobStatus, TalkStatus
+from .i18n import gettext as _
 from .states import advance
 from .storage import StorageBackend, cleanup_intermediates
 from .webhook import dispatch_talk_webhook
@@ -38,12 +39,15 @@ def _record_review_and_advance(
         ):
             raise HTTPException(
                 status_code=HTTPStatus.CONFLICT,
-                detail=f"Cannot approve talk: state has already advanced to '{talk.status}'",
+                detail=_(
+                    "Cannot approve talk: state has already advanced to '%(status)s'"
+                )
+                % {'status': talk.status},
             )
         if (talk.cut_start is None or talk.cut_end is None) and not talk.cut_segments:
             raise HTTPException(
                 status_code=HTTPStatus.BAD_REQUEST,
-                detail='Cannot approve a talk without cut bounds.',
+                detail=_('Cannot approve a talk without cut bounds.'),
             )
 
     try:

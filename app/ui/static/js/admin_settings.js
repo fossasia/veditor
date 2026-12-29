@@ -13,12 +13,15 @@ document.addEventListener('DOMContentLoaded', () => {
     if (updateInput && hiddenInput) hiddenInput.value = sec.toFixed(1);
     const effectiveSec = updateInput ? sec : (parseFloat(hiddenInput?.value) || sec);
     if (readout) {
-      readout.textContent = `${Math.round(effectiveSec / 60)} mins${effectiveSec === 300 ? ' (Default)' : ''}`;
+      const mins = Math.round(effectiveSec / 60);
+      readout.textContent = effectiveSec === 300
+        ? window.nt('%(num)d min (Default)', '%(num)d mins (Default)', mins)
+        : window.nt('%(num)d min', '%(num)d mins', mins);
     }
     if (badge) {
       const isDef = effectiveSec === 300;
       badge.className = `setting-badge ${isDef ? 'badge-default' : 'badge-custom'}`;
-      badge.textContent = isDef ? 'System Default' : 'Custom Override';
+      badge.textContent = isDef ? window.t('System Default') : window.t('Custom Override');
     }
     const isExact = PRESET_VALUES.includes(effectiveSec);
     presetPills.forEach((p) => p.classList.toggle('active', isExact && Number(p.dataset.index) === idx));
@@ -50,7 +53,7 @@ document.addEventListener('DOMContentLoaded', () => {
       sel.addEventListener('change', () => {
         const isDef = checkDefault(sel.value);
         b.className = `setting-badge ${isDef ? 'badge-default' : 'badge-custom'}`;
-        b.textContent = isDef ? 'System Default' : 'Custom Override';
+        b.textContent = isDef ? window.t('System Default') : window.t('Custom Override');
       });
     }
   });

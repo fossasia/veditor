@@ -15,6 +15,7 @@ from urllib.request import Request
 import av
 
 from .config import settings
+from .i18n import gettext as _
 from .schemas import RecordingIngestRequest
 from .storage import StorageBackend
 
@@ -44,11 +45,13 @@ def validate_media_file(path: Path) -> None:
         with av.open(str(path)) as container:
             has_video = any(s.type == 'video' for s in container.streams)
     except av.FFmpegError as exc:
-        raise IngestPathRejectedError(f'Invalid media file: {exc}') from exc
+        raise IngestPathRejectedError(
+            _('Invalid media file: %(error)s') % {'error': exc}
+        ) from exc
 
     if not has_video:
         raise IngestPathRejectedError(
-            'File is not a valid video (no video stream found)'
+            _('File is not a valid video (no video stream found)')
         )
 
 
@@ -161,7 +164,10 @@ def stage_uploaded_bumper(
                 total_bytes += len(chunk)
                 if total_bytes > max_size:
                     raise BumperUploadTooLargeError(
-                        f'Bumper file exceeds maximum allowed size of {max_size} bytes'
+                        _(
+                            'Bumper file exceeds maximum allowed size of %(max_size)s bytes'
+                        )
+                        % {'max_size': max_size}
                     )
                 f_out.write(chunk)
 
@@ -207,7 +213,7 @@ def stage_custom_clip(
     then stage it into {talk_id}/{stage}/{stage}.mp4 in storage.
     """
     if not path_str or '\0' in path_str:
-        raise IngestPathRejectedError('Invalid path')
+        raise IngestPathRejectedError(_('Invalid path'))
 
     roots = [Path(r).resolve() for r in settings.ingest_roots]
     resolved_path = None
@@ -240,12 +246,14 @@ def stage_custom_clip(
             pass
     else:
         raise IngestPathRejectedError(
-            f'custom_{stage}_path must be an absolute ingest path or staging key'
+            _('custom_%(stage)s_path must be an absolute ingest path or staging key')
+            % {'stage': stage}
         )
 
     if not resolved_path or not resolved_path.is_file():
         raise IngestPathRejectedError(
-            f'Invalid or missing custom {stage} path: outside allowed ingest roots'
+            _('Invalid or missing custom %(stage)s path: outside allowed ingest roots')
+            % {'stage': stage}
         )
 
     validate_media_file(resolved_path)

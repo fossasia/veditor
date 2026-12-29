@@ -54,6 +54,7 @@ from ..consts import (
     normalize_speaker_emails,
 )
 from ..db import get_db
+from ..i18n import gettext as _
 from ..ingest import (
     BumperUploadTooLargeError,
     IngestPathRejectedError,
@@ -390,7 +391,9 @@ def get_talk(
             talk_filters.append(models.Talk.event_id.in_(user.event_ids))
         talk = db.scalar(select(models.Talk).where(*talk_filters))
     if not talk or (user.is_machine and not user.has_event_access(talk.event_id)):
-        raise HTTPException(status_code=HTTPStatus.NOT_FOUND, detail='Talk not found')
+        raise HTTPException(
+            status_code=HTTPStatus.NOT_FOUND, detail=_('Talk not found')
+        )
     check_talk_access(talk, user, db)
 
     candidate_keys = [
@@ -430,7 +433,9 @@ def get_talk_jobs(
             talk_filters.append(models.Talk.event_id.in_(user.event_ids))
         talk = db.scalar(select(models.Talk).where(*talk_filters))
     if not talk or (user.is_machine and not user.has_event_access(talk.event_id)):
-        raise HTTPException(status_code=HTTPStatus.NOT_FOUND, detail='Talk not found')
+        raise HTTPException(
+            status_code=HTTPStatus.NOT_FOUND, detail=_('Talk not found')
+        )
     check_talk_access(talk, user, db)
     jobs = list(
         db.scalars(
@@ -478,13 +483,16 @@ def ingest_recording(
     """
     talk = db.scalar(select(models.Talk).where(models.Talk.id == talk_id))
     if not talk or (user.is_machine and not user.has_event_access(talk.event_id)):
-        raise HTTPException(status_code=HTTPStatus.NOT_FOUND, detail='Talk not found')
+        raise HTTPException(
+            status_code=HTTPStatus.NOT_FOUND, detail=_('Talk not found')
+        )
     check_event_access(talk.event_id, user, db)
 
     if talk.status != TalkStatus.WAITING_FILES:
         raise HTTPException(
             status_code=HTTPStatus.CONFLICT,
-            detail=f"Cannot ingest recording for talk in status '{talk.status}'",
+            detail=_("Cannot ingest recording for talk in status '%(status)s'")
+            % {'status': talk.status},
         )
 
     try:
@@ -545,13 +553,16 @@ def approve_talk(
         select(models.Talk).where(models.Talk.id == talk_id).with_for_update()
     )
     if not talk or (user.is_machine and not user.has_event_access(talk.event_id)):
-        raise HTTPException(status_code=HTTPStatus.NOT_FOUND, detail='Talk not found')
+        raise HTTPException(
+            status_code=HTTPStatus.NOT_FOUND, detail=_('Talk not found')
+        )
     check_event_access(talk.event_id, user, db)
 
     if talk.status != TalkStatus.PENDING_APPROVAL:
         raise HTTPException(
             status_code=HTTPStatus.CONFLICT,
-            detail=f"Cannot approve/reject talk in status '{talk.status}'",
+            detail=_("Cannot approve/reject talk in status '%(status)s'")
+            % {'status': talk.status},
         )
 
     decision = payload.decision if payload else 'approve'
@@ -665,7 +676,9 @@ def submit_cut_bounds(
         select(models.Talk).where(models.Talk.id == talk_id).with_for_update()
     )
     if not talk or (user.is_machine and not user.has_event_access(talk.event_id)):
-        raise HTTPException(status_code=HTTPStatus.NOT_FOUND, detail='Talk not found')
+        raise HTTPException(
+            status_code=HTTPStatus.NOT_FOUND, detail=_('Talk not found')
+        )
     is_speaker = user.source == AuthSource.SSO or user.role == AuthRole.SPEAKER
     if is_speaker:
         check_talk_access(talk, user, db, commit_promotion=False)
@@ -676,13 +689,15 @@ def submit_cut_bounds(
         ):
             raise HTTPException(
                 status_code=HTTPStatus.FORBIDDEN,
-                detail="Operation requires minimum role 'organizer'",
+                detail=_("Operation requires minimum role 'organizer'"),
             )
         check_event_access(talk.event_id, user, db)
 
     if talk.status not in (TalkStatus.PENDING_BOUNDS, TalkStatus.NEEDS_WORK):
         return _cut_conflict_response(
-            talk, f"Cannot submit cut bounds for talk in status '{talk.status}'"
+            talk,
+            _("Cannot submit cut bounds for talk in status '%(status)s'")
+            % {'status': talk.status},
         )
 
     if is_speaker or 'expected_cut_at' in payload.model_fields_set:
@@ -700,9 +715,11 @@ def submit_cut_bounds(
             )
             return _cut_conflict_response(
                 talk,
-                'This talk was updated since you loaded it; please review the latest edit before submitting'
+                _(
+                    'This talk was updated since you loaded it; please review the latest edit before submitting'
+                )
                 if same_editor
-                else 'This talk was already edited by another speaker',
+                else _('This talk was already edited by another speaker'),
             )
 
     parsed_segs = payload.parsed_segments()
@@ -711,7 +728,7 @@ def submit_cut_bounds(
     if talk.raw_duration_seconds is None:
         raise HTTPException(
             status_code=HTTPStatus.UNPROCESSABLE_CONTENT,
-            detail='Talk has no detected raw duration; cannot validate cut bounds',
+            detail=_('Talk has no detected raw duration; cannot validate cut bounds'),
         )
 
     if (
@@ -721,8 +738,14 @@ def submit_cut_bounds(
         raise HTTPException(
             status_code=HTTPStatus.UNPROCESSABLE_CONTENT,
             detail=(
-                f'Cut bounds [{cut_start_s}s, {cut_end_s}s] exceed '
-                f'raw file duration {talk.raw_duration_seconds:.3f}s'
+                _(
+                    'Cut bounds [%(start)ss, %(end)ss] exceed raw file duration %(duration).3fs'
+                )
+                % {
+                    'start': cut_start_s,
+                    'end': cut_end_s,
+                    'duration': talk.raw_duration_seconds,
+                }
             ),
         )
 
@@ -730,7 +753,7 @@ def submit_cut_bounds(
     if not raw_keys:
         raise HTTPException(
             status_code=HTTPStatus.BAD_REQUEST,
-            detail='No raw recording found for talk',
+            detail=_('No raw recording found for talk'),
         )
     raw_key = raw_keys[0]
 
@@ -805,7 +828,9 @@ def submit_cut_bounds(
             db.commit()
         raise HTTPException(
             status_code=HTTPStatus.SERVICE_UNAVAILABLE,
-            detail='Cut processing queue is temporarily unavailable; cut bounds were not queued. Please try again.',
+            detail=_(
+                'Cut processing queue is temporarily unavailable; cut bounds were not queued. Please try again.'
+            ),
         ) from exc
 
     return schemas.TalkRead.model_validate(talk)
@@ -825,13 +850,15 @@ def upload_bumper_file(
     """Upload a custom bumper and return an opaque key understood by assembly."""
     talk = db.scalar(select(models.Talk).where(models.Talk.id == talk_id))
     if not talk or (user.is_machine and not user.has_event_access(talk.event_id)):
-        raise HTTPException(status_code=HTTPStatus.NOT_FOUND, detail='Talk not found')
+        raise HTTPException(
+            status_code=HTTPStatus.NOT_FOUND, detail=_('Talk not found')
+        )
     check_event_access(talk.event_id, user, db)
 
     if kind not in ('intro', 'outro'):
         raise HTTPException(
             status_code=HTTPStatus.BAD_REQUEST,
-            detail="Bumper kind must be 'intro' or 'outro'",
+            detail=_("Bumper kind must be 'intro' or 'outro'"),
         )
 
     try:
@@ -877,14 +904,15 @@ def _apply_intro_outro_config(
                 # this guard keeps `path` a `str` for stage_custom_clip.
                 raise HTTPException(
                     status_code=HTTPStatus.BAD_REQUEST,
-                    detail=f'Custom {kind} clip path is required',
+                    detail=_('Custom %(kind)s clip path is required') % {'kind': kind},
                 )
             try:
                 stage_custom_clip(talk.id, path, kind, storage)
             except IngestPathRejectedError as exc:
                 raise HTTPException(
                     status_code=HTTPStatus.BAD_REQUEST,
-                    detail=f'{kind.title()} clip rejected: {exc}',
+                    detail=_('%(kind)s clip rejected: %(error)s')
+                    % {'kind': kind.title(), 'error': exc},
                 ) from exc
 
     talk.include_intro = payload.include_intro
@@ -923,13 +951,18 @@ def handoff_talk(
         select(models.Talk).where(models.Talk.id == talk_id).with_for_update()
     )
     if not talk or (user.is_machine and not user.has_event_access(talk.event_id)):
-        raise HTTPException(status_code=HTTPStatus.NOT_FOUND, detail='Talk not found')
+        raise HTTPException(
+            status_code=HTTPStatus.NOT_FOUND, detail=_('Talk not found')
+        )
     check_event_access(talk.event_id, user, db)
 
     if talk.status not in (TalkStatus.PENDING_INTRO_OUTRO, TalkStatus.PENDING_BOUNDS):
         raise HTTPException(
             status_code=HTTPStatus.CONFLICT,
-            detail=f"Cannot handoff talk in status '{talk.status}'; talk must be in 'pending_intro_outro' or 'pending_bounds'",
+            detail=_(
+                "Cannot handoff talk in status '%(status)s'; talk must be in 'pending_intro_outro' or 'pending_bounds'"
+            )
+            % {'status': talk.status},
         )
 
     prior_status = talk.status
@@ -970,12 +1003,14 @@ def handoff_talk(
         if is_eventyay:
             raise HTTPException(
                 status_code=HTTPStatus.BAD_REQUEST,
-                detail='Handoff email cannot be sent for talks synced from Eventyay (managed via SSO)',
+                detail=_(
+                    'Handoff email cannot be sent for talks synced from Eventyay (managed via SSO)'
+                ),
             )
         if not talk.speaker_emails:
             raise HTTPException(
                 status_code=HTTPStatus.BAD_REQUEST,
-                detail='speaker_email is required to resend handoff email',
+                detail=_('speaker_email is required to resend handoff email'),
             )
 
     now = datetime.now(UTC)
@@ -988,7 +1023,7 @@ def handoff_talk(
     ):
         raise HTTPException(
             status_code=HTTPStatus.TOO_MANY_REQUESTS,
-            detail='A handoff email was sent recently; please wait before resending',
+            detail=_('A handoff email was sent recently; please wait before resending'),
         )
 
     is_initial_handoff = talk.status == TalkStatus.PENDING_INTRO_OUTRO
@@ -1046,7 +1081,9 @@ def handoff_talk(
                 db.commit()
             raise HTTPException(
                 status_code=HTTPStatus.SERVICE_UNAVAILABLE,
-                detail='Handoff email queue is temporarily unavailable; please try again.',
+                detail=_(
+                    'Handoff email queue is temporarily unavailable; please try again.'
+                ),
             ) from exc
 
     if is_initial_handoff:
@@ -1241,7 +1278,9 @@ def abort_talk(
         select(models.Talk).where(models.Talk.id == talk_id).with_for_update()
     )
     if not talk or (user.is_machine and not user.has_event_access(talk.event_id)):
-        raise HTTPException(status_code=HTTPStatus.NOT_FOUND, detail='Talk not found')
+        raise HTTPException(
+            status_code=HTTPStatus.NOT_FOUND, detail=_('Talk not found')
+        )
     check_event_access(talk.event_id, user, db)
 
     _cancel_talk_jobs(talk.id, storage)
@@ -1292,11 +1331,13 @@ def update_talk(
     if user.is_sso:
         raise HTTPException(
             status_code=HTTPStatus.FORBIDDEN,
-            detail='SSO sessions are not permitted to modify talk metadata',
+            detail=_('SSO sessions are not permitted to modify talk metadata'),
         )
     talk = db.scalar(select(models.Talk).where(models.Talk.id == talk_id))
     if not talk or (user.is_machine and not user.has_event_access(talk.event_id)):
-        raise HTTPException(status_code=HTTPStatus.NOT_FOUND, detail='Talk not found')
+        raise HTTPException(
+            status_code=HTTPStatus.NOT_FOUND, detail=_('Talk not found')
+        )
     check_event_access(talk.event_id, user, db)
     update_data = payload.model_dump(exclude_unset=True)
 
@@ -1308,7 +1349,7 @@ def update_talk(
         if not title:
             raise HTTPException(
                 status_code=HTTPStatus.BAD_REQUEST,
-                detail='Talk title cannot be empty',
+                detail=_('Talk title cannot be empty'),
             )
         talk.title = title
     if 'room' in update_data:
@@ -1318,12 +1359,12 @@ def update_talk(
     if 'start' in update_data and update_data['start'] is None:
         raise HTTPException(
             status_code=HTTPStatus.BAD_REQUEST,
-            detail='Talk start time cannot be empty',
+            detail=_('Talk start time cannot be empty'),
         )
     if 'end' in update_data and update_data['end'] is None:
         raise HTTPException(
             status_code=HTTPStatus.BAD_REQUEST,
-            detail='Talk end time cannot be empty',
+            detail=_('Talk end time cannot be empty'),
         )
 
     new_start = _normalize_dt(update_data.get('start', talk.start))
@@ -1331,7 +1372,7 @@ def update_talk(
     if new_start and new_end and new_end <= new_start:
         raise HTTPException(
             status_code=HTTPStatus.BAD_REQUEST,
-            detail='Talk end time must be after start time',
+            detail=_('Talk end time must be after start time'),
         )
     if 'start' in update_data and new_start is not None:
         talk.start = new_start
@@ -1348,7 +1389,9 @@ def update_talk(
         db.rollback()
         raise HTTPException(
             status_code=HTTPStatus.CONFLICT,
-            detail='A talk with this title and start time already exists for this event',
+            detail=_(
+                'A talk with this title and start time already exists for this event'
+            ),
         )
     db.refresh(talk)
     return talk
@@ -1466,13 +1509,16 @@ async def upload_recording(
         select(models.Talk).where(models.Talk.id == talk_id).with_for_update()
     )
     if not talk or (user.is_machine and not user.has_event_access(talk.event_id)):
-        raise HTTPException(status_code=HTTPStatus.NOT_FOUND, detail='Talk not found')
+        raise HTTPException(
+            status_code=HTTPStatus.NOT_FOUND, detail=_('Talk not found')
+        )
     check_event_access(talk.event_id, user, db)
 
     if talk.status != TalkStatus.WAITING_FILES:
         raise HTTPException(
             status_code=HTTPStatus.CONFLICT,
-            detail=f"Cannot ingest recording for talk in status '{talk.status}'",
+            detail=_("Cannot ingest recording for talk in status '%(status)s'")
+            % {'status': talk.status},
         )
 
     raw_key = f'{talk_id}/raw/raw.mp4'
