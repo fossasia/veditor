@@ -3,6 +3,7 @@ import urllib.error
 from collections.abc import Generator
 from datetime import UTC, datetime, timedelta
 from email.message import Message
+from http import HTTPStatus
 from pathlib import Path
 from typing import Any
 from unittest.mock import MagicMock, PropertyMock, patch
@@ -429,14 +430,16 @@ class _FakeHTTPResponse:
         self,
         url: str,
         content_type: str,
-        body: bytes,
+        body: bytes = b'',
         *,
+        chunks: list[bytes] | None = None,
         events: list[str] | None = None,
         name: str = 'resp',
     ) -> None:
         self._url = url
         self.headers = {'Content-Type': content_type}
         self._buf = io.BytesIO(body)
+        self._chunks = list(chunks) if chunks is not None else None
         self.closed = False
         self.read_args: list[tuple[int, ...]] = []
         self._events = events
@@ -447,6 +450,8 @@ class _FakeHTTPResponse:
 
     def read(self, size: int = -1) -> bytes:
         self.read_args.append((size,))
+        if self._chunks is not None:
+            return self._chunks.pop(0) if self._chunks else b''
         return self._buf.read(size)
 
     def close(self) -> None:
@@ -812,7 +817,7 @@ def test_download_media_url_closes_http_error_on_initial_request(
     fp = io.BytesIO(b'Forbidden')
     http_err = urllib.error.HTTPError(
         'https://drive.google.com/uc?export=download&id=abc&confirm=t',
-        403,
+        HTTPStatus.FORBIDDEN,
         'Forbidden',
         Message(),
         fp,
@@ -827,7 +832,7 @@ def test_download_media_url_closes_http_error_on_initial_request(
     ):
         download_media_url('https://drive.google.com/file/d/abc/view', target)
 
-    assert exc_info.value.code == 403
+    assert exc_info.value.code == HTTPStatus.FORBIDDEN
     assert fp.closed is True
     assert list(tmp_path.iterdir()) == []
 
@@ -848,7 +853,7 @@ def test_download_media_url_closes_http_error_on_confirm_request(
     fp = io.BytesIO(b'Too Many Requests')
     http_err = urllib.error.HTTPError(
         'https://drive.usercontent.google.com/download?id=abc&confirm=t',
-        429,
+        HTTPStatus.TOO_MANY_REQUESTS,
         'Too Many Requests',
         Message(),
         fp,
@@ -872,10 +877,113 @@ def test_download_media_url_closes_http_error_on_confirm_request(
     ):
         download_media_url('https://drive.google.com/file/d/abc/view', target)
 
-    assert exc_info.value.code == 429
+    assert exc_info.value.code == HTTPStatus.TOO_MANY_REQUESTS
     assert fp.closed is True
     assert r1.closed is True
     assert events == ['open:initial', 'close:initial', 'open:confirm']
+    assert list(tmp_path.iterdir()) == []
+
+
+@pytest.mark.parametrize(
+    'chunks',
+    [
+        [b'\xef\xbb\xbf', b'<!doctype html><html><body>Quota exceeded</body></html>'],
+        [b'   \r\n\t', b'<!doctype html><html><body>Quota exceeded</body></html>'],
+        [b'\xef\xbb', b'\xbf   ', b'<!doc', b'type html><html>'],
+        [b'\xef', b'\xbb', b'\xbf', b'  ', b'<!--', b' notice --><html>'],
+    ],
+)
+def test_download_media_url_gdrive_sniffs_multichunk_html(
+    tmp_path: Path,
+    chunks: list[bytes],
+) -> None:
+    events: list[str] = []
+    r1 = _FakeHTTPResponse(
+        'https://drive.usercontent.google.com/download?id=abc',
+        'text/html; charset=utf-8',
+        b'<form id="download-form" action="https://drive.usercontent.google.com/download">'
+        b'<input type="hidden" name="id" value="abc"></form>',
+        events=events,
+        name='initial',
+    )
+    r2 = _FakeHTTPResponse(
+        'https://drive.usercontent.google.com/download?id=abc',
+        'application/octet-stream',
+        chunks=chunks,
+        events=events,
+        name='confirm',
+    )
+    opener = _make_tracking_opener([r1, r2], events)
+    target = tmp_path / 'out.mp4'
+
+    with (
+        patch('urllib.request.build_opener', return_value=opener),
+        pytest.raises(
+            ValueError,
+            match='URL response contains HTML web markup rather than a video file',
+        ),
+    ):
+        download_media_url('https://drive.google.com/file/d/abc/view', target)
+
+    assert r1.closed is True
+    assert r2.closed is True
+    assert events == ['open:initial', 'close:initial', 'open:confirm', 'close:confirm']
+    assert list(tmp_path.iterdir()) == []
+
+
+@pytest.mark.parametrize(
+    'chunks',
+    [
+        [b'\xef\xbb', b'\x00\x00\x18ftypmp42'],
+        [b'\xef\xbb', b'  <!doctype html>'],
+        [b'\x00\x00', b'\x00\x18', b'ftypmp42data'],
+    ],
+)
+def test_download_media_url_allows_partial_bom_and_chunked_binary(
+    tmp_path: Path,
+    chunks: list[bytes],
+) -> None:
+    events: list[str] = []
+    r1 = _FakeHTTPResponse(
+        'https://example.com/video.mp4',
+        'application/octet-stream',
+        chunks=chunks,
+        events=events,
+        name='initial',
+    )
+    opener = _make_tracking_opener([r1], events)
+    target = tmp_path / 'out.mp4'
+
+    with patch('urllib.request.build_opener', return_value=opener):
+        res = download_media_url('https://example.com/video.mp4', target)
+
+    assert res == target
+    assert target.read_bytes() == b''.join(chunks)
+    assert r1.closed is True
+
+
+def test_download_media_url_rejects_oversized_chunked_whitespace(
+    tmp_path: Path,
+) -> None:
+    events: list[str] = []
+    r1 = _FakeHTTPResponse(
+        'https://example.com/whitespace.mp4',
+        'application/octet-stream',
+        chunks=[b' ' * 100, b' ' * 100, b' ' * 100],
+        events=events,
+        name='initial',
+    )
+    opener = _make_tracking_opener([r1], events)
+    target = tmp_path / 'out.mp4'
+
+    with (
+        patch('urllib.request.build_opener', return_value=opener),
+        patch('app.config.settings.max_url_download_bytes', 150),
+        pytest.raises(ValueError, match='Download exceeded maximum allowed size'),
+    ):
+        download_media_url('https://example.com/whitespace.mp4', target)
+
+    assert r1.closed is True
     assert list(tmp_path.iterdir()) == []
 
 

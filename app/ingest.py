@@ -25,6 +25,9 @@ from .storage import StorageBackend
 logger = logging.getLogger(__name__)
 
 MAX_CONFIRM_HTML_BYTES = 1024 * 1024
+_UTF8_BOM = b'\xef\xbb\xbf'
+_HTML_SNIFF_PREFIXES = (b'<!doctype', b'<html', b'<?xml', b'<!--')
+_HTML_SNIFF_MAX_LEN = max(len(prefix) for prefix in _HTML_SNIFF_PREFIXES)
 
 
 class IngestPathRejectedError(ValueError):
@@ -377,29 +380,60 @@ def download_media_url(url: str, output_path: Path) -> Path:
 
     def _write_media_stream(active_resp: HTTPResponse) -> None:
         downloaded_bytes = 0
+        bom_buf = bytearray()
+        bom_done = False
+        skip_whitespace = True
+        sniff_buf = bytearray()
+        sniff_done = False
         # storage-boundary-exempt: write downloaded media stream to staging file
         with open(temp_target, 'wb') as f_out:
-            first_chunk = True
             while True:
                 chunk = active_resp.read(chunk_size)
                 if not chunk:
                     break
-                if first_chunk:
-                    first_chunk = False
-                    normalized = chunk.removeprefix(b'\xef\xbb\xbf').lstrip().lower()
-                    if normalized.startswith(
-                        (b'<!doctype', b'<html', b'<?xml', b'<!--')
-                    ):
-                        raise ValueError(
-                            'URL response contains HTML web markup rather than a video file. '
-                            'Please provide a direct media file URL, Google Drive, or Dropbox link.'
-                        )
-                f_out.write(chunk)
                 downloaded_bytes += len(chunk)
                 if downloaded_bytes > max_bytes:
                     raise ValueError(
                         f'Download exceeded maximum allowed size of {max_bytes} bytes'
                     )
+                if not sniff_done:
+                    data = chunk
+                    if not bom_done:
+                        needed = len(_UTF8_BOM) - len(bom_buf)
+                        probe = bytes(bom_buf) + data[:needed]
+                        if probe == _UTF8_BOM:
+                            data = data[needed:]
+                            bom_buf.clear()
+                            bom_done = True
+                        elif _UTF8_BOM.startswith(probe):
+                            bom_buf.extend(data[:needed])
+                            data = b''
+                        else:
+                            data = bytes(bom_buf) + data
+                            bom_buf.clear()
+                            bom_done = True
+                    if skip_whitespace and data:
+                        data = data.lstrip()
+                        if data:
+                            skip_whitespace = False
+                    if not skip_whitespace and data:
+                        remaining = _HTML_SNIFF_MAX_LEN - len(sniff_buf)
+                        sniff_buf.extend(data[:remaining].lower())
+                        sniff_bytes = bytes(sniff_buf)
+                        if any(
+                            sniff_bytes.startswith(prefix)
+                            for prefix in _HTML_SNIFF_PREFIXES
+                        ):
+                            raise ValueError(
+                                'URL response contains HTML web markup rather than a video file. '
+                                'Please provide a direct media file URL, Google Drive, or Dropbox link.'
+                            )
+                        if not any(
+                            prefix.startswith(sniff_bytes)
+                            for prefix in _HTML_SNIFF_PREFIXES
+                        ):
+                            sniff_done = True
+                f_out.write(chunk)
 
         if downloaded_bytes == 0:
             raise ValueError(f"Downloaded media from '{url}' is empty (0 bytes)")
