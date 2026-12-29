@@ -1,15 +1,24 @@
+import io
+import urllib.error
 from collections.abc import Generator
 from datetime import UTC, datetime, timedelta
+from email.message import Message
+from http import HTTPStatus
 from pathlib import Path
 from typing import Any
 from unittest.mock import MagicMock, PropertyMock, patch
+from urllib.parse import parse_qsl, urlsplit
 
 import pytest
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.consts import JobKind, JobStatus, TalkStatus
-from app.ingest import download_media_url, resolve_direct_media_url
+from app.ingest import (
+    MAX_CONFIRM_HTML_BYTES,
+    download_media_url,
+    resolve_direct_media_url,
+)
 from app.models import Event, Job, Talk
 from app.pipeline.detect import DetectResult
 from app.storage import StorageKeyNotFoundError
@@ -412,6 +421,570 @@ def test_download_media_url_rejects_html_page(tmp_path: Path) -> None:
         pytest.raises(ValueError, match='YouTube watch/stream links are web pages'),
     ):
         download_media_url('https://youtu.be/WVR7ZfuhoU8', target)
+
+
+class _FakeHTTPResponse:
+    """Minimal HTTPResponse stub tracking read sizes and close ordering."""
+
+    def __init__(
+        self,
+        url: str,
+        content_type: str,
+        body: bytes = b'',
+        *,
+        chunks: list[bytes] | None = None,
+        events: list[str] | None = None,
+        name: str = 'resp',
+    ) -> None:
+        self._url = url
+        self.headers = {'Content-Type': content_type}
+        self._buf = io.BytesIO(body)
+        self._chunks = list(chunks) if chunks is not None else None
+        self.closed = False
+        self.read_args: list[tuple[int, ...]] = []
+        self._events = events
+        self._name = name
+
+    def geturl(self) -> str:
+        return self._url
+
+    def read(self, size: int = -1) -> bytes:
+        self.read_args.append((size,))
+        if self._chunks is not None:
+            return self._chunks.pop(0) if self._chunks else b''
+        return self._buf.read(size)
+
+    def close(self) -> None:
+        self.closed = True
+        if self._events is not None:
+            self._events.append(f'close:{self._name}')
+
+
+def _make_tracking_opener(
+    responses: list[_FakeHTTPResponse],
+    events: list[str],
+) -> MagicMock:
+    remaining = list(responses)
+    opener = MagicMock()
+
+    def _open(_req: Any, timeout: int = 120) -> _FakeHTTPResponse:
+        del timeout
+        resp = remaining.pop(0)
+        events.append(f'open:{resp._name}')
+        return resp
+
+    opener.open.side_effect = _open
+    return opener
+
+
+def test_download_media_url_gdrive_relative_form_action(tmp_path: Path) -> None:
+    events: list[str] = []
+    media_bytes = b'\x00\x00\x00\x18ftypmp42data'
+    r1 = _FakeHTTPResponse(
+        'https://drive.usercontent.google.com/download?id=abc',
+        'text/html; charset=utf-8',
+        b'<form id="download-form" action="/download">'
+        b'<input type="hidden" name="id" value="abc">'
+        b'<input type="hidden" name="confirm" value="t"></form>',
+        events=events,
+        name='initial',
+    )
+    r2 = _FakeHTTPResponse(
+        'https://drive.usercontent.google.com/download?id=abc&confirm=t',
+        'video/mp4',
+        media_bytes,
+        events=events,
+        name='confirm',
+    )
+    opener = _make_tracking_opener([r1, r2], events)
+    target = tmp_path / 'out.mp4'
+
+    with patch('urllib.request.build_opener', return_value=opener):
+        res = download_media_url('https://drive.google.com/file/d/abc/view', target)
+
+    assert res == target
+    assert target.read_bytes() == media_bytes
+    req_confirm = opener.open.call_args_list[1].args[0]
+    assert (
+        req_confirm.full_url
+        == 'https://drive.usercontent.google.com/download?id=abc&confirm=t'
+    )
+    assert r1.closed is True
+    assert r2.closed is True
+    assert events == ['open:initial', 'close:initial', 'open:confirm', 'close:confirm']
+
+
+def test_download_media_url_gdrive_form_action_merges_query_params(
+    tmp_path: Path,
+) -> None:
+    events: list[str] = []
+    media_bytes = b'\x00\x00\x00\x18ftypmp42data'
+    r1 = _FakeHTTPResponse(
+        'https://drive.usercontent.google.com/download?id=old&tag=a&keep=&id=dup&tag=b&export=download',
+        'text/html; charset=utf-8',
+        b'<form id="download-form" '
+        b'action="https://drive.usercontent.google.com/download?id=old&amp;tag=a&amp;keep=&amp;id=dup&amp;tag=b&amp;export=download">'
+        b'<input type="hidden" name="id" value="new">'
+        b'<input type="hidden" name="confirm" value="t">'
+        b'<input type="hidden" name="uuid" value="u123"></form>',
+        events=events,
+        name='initial',
+    )
+    r2 = _FakeHTTPResponse(
+        'https://drive.usercontent.google.com/download?id=new',
+        'video/mp4',
+        media_bytes,
+        events=events,
+        name='confirm',
+    )
+    opener = _make_tracking_opener([r1, r2], events)
+    target = tmp_path / 'out.mp4'
+
+    with patch('urllib.request.build_opener', return_value=opener):
+        res = download_media_url('https://drive.google.com/file/d/old/view', target)
+
+    assert res == target
+    assert target.read_bytes() == media_bytes
+    confirm_url: str = opener.open.call_args_list[1].args[0].full_url
+    assert confirm_url.count('?') == 1
+    assert parse_qsl(urlsplit(confirm_url).query, keep_blank_values=True) == [
+        ('id', 'new'),
+        ('tag', 'a'),
+        ('keep', ''),
+        ('tag', 'b'),
+        ('export', 'download'),
+        ('confirm', 't'),
+        ('uuid', 'u123'),
+    ]
+    assert r1.closed is True
+    assert r2.closed is True
+    assert events == ['open:initial', 'close:initial', 'open:confirm', 'close:confirm']
+
+
+def test_download_media_url_gdrive_relative_download_link_preserves_origin(
+    tmp_path: Path,
+) -> None:
+    events: list[str] = []
+    media_bytes = b'\x00\x00\x00\x18ftypmp42data'
+    r1 = _FakeHTTPResponse(
+        'https://drive.usercontent.google.com/download?id=abc',
+        'text/html; charset=utf-8',
+        b'<a href="/download?id=abc&amp;confirm=t">Download anyway</a>',
+        events=events,
+        name='initial',
+    )
+    r2 = _FakeHTTPResponse(
+        'https://drive.usercontent.google.com/download?id=abc&confirm=t',
+        'video/mp4',
+        media_bytes,
+        events=events,
+        name='confirm',
+    )
+    opener = _make_tracking_opener([r1, r2], events)
+    target = tmp_path / 'out.mp4'
+
+    with patch('urllib.request.build_opener', return_value=opener):
+        res = download_media_url('https://drive.google.com/file/d/abc/view', target)
+
+    assert res == target
+    assert target.read_bytes() == media_bytes
+    confirm_url: str = opener.open.call_args_list[1].args[0].full_url
+    assert (
+        confirm_url == 'https://drive.usercontent.google.com/download?id=abc&confirm=t'
+    )
+    assert r1.closed is True
+    assert r2.closed is True
+    assert events == ['open:initial', 'close:initial', 'open:confirm', 'close:confirm']
+
+
+def test_download_media_url_gdrive_empty_geturl_falls_back_to_resolved_url(
+    tmp_path: Path,
+) -> None:
+    events: list[str] = []
+    media_bytes = b'\x00\x00\x00\x18ftypmp42data'
+    r1 = _FakeHTTPResponse(
+        '',
+        'text/html; charset=utf-8',
+        b'<form id="download-form" action="/uc">'
+        b'<input type="hidden" name="id" value="abc">'
+        b'<input type="hidden" name="confirm" value="t"></form>',
+        events=events,
+        name='initial',
+    )
+    r2 = _FakeHTTPResponse(
+        'https://drive.google.com/uc?id=abc&confirm=t',
+        'video/mp4',
+        media_bytes,
+        events=events,
+        name='confirm',
+    )
+    opener = _make_tracking_opener([r1, r2], events)
+    target = tmp_path / 'out.mp4'
+
+    with patch('urllib.request.build_opener', return_value=opener):
+        res = download_media_url('https://drive.google.com/file/d/abc/view', target)
+
+    assert res == target
+    confirm_url: str = opener.open.call_args_list[1].args[0].full_url
+    assert confirm_url == 'https://drive.google.com/uc?id=abc&confirm=t'
+    assert events == ['open:initial', 'close:initial', 'open:confirm', 'close:confirm']
+
+
+def test_download_media_url_gdrive_confirm_html_exceeds_default_cap(
+    tmp_path: Path,
+) -> None:
+    events: list[str] = []
+    oversized = b'A' * (MAX_CONFIRM_HTML_BYTES + 10)
+    r1 = _FakeHTTPResponse(
+        'https://drive.usercontent.google.com/download?id=abc',
+        'text/html; charset=utf-8',
+        oversized,
+        events=events,
+        name='initial',
+    )
+    opener = _make_tracking_opener([r1], events)
+    target = tmp_path / 'out.mp4'
+
+    with (
+        patch('urllib.request.build_opener', return_value=opener),
+        patch(
+            'app.config.settings.max_url_download_bytes',
+            MAX_CONFIRM_HTML_BYTES * 4,
+        ),
+        pytest.raises(
+            ValueError,
+            match='Google Drive confirmation page exceeded maximum allowed size',
+        ),
+    ):
+        download_media_url('https://drive.google.com/file/d/abc/view', target)
+
+    assert r1.read_args == [(MAX_CONFIRM_HTML_BYTES + 1,)]
+    assert r1.closed is True
+    assert opener.open.call_count == 1
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_download_media_url_gdrive_confirm_html_exceeds_smaller_download_cap(
+    tmp_path: Path,
+) -> None:
+    events: list[str] = []
+    small_cap = 2048
+    r1 = _FakeHTTPResponse(
+        'https://drive.usercontent.google.com/download?id=abc',
+        'text/html; charset=utf-8',
+        b'B' * (small_cap + 1),
+        events=events,
+        name='initial',
+    )
+    opener = _make_tracking_opener([r1], events)
+    target = tmp_path / 'out.mp4'
+
+    with (
+        patch('urllib.request.build_opener', return_value=opener),
+        patch('app.config.settings.max_url_download_bytes', small_cap),
+        pytest.raises(
+            ValueError,
+            match='Google Drive confirmation page exceeded maximum allowed size',
+        ),
+    ):
+        download_media_url('https://drive.google.com/file/d/abc/view', target)
+
+    assert r1.read_args == [(small_cap + 1,)]
+    assert r1.closed is True
+    assert opener.open.call_count == 1
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_download_media_url_gdrive_html_without_action_or_link(tmp_path: Path) -> None:
+    events: list[str] = []
+    r1 = _FakeHTTPResponse(
+        'https://drive.google.com/file/d/private/view',
+        'text/html; charset=utf-8',
+        b'<html><body>Sign in required</body></html>',
+        events=events,
+        name='initial',
+    )
+    opener = _make_tracking_opener([r1], events)
+    target = tmp_path / 'out.mp4'
+
+    with (
+        patch('urllib.request.build_opener', return_value=opener),
+        pytest.raises(
+            ValueError,
+            match='without a valid download confirmation action',
+        ),
+    ):
+        download_media_url('https://drive.google.com/file/d/private/view', target)
+
+    assert r1.closed is True
+    assert opener.open.call_count == 1
+    assert events == ['open:initial', 'close:initial']
+    assert list(tmp_path.iterdir()) == []
+
+
+@pytest.mark.parametrize(
+    'content_type',
+    ['text/html; charset=utf-8', 'application/xhtml+xml'],
+)
+def test_download_media_url_gdrive_post_confirm_rejects_html_content_type(
+    tmp_path: Path,
+    content_type: str,
+) -> None:
+    events: list[str] = []
+    r1 = _FakeHTTPResponse(
+        'https://drive.usercontent.google.com/download?id=abc',
+        'text/html; charset=utf-8',
+        b'<form id="download-form" action="https://drive.usercontent.google.com/download">'
+        b'<input type="hidden" name="id" value="abc"></form>',
+        events=events,
+        name='initial',
+    )
+    r2 = _FakeHTTPResponse(
+        'https://drive.usercontent.google.com/download?id=abc',
+        content_type,
+        b'<div>Quota exceeded</div>',
+        events=events,
+        name='confirm',
+    )
+    opener = _make_tracking_opener([r1, r2], events)
+    target = tmp_path / 'out.mp4'
+
+    with (
+        patch('urllib.request.build_opener', return_value=opener),
+        pytest.raises(
+            ValueError,
+            match='Google Drive confirmation returned a web page',
+        ),
+    ):
+        download_media_url('https://drive.google.com/file/d/abc/view', target)
+
+    assert r1.closed is True
+    assert r2.closed is True
+    assert events == ['open:initial', 'close:initial', 'open:confirm', 'close:confirm']
+    assert list(tmp_path.iterdir()) == []
+
+
+@pytest.mark.parametrize(
+    'payload',
+    [
+        b'<!doctype html><html><body>Quota exceeded</body></html>',
+        b'\xef\xbb\xbf<!DOCTYPE html><html><body>Access denied</body></html>',
+        b'   \n\t<html><body>Quota exceeded</body></html>',
+        b'<!-- notice --><html><body>Quota exceeded</body></html>',
+    ],
+)
+def test_download_media_url_gdrive_post_confirm_sniffs_html_markup(
+    tmp_path: Path,
+    payload: bytes,
+) -> None:
+    events: list[str] = []
+    r1 = _FakeHTTPResponse(
+        'https://drive.usercontent.google.com/download?id=abc',
+        'text/html; charset=utf-8',
+        b'<form id="download-form" action="https://drive.usercontent.google.com/download">'
+        b'<input type="hidden" name="id" value="abc"></form>',
+        events=events,
+        name='initial',
+    )
+    r2 = _FakeHTTPResponse(
+        'https://drive.usercontent.google.com/download?id=abc',
+        'application/octet-stream',
+        payload,
+        events=events,
+        name='confirm',
+    )
+    opener = _make_tracking_opener([r1, r2], events)
+    target = tmp_path / 'out.mp4'
+
+    with (
+        patch('urllib.request.build_opener', return_value=opener),
+        pytest.raises(
+            ValueError,
+            match='URL response contains HTML web markup rather than a video file',
+        ),
+    ):
+        download_media_url('https://drive.google.com/file/d/abc/view', target)
+
+    assert r1.closed is True
+    assert r2.closed is True
+    assert events == ['open:initial', 'close:initial', 'open:confirm', 'close:confirm']
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_download_media_url_closes_http_error_on_initial_request(
+    tmp_path: Path,
+) -> None:
+    fp = io.BytesIO(b'Forbidden')
+    http_err = urllib.error.HTTPError(
+        'https://drive.google.com/uc?export=download&id=abc&confirm=t',
+        HTTPStatus.FORBIDDEN,
+        'Forbidden',
+        Message(),
+        fp,
+    )
+    opener = MagicMock()
+    opener.open.side_effect = http_err
+    target = tmp_path / 'out.mp4'
+
+    with (
+        patch('urllib.request.build_opener', return_value=opener),
+        pytest.raises(urllib.error.HTTPError) as exc_info,
+    ):
+        download_media_url('https://drive.google.com/file/d/abc/view', target)
+
+    assert exc_info.value.code == HTTPStatus.FORBIDDEN
+    assert fp.closed is True
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_download_media_url_closes_http_error_on_confirm_request(
+    tmp_path: Path,
+) -> None:
+    events: list[str] = []
+    r1 = _FakeHTTPResponse(
+        'https://drive.usercontent.google.com/download?id=abc',
+        'text/html; charset=utf-8',
+        b'<form id="download-form" action="/download">'
+        b'<input type="hidden" name="id" value="abc">'
+        b'<input type="hidden" name="confirm" value="t"></form>',
+        events=events,
+        name='initial',
+    )
+    fp = io.BytesIO(b'Too Many Requests')
+    http_err = urllib.error.HTTPError(
+        'https://drive.usercontent.google.com/download?id=abc&confirm=t',
+        HTTPStatus.TOO_MANY_REQUESTS,
+        'Too Many Requests',
+        Message(),
+        fp,
+    )
+    opener = MagicMock()
+
+    def _open(_req: Any, timeout: int = 120) -> _FakeHTTPResponse:
+        del timeout
+        if not events:
+            events.append('open:initial')
+            return r1
+        events.append('open:confirm')
+        raise http_err
+
+    opener.open.side_effect = _open
+    target = tmp_path / 'out.mp4'
+
+    with (
+        patch('urllib.request.build_opener', return_value=opener),
+        pytest.raises(urllib.error.HTTPError) as exc_info,
+    ):
+        download_media_url('https://drive.google.com/file/d/abc/view', target)
+
+    assert exc_info.value.code == HTTPStatus.TOO_MANY_REQUESTS
+    assert fp.closed is True
+    assert r1.closed is True
+    assert events == ['open:initial', 'close:initial', 'open:confirm']
+    assert list(tmp_path.iterdir()) == []
+
+
+@pytest.mark.parametrize(
+    'chunks',
+    [
+        [b'\xef\xbb\xbf', b'<!doctype html><html><body>Quota exceeded</body></html>'],
+        [b'   \r\n\t', b'<!doctype html><html><body>Quota exceeded</body></html>'],
+        [b'\xef\xbb', b'\xbf   ', b'<!doc', b'type html><html>'],
+        [b'\xef', b'\xbb', b'\xbf', b'  ', b'<!--', b' notice --><html>'],
+    ],
+)
+def test_download_media_url_gdrive_sniffs_multichunk_html(
+    tmp_path: Path,
+    chunks: list[bytes],
+) -> None:
+    events: list[str] = []
+    r1 = _FakeHTTPResponse(
+        'https://drive.usercontent.google.com/download?id=abc',
+        'text/html; charset=utf-8',
+        b'<form id="download-form" action="https://drive.usercontent.google.com/download">'
+        b'<input type="hidden" name="id" value="abc"></form>',
+        events=events,
+        name='initial',
+    )
+    r2 = _FakeHTTPResponse(
+        'https://drive.usercontent.google.com/download?id=abc',
+        'application/octet-stream',
+        chunks=chunks,
+        events=events,
+        name='confirm',
+    )
+    opener = _make_tracking_opener([r1, r2], events)
+    target = tmp_path / 'out.mp4'
+
+    with (
+        patch('urllib.request.build_opener', return_value=opener),
+        pytest.raises(
+            ValueError,
+            match='URL response contains HTML web markup rather than a video file',
+        ),
+    ):
+        download_media_url('https://drive.google.com/file/d/abc/view', target)
+
+    assert r1.closed is True
+    assert r2.closed is True
+    assert events == ['open:initial', 'close:initial', 'open:confirm', 'close:confirm']
+    assert list(tmp_path.iterdir()) == []
+
+
+@pytest.mark.parametrize(
+    'chunks',
+    [
+        [b'\xef\xbb', b'\x00\x00\x18ftypmp42'],
+        [b'\xef\xbb', b'  <!doctype html>'],
+        [b'\x00\x00', b'\x00\x18', b'ftypmp42data'],
+    ],
+)
+def test_download_media_url_allows_partial_bom_and_chunked_binary(
+    tmp_path: Path,
+    chunks: list[bytes],
+) -> None:
+    events: list[str] = []
+    r1 = _FakeHTTPResponse(
+        'https://example.com/video.mp4',
+        'application/octet-stream',
+        chunks=chunks,
+        events=events,
+        name='initial',
+    )
+    opener = _make_tracking_opener([r1], events)
+    target = tmp_path / 'out.mp4'
+
+    with patch('urllib.request.build_opener', return_value=opener):
+        res = download_media_url('https://example.com/video.mp4', target)
+
+    assert res == target
+    assert target.read_bytes() == b''.join(chunks)
+    assert r1.closed is True
+
+
+def test_download_media_url_rejects_oversized_chunked_whitespace(
+    tmp_path: Path,
+) -> None:
+    events: list[str] = []
+    r1 = _FakeHTTPResponse(
+        'https://example.com/whitespace.mp4',
+        'application/octet-stream',
+        chunks=[b' ' * 100, b' ' * 100, b' ' * 100],
+        events=events,
+        name='initial',
+    )
+    opener = _make_tracking_opener([r1], events)
+    target = tmp_path / 'out.mp4'
+
+    with (
+        patch('urllib.request.build_opener', return_value=opener),
+        patch('app.config.settings.max_url_download_bytes', 150),
+        pytest.raises(ValueError, match='Download exceeded maximum allowed size'),
+    ):
+        download_media_url('https://example.com/whitespace.mp4', target)
+
+    assert r1.closed is True
+    assert list(tmp_path.iterdir()) == []
 
 
 # ── Cut-Bounds Pre-Seeding Tests ────────────────────────────────────────────
