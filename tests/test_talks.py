@@ -1717,3 +1717,30 @@ def test_talk_upsert_and_schedule_reimport_preserve_speakers(
     assert lookup_res.status_code == HTTPStatus.OK
     db_session.refresh(talk)
     assert talk.speaker_emails == ['carol@panel.org']
+
+
+def test_import_schedule_bare_json_list_without_event_id(
+    db_session: Session,
+) -> None:
+    """Bare JSON list imports without event identifiers default to 'Conference Event'."""
+    api_key = 'bare_list_import_key'
+    _create_api_client(db_session, event_ids=[], api_key=api_key)
+
+    res = client.post(
+        '/talks/schedule/import',
+        json=[{'title': 'Opening Talk', 'start': '2026-09-25T10:00:00Z'}],
+        headers={'X-API-Key': api_key},
+    )
+    assert res.status_code == HTTPStatus.OK
+    body = res.json()
+    assert body['status'] == 'ok'
+    assert body['event_name'] == 'Conference Event'
+    assert body['imported_count'] == 1
+    assert body['external_id'] is None
+
+    talk = db_session.scalar(
+        select(models.Talk).where(models.Talk.title == 'Opening Talk')
+    )
+    assert talk is not None
+    assert talk.event_id == body['event_id']
+    assert talk.status == TalkStatus.WAITING_FILES
