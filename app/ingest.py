@@ -404,9 +404,17 @@ def download_media_url(url: str, output_path: Path) -> Path:
         if downloaded_bytes == 0:
             raise ValueError(f"Downloaded media from '{url}' is empty (0 bytes)")
 
+    def _open_url(request: Request) -> HTTPResponse:
+        try:
+            response: HTTPResponse = opener.open(request, timeout=120)
+            return response
+        except urllib.error.HTTPError as exc:
+            exc.close()
+            raise
+
     try:
         confirm_url: str | None = None
-        with closing(opener.open(req, timeout=120)) as resp:
+        with closing(_open_url(req)) as resp:
             # Handle Google Drive large-file virus scan confirmation page
             content_type = resp.headers.get('Content-Type', '').lower()
             if 'text/html' in content_type:
@@ -433,12 +441,20 @@ def download_media_url(url: str, output_path: Path) -> Path:
                     if parser.action:
                         action_url = urllib.parse.urljoin(base_url, parser.action)
                         parsed_action = urllib.parse.urlsplit(action_url)
-                        merged_params = dict(
-                            urllib.parse.parse_qsl(
-                                parsed_action.query, keep_blank_values=True
-                            )
-                        )
-                        merged_params.update(parser.inputs)
+                        merged_params: list[tuple[str, str]] = []
+                        applied_inputs: set[str] = set()
+                        for key, value in urllib.parse.parse_qsl(
+                            parsed_action.query, keep_blank_values=True
+                        ):
+                            if key in parser.inputs:
+                                if key not in applied_inputs:
+                                    merged_params.append((key, parser.inputs[key]))
+                                    applied_inputs.add(key)
+                            else:
+                                merged_params.append((key, value))
+                        for key, value in parser.inputs.items():
+                            if key not in applied_inputs:
+                                merged_params.append((key, value))
                         confirm_url = urllib.parse.urlunsplit(
                             parsed_action._replace(
                                 query=urllib.parse.urlencode(merged_params)
@@ -468,7 +484,7 @@ def download_media_url(url: str, output_path: Path) -> Path:
 
         if confirm_url is not None:
             req_confirm = Request(confirm_url, headers=headers)
-            with closing(opener.open(req_confirm, timeout=120)) as confirm_resp:
+            with closing(_open_url(req_confirm)) as confirm_resp:
                 confirm_content_type = confirm_resp.headers.get(
                     'Content-Type', ''
                 ).lower()

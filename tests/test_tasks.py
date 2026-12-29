@@ -1,6 +1,8 @@
 import io
+import urllib.error
 from collections.abc import Generator
 from datetime import UTC, datetime, timedelta
+from email.message import Message
 from pathlib import Path
 from typing import Any
 from unittest.mock import MagicMock, PropertyMock, patch
@@ -513,10 +515,10 @@ def test_download_media_url_gdrive_form_action_merges_query_params(
     events: list[str] = []
     media_bytes = b'\x00\x00\x00\x18ftypmp42data'
     r1 = _FakeHTTPResponse(
-        'https://drive.usercontent.google.com/download?id=old&keep=&export=download',
+        'https://drive.usercontent.google.com/download?id=old&tag=a&keep=&id=dup&tag=b&export=download',
         'text/html; charset=utf-8',
         b'<form id="download-form" '
-        b'action="https://drive.usercontent.google.com/download?id=old&amp;keep=&amp;export=download">'
+        b'action="https://drive.usercontent.google.com/download?id=old&amp;tag=a&amp;keep=&amp;id=dup&amp;tag=b&amp;export=download">'
         b'<input type="hidden" name="id" value="new">'
         b'<input type="hidden" name="confirm" value="t">'
         b'<input type="hidden" name="uuid" value="u123"></form>',
@@ -542,7 +544,9 @@ def test_download_media_url_gdrive_form_action_merges_query_params(
     assert confirm_url.count('?') == 1
     assert parse_qsl(urlsplit(confirm_url).query, keep_blank_values=True) == [
         ('id', 'new'),
+        ('tag', 'a'),
         ('keep', ''),
+        ('tag', 'b'),
         ('export', 'download'),
         ('confirm', 't'),
         ('uuid', 'u123'),
@@ -799,6 +803,79 @@ def test_download_media_url_gdrive_post_confirm_sniffs_html_markup(
     assert r1.closed is True
     assert r2.closed is True
     assert events == ['open:initial', 'close:initial', 'open:confirm', 'close:confirm']
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_download_media_url_closes_http_error_on_initial_request(
+    tmp_path: Path,
+) -> None:
+    fp = io.BytesIO(b'Forbidden')
+    http_err = urllib.error.HTTPError(
+        'https://drive.google.com/uc?export=download&id=abc&confirm=t',
+        403,
+        'Forbidden',
+        Message(),
+        fp,
+    )
+    opener = MagicMock()
+    opener.open.side_effect = http_err
+    target = tmp_path / 'out.mp4'
+
+    with (
+        patch('urllib.request.build_opener', return_value=opener),
+        pytest.raises(urllib.error.HTTPError) as exc_info,
+    ):
+        download_media_url('https://drive.google.com/file/d/abc/view', target)
+
+    assert exc_info.value.code == 403
+    assert fp.closed is True
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_download_media_url_closes_http_error_on_confirm_request(
+    tmp_path: Path,
+) -> None:
+    events: list[str] = []
+    r1 = _FakeHTTPResponse(
+        'https://drive.usercontent.google.com/download?id=abc',
+        'text/html; charset=utf-8',
+        b'<form id="download-form" action="/download">'
+        b'<input type="hidden" name="id" value="abc">'
+        b'<input type="hidden" name="confirm" value="t"></form>',
+        events=events,
+        name='initial',
+    )
+    fp = io.BytesIO(b'Too Many Requests')
+    http_err = urllib.error.HTTPError(
+        'https://drive.usercontent.google.com/download?id=abc&confirm=t',
+        429,
+        'Too Many Requests',
+        Message(),
+        fp,
+    )
+    opener = MagicMock()
+
+    def _open(_req: Any, timeout: int = 120) -> _FakeHTTPResponse:
+        del timeout
+        if not events:
+            events.append('open:initial')
+            return r1
+        events.append('open:confirm')
+        raise http_err
+
+    opener.open.side_effect = _open
+    target = tmp_path / 'out.mp4'
+
+    with (
+        patch('urllib.request.build_opener', return_value=opener),
+        pytest.raises(urllib.error.HTTPError) as exc_info,
+    ):
+        download_media_url('https://drive.google.com/file/d/abc/view', target)
+
+    assert exc_info.value.code == 429
+    assert fp.closed is True
+    assert r1.closed is True
+    assert events == ['open:initial', 'close:initial', 'open:confirm']
     assert list(tmp_path.iterdir()) == []
 
 
