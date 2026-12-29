@@ -1,11 +1,11 @@
 import logging
 from collections.abc import Callable
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
 
 import jinja2
-from babel.dates import format_date as babel_format_date
+from babel.dates import format_date, format_skeleton
 from fastapi.templating import Jinja2Templates
 from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
@@ -85,7 +85,7 @@ def format_datetime_utc(dt: datetime | None) -> str:
         return ''
     utc_dt = dt.astimezone(UTC) if dt.tzinfo else dt.replace(tzinfo=UTC)
     locale = app_i18n.get_current_locale()
-    date_str = babel_format_date(utc_dt, format='medium', locale=locale)
+    date_str = format_date(utc_dt, format='medium', locale=locale)
     time_str = utc_dt.strftime('%H:%M')
     return app_i18n.gettext('%(date)s at %(time)s UTC') % {
         'date': date_str,
@@ -94,6 +94,25 @@ def format_datetime_utc(dt: datetime | None) -> str:
 
 
 _env.filters['format_datetime_utc'] = format_datetime_utc
+
+
+def babel_date_filter(value: date | datetime | None, fmt: str = 'medium') -> str:
+    if value is None:
+        return ''
+    locale = app_i18n.get_current_locale()
+    if fmt in ('short', 'medium', 'long', 'full'):
+        return format_date(value, format=fmt, locale=locale)
+    return format_skeleton(fmt, value, fuzzy=True, locale=locale)
+
+
+def babel_datetime_filter(value: datetime | None, fmt: str = 'MMMd') -> str:
+    if value is None:
+        return ''
+    return f'{babel_date_filter(value, fmt=fmt)}, {value:%H:%M}'
+
+
+_env.filters['babel_date'] = babel_date_filter
+_env.filters['babel_datetime'] = babel_datetime_filter
 
 
 def auth_context_processor(request: Request) -> dict[str, Any]:
