@@ -1,6 +1,8 @@
+import io
 import socket
 from datetime import UTC, date, datetime
 from email.message import Message
+from http import HTTPStatus
 from typing import Any
 from unittest.mock import MagicMock, patch
 from urllib.error import HTTPError, URLError
@@ -800,13 +802,19 @@ def test_get_event_webhook_configured(
 def test_update_event_webhook_creates_client_and_persists(
     db_session: Session, owned_event: models.Event
 ) -> None:
-    res = client.post(
-        f'/events/{owned_event.id}/webhook',
-        json={
-            'url': 'https://subscriber.example.com/hook',
-            'secret': 'my-custom-secret',
-        },
-    )
+    with patch(
+        'app.url_safety.socket.getaddrinfo',
+        return_value=[
+            (socket.AF_INET, socket.SOCK_STREAM, 6, '', ('93.184.215.14', 443))
+        ],
+    ):
+        res = client.post(
+            f'/events/{owned_event.id}/webhook',
+            json={
+                'url': 'https://subscriber.example.com/hook',
+                'secret': 'my-custom-secret',
+            },
+        )
     assert res.status_code == 200
     data = res.json()
     assert data['status'] == 'registered'
@@ -835,10 +843,16 @@ def test_update_event_webhook_generates_secret_if_omitted(
         webhook_secret=None,
     )
 
-    res = client.post(
-        f'/events/{owned_event.id}/webhook',
-        json={'url': 'https://subscriber.example.com/hook'},
-    )
+    with patch(
+        'app.url_safety.socket.getaddrinfo',
+        return_value=[
+            (socket.AF_INET, socket.SOCK_STREAM, 6, '', ('93.184.215.14', 443))
+        ],
+    ):
+        res = client.post(
+            f'/events/{owned_event.id}/webhook',
+            json={'url': 'https://subscriber.example.com/hook'},
+        )
     assert res.status_code == 200
     data = res.json()
     assert data['status'] == 'registered'
@@ -896,7 +910,7 @@ def test_test_event_webhook_success_with_payload_args(
             'app.routes.events._webhook_opener.open', return_value=mock_resp
         ) as mock_open,
         patch(
-            'app.routes.events.socket.getaddrinfo',
+            'app.url_safety.socket.getaddrinfo',
             return_value=[
                 (socket.AF_INET, socket.SOCK_STREAM, 6, '', ('93.184.215.14', 443))
             ],
@@ -939,7 +953,7 @@ def test_test_event_webhook_uses_stored_client_config(
             'app.routes.events._webhook_opener.open', return_value=mock_resp
         ) as mock_open,
         patch(
-            'app.routes.events.socket.getaddrinfo',
+            'app.url_safety.socket.getaddrinfo',
             return_value=[
                 (socket.AF_INET, socket.SOCK_STREAM, 6, '', ('93.184.215.14', 443))
             ],
@@ -966,7 +980,7 @@ def test_test_event_webhook_http_error(owned_event: models.Event) -> None:
     with (
         patch('app.routes.events._webhook_opener.open', side_effect=http_error),
         patch(
-            'app.routes.events.socket.getaddrinfo',
+            'app.url_safety.socket.getaddrinfo',
             return_value=[
                 (socket.AF_INET, socket.SOCK_STREAM, 6, '', ('93.184.215.14', 443))
             ],
@@ -992,7 +1006,7 @@ def test_test_event_webhook_connection_error(owned_event: models.Event) -> None:
     with (
         patch('app.routes.events._webhook_opener.open', side_effect=url_error),
         patch(
-            'app.routes.events.socket.getaddrinfo',
+            'app.url_safety.socket.getaddrinfo',
             return_value=[
                 (socket.AF_INET, socket.SOCK_STREAM, 6, '', ('93.184.215.14', 443))
             ],
@@ -1061,6 +1075,130 @@ def test_api_key_create_webhook_secret_length_limit() -> None:
     with pytest.raises(ValidationError):
         ApiKeyCreate(webhook_secret='a' * 256)
 
+    assert ApiKeyCreate(webhook_url='').webhook_url is None
+    assert ApiKeyCreate(webhook_url='   ').webhook_url is None
+    assert (
+        ApiKeyCreate(webhook_url='https://example.com/hook').webhook_url
+        == 'https://example.com/hook'
+    )
+    with pytest.raises(ValidationError):
+        ApiKeyCreate(webhook_url='ftp://example.com/hook')
+    with pytest.raises(ValidationError):
+        ApiKeyCreate(webhook_url='https://example.com/hook\r\n')
+
+
+@pytest.mark.parametrize(
+    'blocked_url',
+    [
+        'http://127.0.0.1:8000/webhook',
+        'http://10.0.0.5/webhook',
+        'http://169.254.169.254/latest/meta-data',
+        'http://[::1]:8000/webhook',
+    ],
+)
+def test_update_event_webhook_rejects_ssrf_targets(
+    db_session: Session, owned_event: models.Event, blocked_url: str
+) -> None:
+    res = client.post(
+        f'/events/{owned_event.id}/webhook',
+        json={'url': blocked_url, 'secret': 'test-secret-1234'},
+    )
+    assert res.status_code == HTTPStatus.BAD_REQUEST
+    assert (
+        db_session.scalar(
+            select(models.Client).where(
+                models.Client.name == f'Event #{owned_event.id} Integration'
+            )
+        )
+        is None
+    )
+
+
+def test_update_event_webhook_rejects_invalid_schema_urls(
+    owned_event: models.Event,
+) -> None:
+    for invalid_url in [
+        'http://:8000/hook',
+        'http://user:pass@/hook',
+        'https://example.com/hook\r\n',
+        'ftp://example.com/hook',
+    ]:
+        res = client.post(
+            f'/events/{owned_event.id}/webhook',
+            json={'url': invalid_url, 'secret': 'test-secret-1234'},
+        )
+        assert res.status_code == HTTPStatus.UNPROCESSABLE_CONTENT
+
+
+def test_create_event_api_key_rejects_ssrf_and_invalid_webhook_url(
+    db_session: Session, owned_event: models.Event
+) -> None:
+    existing = _create_client(
+        db_session,
+        [owned_event.id],
+        name='Existing Client',
+        webhook_url='https://configured.example.com/hook',
+        webhook_secret='stored-secret',
+    )
+
+    res_ssrf = client.post(
+        f'/events/{owned_event.id}/api-keys',
+        json={
+            'name': 'Bad Key',
+            'webhook_url': 'http://127.0.0.1:8000/internal',
+            'webhook_secret': 's123',
+        },
+    )
+    assert res_ssrf.status_code == HTTPStatus.BAD_REQUEST
+
+    res_scheme = client.post(
+        f'/events/{owned_event.id}/api-keys',
+        json={
+            'name': 'Bad Scheme',
+            'webhook_url': 'file:///etc/passwd',
+            'webhook_secret': 's123',
+        },
+    )
+    assert res_scheme.status_code == HTTPStatus.UNPROCESSABLE_CONTENT
+
+    db_session.expire_all()
+    assert db_session.get(models.Client, existing.id) is not None
+    assert len(db_session.scalars(select(models.Client)).all()) == 1
+
+
+def test_test_event_webhook_closes_http_error_fp(owned_event: models.Event) -> None:
+    fp = io.BytesIO(b'redirect body')
+    http_error = HTTPError(
+        url='https://subscriber.example.com/hook',
+        code=HTTPStatus.FOUND,
+        msg='Found',
+        hdrs=Message(),
+        fp=fp,
+    )
+
+    with (
+        patch('app.routes.events._webhook_opener.open', side_effect=http_error),
+        patch(
+            'app.url_safety.socket.getaddrinfo',
+            return_value=[
+                (socket.AF_INET, socket.SOCK_STREAM, 6, '', ('93.184.215.14', 443))
+            ],
+        ),
+    ):
+        res = client.post(
+            f'/events/{owned_event.id}/webhook/test',
+            json={
+                'url': 'https://subscriber.example.com/hook',
+                'secret': 'test-secret',
+            },
+        )
+
+    assert res.status_code == HTTPStatus.OK
+    data = res.json()
+    assert data['success'] is False
+    assert data['status_code'] == HTTPStatus.FOUND
+    assert fp.closed is True
+
 
 def test_test_event_webhook_ssrf_rejects_loopback_and_private(
     owned_event: models.Event,
@@ -1097,10 +1235,16 @@ def test_update_event_webhook_masks_unchanged_secret(
     )
 
     # Updating only the URL without providing secret must mask the secret in response
-    res = client.post(
-        f'/events/{owned_event.id}/webhook',
-        json={'url': 'https://example.com/new-hook'},
-    )
+    with patch(
+        'app.url_safety.socket.getaddrinfo',
+        return_value=[
+            (socket.AF_INET, socket.SOCK_STREAM, 6, '', ('93.184.215.14', 443))
+        ],
+    ):
+        res = client.post(
+            f'/events/{owned_event.id}/webhook',
+            json={'url': 'https://example.com/new-hook'},
+        )
     assert res.status_code == 200
     data = res.json()
     assert data['status'] == 'registered'
@@ -1125,13 +1269,19 @@ def test_update_event_webhook_decouples_multi_event_client(
         webhook_secret='shared-secret-1234',
     )
 
-    res = client.post(
-        f'/events/{owned_event.id}/webhook',
-        json={
-            'url': 'https://event1.example.com/hook',
-            'secret': 'event1-secret-9999',
-        },
-    )
+    with patch(
+        'app.url_safety.socket.getaddrinfo',
+        return_value=[
+            (socket.AF_INET, socket.SOCK_STREAM, 6, '', ('93.184.215.14', 443))
+        ],
+    ):
+        res = client.post(
+            f'/events/{owned_event.id}/webhook',
+            json={
+                'url': 'https://event1.example.com/hook',
+                'secret': 'event1-secret-9999',
+            },
+        )
     assert res.status_code == 200
 
     db_session.expire_all()

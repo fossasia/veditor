@@ -1,17 +1,14 @@
 import hashlib
 import hmac
 import http.client
-import ipaddress
 import json
 import logging
 import secrets
-import socket
 import urllib.error
 import urllib.request
 from datetime import UTC, datetime
 from http import HTTPStatus
 from typing import Annotated
-from urllib.parse import urlsplit
 from urllib.request import Request as URLRequest
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -43,6 +40,7 @@ from ..schemas import (
 from ..security import create_sso_token
 from ..storage import StorageBackend, get_storage_backend
 from ..tasks import _webhook_opener
+from ..url_safety import validate_public_http_url
 from .talks import _cancel_talk_jobs, _lock_event_for_room_operation
 
 
@@ -543,6 +541,14 @@ def create_event_api_key(
         else f'Event #{event_id} API Key'
     )
     webhook_url = payload.webhook_url if payload else None
+    if webhook_url:
+        try:
+            validate_public_http_url(webhook_url)
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=HTTPStatus.BAD_REQUEST,
+                detail=str(exc),
+            ) from exc
     webhook_secret = payload.webhook_secret if payload else None
 
     # Enforce at most 1 active API key per event by revoking previous key(s)
@@ -679,6 +685,13 @@ def update_event_webhook(
             detail='SSO sessions are not permitted to manage webhook settings',
         )
     check_event_access(event_id, user, db)
+    try:
+        validate_public_http_url(payload.url)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=HTTPStatus.BAD_REQUEST,
+            detail=str(exc),
+        ) from exc
 
     client = _get_event_client(event_id, db)
     # Check if client is shared across multiple events; if so, decouple this event
@@ -764,71 +777,6 @@ def delete_event_webhook(
         db.commit()
 
 
-def _validate_webhook_target_ip(url: str) -> None:
-    """Validate that the target URL resolves only to public, globally routable IP addresses.
-    Rejects loopback, private, link-local, reserved, and multicast IP addresses to mitigate SSRF.
-    """
-    parsed = urlsplit(url)
-    hostname = parsed.hostname
-    if not hostname:
-        raise ValueError('Invalid URL: missing hostname')
-
-    try:
-        raw_ip = ipaddress.ip_address(hostname.strip('[]'))
-    except ValueError:
-        raw_ip = None
-
-    if raw_ip is not None and (
-        not raw_ip.is_global
-        or raw_ip.is_multicast
-        or raw_ip.is_reserved
-        or raw_ip.is_private
-        or raw_ip.is_loopback
-        or raw_ip.is_link_local
-    ):
-        raise ValueError(
-            f'Requests to private, loopback, link-local, or special IP addresses ({hostname}) are not allowed'
-        )
-
-    try:
-        addr_info = socket.getaddrinfo(hostname, None)
-    except socket.gaierror as exc:
-        raise ValueError(
-            f"Could not resolve host '{hostname}': {exc.strerror or exc}"
-        ) from exc
-
-    if not addr_info:
-        raise ValueError(f"Could not resolve host '{hostname}'")
-
-    for item in addr_info:
-        sockaddr = item[4]
-        ip_str = sockaddr[0]
-        try:
-            ip_obj = ipaddress.ip_address(ip_str)
-        except ValueError as exc:
-            raise ValueError(f'Invalid IP address resolved for host: {ip_str}') from exc
-
-        check_ips = [ip_obj]
-        if isinstance(ip_obj, ipaddress.IPv6Address):
-            if ip_obj.ipv4_mapped:
-                check_ips.append(ip_obj.ipv4_mapped)
-            elif ip_obj in ipaddress.IPv6Network('64:ff9b::/96'):
-                check_ips.append(ipaddress.IPv4Address(ip_obj.packed[-4:]))
-
-        for target_ip in check_ips:
-            if (
-                not target_ip.is_global
-                or target_ip.is_multicast
-                or target_ip.is_reserved
-                or target_ip.is_private
-                or target_ip.is_loopback
-                or target_ip.is_link_local
-            ):
-                raise ValueError(
-                    f'Requests to private, loopback, link-local, or special IP addresses ({ip_str}) are not allowed'
-                )
-
-
 @router.post(
     '/{event_id}/webhook/test',
     response_model=schemas.WebhookTestResponse,
@@ -880,7 +828,7 @@ def test_event_webhook(
 
     # Validate target URL against SSRF
     try:
-        _validate_webhook_target_ip(target_url)
+        validate_public_http_url(target_url)
     except ValueError as exc:
         return schemas.WebhookTestResponse(
             success=False,
@@ -922,11 +870,14 @@ def test_event_webhook(
                 message=f'Webhook ping delivered successfully (HTTP {status_code}).',
             )
     except urllib.error.HTTPError as exc:
-        return schemas.WebhookTestResponse(
-            success=False,
-            status_code=exc.code,
-            message=f'Endpoint returned HTTP {exc.code}: {exc.reason}',
-        )
+        try:
+            return schemas.WebhookTestResponse(
+                success=False,
+                status_code=exc.code,
+                message=f'Endpoint returned HTTP {exc.code}: {exc.reason}',
+            )
+        finally:
+            exc.close()
     except urllib.error.URLError as exc:
         return schemas.WebhookTestResponse(
             success=False,

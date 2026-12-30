@@ -91,6 +91,7 @@ from .storage import (
     cleanup_intermediates,
     get_storage_backend,
 )
+from .url_safety import validate_public_http_url
 
 
 TRANSCODE_PRESETS = {
@@ -1785,7 +1786,19 @@ class _DisallowRedirectHandler(urllib.request.HTTPRedirectHandler):
         return None
 
 
-_webhook_opener = urllib.request.build_opener(_DisallowRedirectHandler)
+def _build_webhook_opener() -> urllib.request.OpenerDirector:
+    """Build an HTTP/HTTPS-only opener with no redirects, proxy env vars, or file/FTP handlers."""
+    opener = urllib.request.OpenerDirector()
+    opener.add_handler(urllib.request.UnknownHandler())
+    opener.add_handler(urllib.request.HTTPHandler())
+    opener.add_handler(urllib.request.HTTPSHandler())
+    opener.add_handler(urllib.request.HTTPDefaultErrorHandler())
+    opener.add_handler(urllib.request.HTTPErrorProcessor())
+    opener.add_handler(_DisallowRedirectHandler())
+    return opener
+
+
+_webhook_opener = _build_webhook_opener()
 
 
 # A host name (letters, digits, "-", "_", ".") or an IPv6 literal with an
@@ -1869,6 +1882,16 @@ def job_deliver_webhook(
 
     for attempt in (1, 2):
         try:
+            validate_public_http_url(webhook_url)
+        except ValueError:
+            logger.warning(
+                'Webhook delivery to %s aborted on attempt %d: target URL rejected by SSRF validation',
+                redacted_url,
+                attempt,
+            )
+            return False
+
+        try:
             req = Request(
                 webhook_url,
                 data=payload_bytes,
@@ -1891,13 +1914,31 @@ def job_deliver_webhook(
                     resp_status,
                     attempt,
                 )
-        except (urllib.error.URLError, http.client.HTTPException, ValueError) as exc:
+        except urllib.error.HTTPError as exc:
+            try:
+                logger.warning(
+                    'Webhook delivery to %s failed on attempt %d: %s',
+                    redacted_url,
+                    attempt,
+                    _describe_webhook_error(exc),
+                )
+            finally:
+                exc.close()
+        except (urllib.error.URLError, http.client.HTTPException) as exc:
             logger.warning(
                 'Webhook delivery to %s failed on attempt %d: %s',
                 redacted_url,
                 attempt,
                 _describe_webhook_error(exc),
             )
+        except ValueError as exc:
+            logger.warning(
+                'Webhook delivery to %s aborted on attempt %d: %s',
+                redacted_url,
+                attempt,
+                _describe_webhook_error(exc),
+            )
+            return False
 
         if attempt == 1:
             time.sleep(1)
