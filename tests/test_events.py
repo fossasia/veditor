@@ -1166,6 +1166,28 @@ def test_create_event_api_key_rejects_ssrf_and_invalid_webhook_url(
     assert len(db_session.scalars(select(models.Client)).all()) == 1
 
 
+def test_create_event_api_key_rejects_inherited_blocked_webhook_url(
+    db_session: Session, owned_event: models.Event
+) -> None:
+    existing = _create_client(
+        db_session,
+        [owned_event.id],
+        name='Legacy Client',
+        webhook_url='http://127.0.0.1:8000/internal',
+        webhook_secret='stored-secret',
+    )
+
+    res = client.post(
+        f'/events/{owned_event.id}/api-keys',
+        json={'name': 'Rotated Key'},
+    )
+    assert res.status_code == HTTPStatus.BAD_REQUEST
+
+    db_session.expire_all()
+    assert db_session.get(models.Client, existing.id) is not None
+    assert len(db_session.scalars(select(models.Client)).all()) == 1
+
+
 def test_test_event_webhook_closes_http_error_fp(owned_event: models.Event) -> None:
     fp = io.BytesIO(b'redirect body')
     http_error = HTTPError(

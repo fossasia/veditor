@@ -565,6 +565,52 @@ def test_job_deliver_webhook_revalidates_on_retry_attempt() -> None:
     mock_sleep.assert_called_once_with(1)
 
 
+def test_job_deliver_webhook_retries_transient_dns_then_succeeds() -> None:
+    mock_success_resp = MagicMock()
+    mock_success_resp.status = HTTPStatus.OK
+    mock_success_resp.__enter__.return_value = mock_success_resp
+
+    with (
+        patch(
+            'app.url_safety.socket.getaddrinfo',
+            side_effect=[
+                socket.gaierror(-3, 'Temporary failure in name resolution'),
+                [(socket.AF_INET, socket.SOCK_STREAM, 6, '', ('93.184.216.34', 443))],
+            ],
+        ),
+        patch(
+            'app.tasks._webhook_opener.open',
+            return_value=mock_success_resp,
+        ) as mock_open,
+        patch('time.sleep') as mock_sleep,
+    ):
+        result = job_deliver_webhook(
+            'https://flaky-dns.example.com/hook', 'secret', {'talk_id': 1}
+        )
+
+    assert result is True
+    assert mock_open.call_count == 1
+    mock_sleep.assert_called_once_with(1)
+
+
+def test_job_deliver_webhook_stops_after_two_dns_failures() -> None:
+    with (
+        patch(
+            'app.url_safety.socket.getaddrinfo',
+            side_effect=socket.gaierror(-3, 'Temporary failure in name resolution'),
+        ),
+        patch('app.tasks._webhook_opener.open') as mock_open,
+        patch('time.sleep') as mock_sleep,
+    ):
+        result = job_deliver_webhook(
+            'https://down-dns.example.com/hook', 'secret', {'talk_id': 1}
+        )
+
+    assert result is False
+    assert mock_open.call_count == 0
+    mock_sleep.assert_called_once_with(1)
+
+
 def test_job_deliver_webhook_closes_http_error_fp() -> None:
     fp = io.BytesIO(b'bad request')
     http_error = HTTPError(

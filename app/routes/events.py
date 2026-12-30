@@ -541,14 +541,6 @@ def create_event_api_key(
         else f'Event #{event_id} API Key'
     )
     webhook_url = payload.webhook_url if payload else None
-    if webhook_url:
-        try:
-            validate_public_http_url(webhook_url)
-        except ValueError as exc:
-            raise HTTPException(
-                status_code=HTTPStatus.BAD_REQUEST,
-                detail=str(exc),
-            ) from exc
     webhook_secret = payload.webhook_secret if payload else None
 
     # Enforce at most 1 active API key per event by revoking previous key(s)
@@ -568,6 +560,15 @@ def create_event_api_key(
                 webhook_url = webhook_client.webhook_url
             if not webhook_secret:
                 webhook_secret = webhook_client.webhook_secret
+
+    if webhook_url:
+        try:
+            validate_public_http_url(webhook_url)
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=HTTPStatus.BAD_REQUEST,
+                detail=str(exc),
+            ) from exc
 
     for existing_c in existing_clients:
         remaining = [eid for eid in (existing_c.event_ids or []) if eid != event_id]

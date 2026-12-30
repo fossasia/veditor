@@ -2,15 +2,25 @@
 
 from __future__ import annotations
 
-import ipaddress
 import socket
+from enum import StrEnum
+from ipaddress import IPv4Address, IPv6Address, IPv6Network, ip_address
 from urllib.parse import urlsplit
 
 
-_ALLOWED_SCHEMES = frozenset({'http', 'https'})
-_NAT64_WELL_KNOWN_PREFIX = ipaddress.IPv6Network('64:ff9b::/96')
+class AllowedURLScheme(StrEnum):
+    HTTP = 'http'
+    HTTPS = 'https'
 
-type IPAddress = ipaddress.IPv4Address | ipaddress.IPv6Address
+
+class DNSResolutionError(ValueError):
+    """Raised when a target hostname cannot be resolved via DNS."""
+
+
+_ALLOWED_SCHEMES = frozenset(AllowedURLScheme)
+_NAT64_WELL_KNOWN_PREFIX = IPv6Network('64:ff9b::/96')
+
+type IPAddress = IPv4Address | IPv6Address
 
 
 def _is_disallowed_ip(ip_obj: IPAddress) -> bool:
@@ -22,17 +32,17 @@ def _is_disallowed_ip(ip_obj: IPAddress) -> bool:
         or ip_obj.is_link_local
         or ip_obj.is_reserved
         or ip_obj.is_unspecified
+        or (isinstance(ip_obj, IPv6Address) and ip_obj.is_site_local)
     )
 
 
 def _expand_ip_candidates(ip_obj: IPAddress) -> list[IPAddress]:
-    candidates: list[IPAddress] = [ip_obj]
-    if isinstance(ip_obj, ipaddress.IPv6Address):
+    if isinstance(ip_obj, IPv6Address):
         if ip_obj.ipv4_mapped is not None:
-            candidates.append(ip_obj.ipv4_mapped)
-        elif ip_obj in _NAT64_WELL_KNOWN_PREFIX:
-            candidates.append(ipaddress.IPv4Address(ip_obj.packed[-4:]))
-    return candidates
+            return [ip_obj, ip_obj.ipv4_mapped]
+        if ip_obj in _NAT64_WELL_KNOWN_PREFIX:
+            return [IPv4Address(ip_obj.packed[-4:])]
+    return [ip_obj]
 
 
 def _check_ip_obj(ip_obj: IPAddress, display: str) -> None:
@@ -84,8 +94,10 @@ def validate_public_http_url(url: str) -> None:
 
     Rejects disallowed schemes, control characters, leading/trailing whitespace,
     missing hostnames, malformed ports, scoped IPv6 zone IDs, and loopback,
-    private, link-local, CGNAT, reserved, unspecified, or multicast addresses
-    (including IPv4-mapped IPv6 and NAT64 well-known prefix addresses).
+    private, link-local, site-local, CGNAT, reserved, unspecified, or multicast
+    addresses (including IPv4-mapped IPv6 and NAT64 well-known prefix addresses).
+    Raises DNSResolutionError (a ValueError subclass) on empty DNS results or
+    lookup failures.
     """
     _, hostname = validate_http_url_syntax(url)
 
@@ -96,7 +108,7 @@ def validate_public_http_url(url: str) -> None:
         )
 
     try:
-        raw_ip = ipaddress.ip_address(stripped_host)
+        raw_ip = ip_address(stripped_host)
     except ValueError:
         raw_ip = None
 
@@ -106,14 +118,14 @@ def validate_public_http_url(url: str) -> None:
     try:
         addr_info = socket.getaddrinfo(hostname, None)
     except socket.gaierror as exc:
-        raise ValueError(
+        raise DNSResolutionError(
             f"Could not resolve host '{hostname}': {exc.strerror or exc}"
         ) from exc
     except OSError as exc:
-        raise ValueError(f"Could not resolve host '{hostname}': {exc}") from exc
+        raise DNSResolutionError(f"Could not resolve host '{hostname}': {exc}") from exc
 
     if not addr_info:
-        raise ValueError(f"Could not resolve host '{hostname}'")
+        raise DNSResolutionError(f"Could not resolve host '{hostname}'")
 
     for item in addr_info:
         sockaddr = item[4]
@@ -123,7 +135,7 @@ def validate_public_http_url(url: str) -> None:
                 f'Requests to scoped IPv6 addresses ({ip_str}) are not allowed'
             )
         try:
-            ip_obj = ipaddress.ip_address(ip_str)
+            ip_obj = ip_address(ip_str)
         except ValueError as exc:
             raise ValueError(f'Invalid IP address resolved for host: {ip_str}') from exc
 

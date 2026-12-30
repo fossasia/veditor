@@ -3,7 +3,11 @@ from unittest.mock import patch
 
 import pytest
 
-from app.url_safety import validate_http_url_syntax, validate_public_http_url
+from app.url_safety import (
+    DNSResolutionError,
+    validate_http_url_syntax,
+    validate_public_http_url,
+)
 
 
 PUBLIC_ADDR_INFO = [(socket.AF_INET, socket.SOCK_STREAM, 6, '', ('93.184.216.34', 0))]
@@ -74,6 +78,7 @@ def test_validate_public_http_url_rejects_bad_syntax_without_dns(url: str) -> No
         '64:ff9b::127.0.0.1',
         '64:ff9b:1::127.0.0.1',
         'fe80::1',
+        'fec0::1',
         'fc00::1',
         'ff02::1',
     ],
@@ -104,7 +109,9 @@ def test_validate_public_http_url_rejects_raw_non_global_ips(ip: str) -> None:
         '::',
         '::ffff:127.0.0.1',
         '64:ff9b::127.0.0.1',
+        '64:ff9b:1::127.0.0.1',
         'fe80::1',
+        'fec0::1',
         'fc00::1',
         'fe80::1%eth0',
     ],
@@ -138,7 +145,7 @@ def test_validate_public_http_url_rejects_mixed_public_and_private_dns() -> None
 def test_validate_public_http_url_fails_closed_on_empty_dns_and_gaierror() -> None:
     with (
         patch('app.url_safety.socket.getaddrinfo', return_value=[]),
-        pytest.raises(ValueError, match='Could not resolve host'),
+        pytest.raises(DNSResolutionError, match='Could not resolve host'),
     ):
         validate_public_http_url('https://empty.example.com/hook')
 
@@ -147,9 +154,19 @@ def test_validate_public_http_url_fails_closed_on_empty_dns_and_gaierror() -> No
             'app.url_safety.socket.getaddrinfo',
             side_effect=socket.gaierror(-2, 'Name not known'),
         ),
-        pytest.raises(ValueError, match='Name not known'),
+        pytest.raises(DNSResolutionError, match='Name not known'),
     ):
         validate_public_http_url('https://missing.example.com/hook')
+
+
+def test_validate_public_http_url_accepts_public_nat64_address() -> None:
+    nat64_public = '64:ff9b::808:808'
+    with patch(
+        'app.url_safety.socket.getaddrinfo',
+        return_value=[(socket.AF_INET6, socket.SOCK_STREAM, 6, '', (nat64_public, 0))],
+    ):
+        validate_public_http_url(f'http://[{nat64_public}]/hook')
+        validate_public_http_url('https://nat64.example.com/hook')
 
 
 @pytest.mark.parametrize(

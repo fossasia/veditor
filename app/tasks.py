@@ -25,7 +25,7 @@ from decimal import ROUND_CEILING, Decimal
 from email.message import Message
 from pathlib import Path
 from typing import IO, Any, TypedDict
-from urllib.request import Request
+from urllib.request import OpenerDirector, Request
 
 import av
 from sqlalchemy import select, update
@@ -91,7 +91,7 @@ from .storage import (
     cleanup_intermediates,
     get_storage_backend,
 )
-from .url_safety import validate_public_http_url
+from .url_safety import DNSResolutionError, validate_public_http_url
 
 
 TRANSCODE_PRESETS = {
@@ -1786,9 +1786,9 @@ class _DisallowRedirectHandler(urllib.request.HTTPRedirectHandler):
         return None
 
 
-def _build_webhook_opener() -> urllib.request.OpenerDirector:
+def _build_webhook_opener() -> OpenerDirector:
     """Build an HTTP/HTTPS-only opener with no redirects, proxy env vars, or file/FTP handlers."""
-    opener = urllib.request.OpenerDirector()
+    opener = OpenerDirector()
     opener.add_handler(urllib.request.UnknownHandler())
     opener.add_handler(urllib.request.HTTPHandler())
     opener.add_handler(urllib.request.HTTPSHandler())
@@ -1883,6 +1883,16 @@ def job_deliver_webhook(
     for attempt in (1, 2):
         try:
             validate_public_http_url(webhook_url)
+        except DNSResolutionError as exc:
+            logger.warning(
+                'Webhook delivery to %s failed on attempt %d: %s',
+                redacted_url,
+                attempt,
+                _describe_webhook_error(exc),
+            )
+            if attempt == 1:
+                time.sleep(1)
+            continue
         except ValueError:
             logger.warning(
                 'Webhook delivery to %s aborted on attempt %d: target URL rejected by SSRF validation',
