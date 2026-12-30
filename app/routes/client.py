@@ -2,13 +2,14 @@ import secrets
 from http import HTTPStatus
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from .. import models, schemas
 from ..auth import get_client
 from ..db import get_db
 from ..schemas import WebhookInfoResponse, WebhookRegisterResponse
+from ..url_safety import validate_public_http_url
 
 
 router = APIRouter(
@@ -37,6 +38,13 @@ def register_webhook(
     If secret is not provided in payload, a cryptographically secure random secret is generated.
     """
     url = payload.url
+    try:
+        validate_public_http_url(url)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=HTTPStatus.BAD_REQUEST,
+            detail=str(exc),
+        ) from exc
     secret = (
         payload.secret.strip()
         if payload.secret and payload.secret.strip()

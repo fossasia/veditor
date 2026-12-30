@@ -1,13 +1,18 @@
 import hashlib
 import hmac
 import http.client
+import io
 import json
+import socket
+import urllib.request
 from datetime import UTC, datetime
 from email.message import Message
+from http import HTTPStatus
 from pathlib import Path
 from typing import Any
 from unittest.mock import MagicMock, patch
 from urllib.error import HTTPError, URLError
+from urllib.request import Request
 
 import pytest
 from fastapi.testclient import TestClient
@@ -27,6 +32,7 @@ from app.routes.events import _get_event_client
 from app.storage import get_storage_backend
 from app.tasks import (
     _redact_url,
+    _webhook_opener,
     job_cut,
     job_deliver_webhook,
     job_preview,
@@ -109,14 +115,20 @@ def test_register_webhook_invalid_url(db_session: Session) -> None:
 def test_register_webhook_custom_secret(db_session: Session) -> None:
     client_row = _create_api_client(db_session, event_ids=[1])
 
-    resp = client.post(
-        '/client/webhook',
-        json={
-            'url': 'https://example.com/webhook',
-            'secret': 'my-shared-secret-12345',
-        },
-        headers={'X-API-Key': API_KEY},
-    )
+    with patch(
+        'app.url_safety.socket.getaddrinfo',
+        return_value=[
+            (socket.AF_INET, socket.SOCK_STREAM, 6, '', ('93.184.216.34', 443))
+        ],
+    ):
+        resp = client.post(
+            '/client/webhook',
+            json={
+                'url': 'https://example.com/webhook',
+                'secret': 'my-shared-secret-12345',
+            },
+            headers={'X-API-Key': API_KEY},
+        )
     assert resp.status_code == 200
     data = resp.json()
     assert data['status'] == 'registered'
@@ -131,11 +143,17 @@ def test_register_webhook_custom_secret(db_session: Session) -> None:
 def test_register_webhook_auto_generated_secret(db_session: Session) -> None:
     client_row = _create_api_client(db_session, event_ids=[1])
 
-    resp = client.post(
-        '/client/webhook',
-        json={'url': 'https://example.com/webhook'},
-        headers={'X-API-Key': API_KEY},
-    )
+    with patch(
+        'app.url_safety.socket.getaddrinfo',
+        return_value=[
+            (socket.AF_INET, socket.SOCK_STREAM, 6, '', ('93.184.216.34', 443))
+        ],
+    ):
+        resp = client.post(
+            '/client/webhook',
+            json={'url': 'https://example.com/webhook'},
+            headers={'X-API-Key': API_KEY},
+        )
     assert resp.status_code == 200
     data = resp.json()
     assert data['status'] == 'registered'
@@ -144,6 +162,26 @@ def test_register_webhook_auto_generated_secret(db_session: Session) -> None:
 
     db_session.refresh(client_row)
     assert client_row.webhook_secret == data['secret']
+
+
+def test_register_webhook_rejects_ssrf_targets(db_session: Session) -> None:
+    client_row = _create_api_client(db_session, event_ids=[1])
+
+    for blocked_url in [
+        'http://127.0.0.1:8000/internal',
+        'http://169.254.169.254/latest/meta-data',
+        'http://10.0.0.5/webhook',
+    ]:
+        resp = client.post(
+            '/client/webhook',
+            json={'url': blocked_url},
+            headers={'X-API-Key': API_KEY},
+        )
+        assert resp.status_code == HTTPStatus.BAD_REQUEST
+
+    db_session.refresh(client_row)
+    assert client_row.webhook_url is None
+    assert client_row.webhook_secret is None
 
 
 def test_get_and_delete_webhook(db_session: Session) -> None:
@@ -283,7 +321,15 @@ def test_job_deliver_webhook_hmac_signing_and_success() -> None:
     mock_resp.status = 200
     mock_resp.__enter__.return_value = mock_resp
 
-    with patch('app.tasks._webhook_opener.open', return_value=mock_resp) as mock_open:
+    with (
+        patch(
+            'app.url_safety.socket.getaddrinfo',
+            return_value=[
+                (socket.AF_INET, socket.SOCK_STREAM, 6, '', ('93.184.216.34', 443))
+            ],
+        ),
+        patch('app.tasks._webhook_opener.open', return_value=mock_resp) as mock_open,
+    ):
         result = job_deliver_webhook(url, secret, payload)
 
         assert result is True
@@ -318,6 +364,12 @@ def test_job_deliver_webhook_logs_redacted_url(
 
     with (
         caplog.at_level('INFO', logger='app.tasks'),
+        patch(
+            'app.url_safety.socket.getaddrinfo',
+            return_value=[
+                (socket.AF_INET, socket.SOCK_STREAM, 6, '', ('93.184.216.34', 8443))
+            ],
+        ),
         patch('app.tasks._webhook_opener.open', return_value=mock_resp) as mock_open,
     ):
         assert job_deliver_webhook(url, 'secret', {'talk_id': 1}) is True
@@ -360,6 +412,12 @@ def test_job_deliver_webhook_failure_log_omits_url(
 
     with (
         caplog.at_level('INFO', logger='app.tasks'),
+        patch(
+            'app.url_safety.socket.getaddrinfo',
+            return_value=[
+                (socket.AF_INET, socket.SOCK_STREAM, 6, '', ('93.184.216.34', 443))
+            ],
+        ),
         patch('app.tasks._webhook_opener.open', side_effect=error),
         patch('time.sleep'),
     ):
@@ -389,6 +447,12 @@ def test_job_deliver_webhook_failure_log_includes_safe_details(
 ) -> None:
     with (
         caplog.at_level('INFO', logger='app.tasks'),
+        patch(
+            'app.url_safety.socket.getaddrinfo',
+            return_value=[
+                (socket.AF_INET, socket.SOCK_STREAM, 6, '', ('93.184.216.34', 443))
+            ],
+        ),
         patch('app.tasks._webhook_opener.open', side_effect=error),
         patch('time.sleep'),
     ):
@@ -413,6 +477,12 @@ def test_job_deliver_webhook_retry_success_on_second_attempt() -> None:
 
     with (
         patch(
+            'app.url_safety.socket.getaddrinfo',
+            return_value=[
+                (socket.AF_INET, socket.SOCK_STREAM, 6, '', ('93.184.216.34', 443))
+            ],
+        ),
+        patch(
             'app.tasks._webhook_opener.open',
             side_effect=[error_resp, mock_success_resp],
         ) as mock_open,
@@ -433,6 +503,12 @@ def test_job_deliver_webhook_fails_quietly_after_two_attempts() -> None:
     error_resp = URLError('Network unreachable')
 
     with (
+        patch(
+            'app.url_safety.socket.getaddrinfo',
+            return_value=[
+                (socket.AF_INET, socket.SOCK_STREAM, 6, '', ('93.184.216.34', 443))
+            ],
+        ),
         patch('app.tasks._webhook_opener.open', side_effect=error_resp) as mock_open,
         patch('time.sleep') as mock_sleep,
     ):
@@ -442,6 +518,138 @@ def test_job_deliver_webhook_fails_quietly_after_two_attempts() -> None:
         assert result is False
         assert mock_open.call_count == 2
         mock_sleep.assert_called_once_with(1)
+
+
+@pytest.mark.parametrize(
+    'blocked_url',
+    [
+        'http://127.0.0.1:8000/internal',
+        'http://169.254.169.254/latest/meta-data',
+        'file:///etc/passwd',
+        'ftp://93.184.216.34/hook',
+    ],
+)
+def test_job_deliver_webhook_rejects_ssrf_without_retry(blocked_url: str) -> None:
+    with (
+        patch('app.tasks._webhook_opener.open') as mock_open,
+        patch('time.sleep') as mock_sleep,
+    ):
+        result = job_deliver_webhook(blocked_url, 'secret', {'talk_id': 1})
+
+    assert result is False
+    assert mock_open.call_count == 0
+    assert mock_sleep.call_count == 0
+
+
+def test_job_deliver_webhook_revalidates_on_retry_attempt() -> None:
+    with (
+        patch(
+            'app.url_safety.socket.getaddrinfo',
+            side_effect=[
+                [(socket.AF_INET, socket.SOCK_STREAM, 6, '', ('93.184.216.34', 443))],
+                [(socket.AF_INET, socket.SOCK_STREAM, 6, '', ('127.0.0.1', 443))],
+            ],
+        ),
+        patch(
+            'app.tasks._webhook_opener.open',
+            side_effect=URLError('temporary failure'),
+        ) as mock_open,
+        patch('time.sleep') as mock_sleep,
+    ):
+        result = job_deliver_webhook(
+            'https://rebind.example.com/hook', 'secret', {'talk_id': 1}
+        )
+
+    assert result is False
+    assert mock_open.call_count == 1
+    mock_sleep.assert_called_once_with(1)
+
+
+def test_job_deliver_webhook_retries_transient_dns_then_succeeds() -> None:
+    mock_success_resp = MagicMock()
+    mock_success_resp.status = HTTPStatus.OK
+    mock_success_resp.__enter__.return_value = mock_success_resp
+
+    with (
+        patch(
+            'app.url_safety.socket.getaddrinfo',
+            side_effect=[
+                socket.gaierror(-3, 'Temporary failure in name resolution'),
+                [(socket.AF_INET, socket.SOCK_STREAM, 6, '', ('93.184.216.34', 443))],
+            ],
+        ),
+        patch(
+            'app.tasks._webhook_opener.open',
+            return_value=mock_success_resp,
+        ) as mock_open,
+        patch('time.sleep') as mock_sleep,
+    ):
+        result = job_deliver_webhook(
+            'https://flaky-dns.example.com/hook', 'secret', {'talk_id': 1}
+        )
+
+    assert result is True
+    assert mock_open.call_count == 1
+    mock_sleep.assert_called_once_with(1)
+
+
+def test_job_deliver_webhook_stops_after_two_dns_failures() -> None:
+    with (
+        patch(
+            'app.url_safety.socket.getaddrinfo',
+            side_effect=socket.gaierror(-3, 'Temporary failure in name resolution'),
+        ),
+        patch('app.tasks._webhook_opener.open') as mock_open,
+        patch('time.sleep') as mock_sleep,
+    ):
+        result = job_deliver_webhook(
+            'https://down-dns.example.com/hook', 'secret', {'talk_id': 1}
+        )
+
+    assert result is False
+    assert mock_open.call_count == 0
+    mock_sleep.assert_called_once_with(1)
+
+
+def test_job_deliver_webhook_closes_http_error_fp() -> None:
+    fp = io.BytesIO(b'bad request')
+    http_error = HTTPError(
+        'https://example.com/hook',
+        HTTPStatus.BAD_REQUEST,
+        'Bad Request',
+        Message(),
+        fp,
+    )
+    with (
+        patch(
+            'app.url_safety.socket.getaddrinfo',
+            return_value=[
+                (socket.AF_INET, socket.SOCK_STREAM, 6, '', ('93.184.216.34', 443))
+            ],
+        ),
+        patch('app.tasks._webhook_opener.open', side_effect=http_error),
+        patch('time.sleep'),
+    ):
+        result = job_deliver_webhook(
+            'https://example.com/hook', 'secret', {'talk_id': 1}
+        )
+
+    assert result is False
+    assert fp.closed is True
+
+
+def test_webhook_opener_restricts_handlers_and_blocks_file_scheme() -> None:
+    handler_types = {type(h) for h in vars(_webhook_opener)['handlers']}
+    for forbidden in (
+        urllib.request.FTPHandler,
+        urllib.request.FileHandler,
+        urllib.request.DataHandler,
+        urllib.request.ProxyHandler,
+    ):
+        assert forbidden not in handler_types
+
+    with pytest.raises(URLError):
+        _webhook_opener.open(Request('file:///etc/passwd'))
 
 
 # --- 4. Webhook Lifecycle Realignment Tests (Issue #274) ---

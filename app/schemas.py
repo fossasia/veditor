@@ -4,7 +4,6 @@ from datetime import UTC, date, datetime
 from decimal import Decimal
 from enum import Enum
 from typing import Annotated, Any, Literal, Self
-from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import (
@@ -25,6 +24,7 @@ from .consts import (
     normalize_speaker_emails,
 )
 from .retention import validate_retention_overrides
+from .url_safety import reject_control_chars, validate_http_url_syntax
 
 
 StrictPositiveInt = Annotated[int, Field(strict=True, gt=0)]
@@ -175,13 +175,10 @@ class WebhookRegisterRequest(BaseModel):
     @field_validator('url')
     @classmethod
     def validate_url(cls, v: str) -> str:
+        reject_control_chars(v)
         v = v.strip()
-        parsed = urlsplit(v)
-        if parsed.scheme not in ('http', 'https') or not parsed.netloc:
-            raise ValueError(
-                'Webhook URL must be a valid HTTP or HTTPS URL with a valid host'
-            )
-        return v
+        cleaned, _ = validate_http_url_syntax(v)
+        return cleaned
 
 
 class WebhookRegisterResponse(BaseModel):
@@ -205,13 +202,10 @@ class WebhookTestRequest(BaseModel):
     def validate_url(cls, v: str | None) -> str | None:
         if v is None:
             return None
+        reject_control_chars(v)
         v = v.strip()
-        parsed = urlsplit(v)
-        if parsed.scheme not in ('http', 'https') or not parsed.netloc:
-            raise ValueError(
-                'Webhook URL must be a valid HTTP or HTTPS URL with a valid host'
-            )
-        return v
+        cleaned, _ = validate_http_url_syntax(v)
+        return cleaned
 
 
 class WebhookTestResponse(BaseModel):
@@ -625,6 +619,18 @@ class ApiKeyCreate(BaseModel):
     name: str | None = None
     webhook_url: str | None = None
     webhook_secret: str | None = Field(default=None, max_length=255)
+
+    @field_validator('webhook_url')
+    @classmethod
+    def validate_webhook_url(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        reject_control_chars(v)
+        v = v.strip()
+        if not v:
+            return None
+        cleaned, _ = validate_http_url_syntax(v)
+        return cleaned
 
 
 class ApiKeyCreatedResponse(BaseModel):
