@@ -667,7 +667,9 @@ html[data-sidebar="collapsed"] .main-content {
   color: #fff;
   border-color: var(--v-primary);
 }
-.btn-primary:hover { background: var(--v-primary-hover); color: #fff; }
+.btn-primary:hover { background: var(--v-primary-hover); }
+/* Link buttons: keep text white, otherwise the global a:hover color wins. */
+a.btn-primary:hover { color: #fff; }
 
 .btn-success {
   background: var(--v-status-success-bg);
