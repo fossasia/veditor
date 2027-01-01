@@ -708,6 +708,18 @@ html[data-sidebar="collapsed"] .main-content {
 }
 .btn-ghost:hover { background: var(--v-bg-surface-hover); color: var(--v-text-primary); border-color: var(--v-border-strong); }
 
+.btn-secondary {
+  background: var(--v-bg-subtle);
+  color: var(--v-text-primary);
+  border-color: var(--v-border-strong);
+}
+.btn-secondary:hover {
+  background: var(--v-border-subtle);
+  color: var(--v-text-primary);
+  border-color: var(--v-text-muted);
+  text-decoration: none;
+}
+
 .btn-sm { padding: 4px 8px; font-size: 0.75rem; }
 .btn-lg { padding: 9px 18px; font-size: 0.9rem; }
 .btn:disabled { opacity: 0.45; cursor: not-allowed; }
