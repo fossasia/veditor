@@ -81,20 +81,6 @@ a.btn-auth-submit {
   margin-top: 8px;
 }
 
-/* Secondary Button styling */
-.btn-secondary {
-  background: var(--v-bg-subtle, #172033);
-  color: var(--v-text-primary, #f8fafc);
-  border: 1px solid var(--v-border-strong, #334155);
-}
-
-.btn-secondary:hover {
-  background: var(--v-border-subtle, #1e293b);
-  border-color: var(--v-text-muted, #64748b);
-  color: var(--v-text-primary, #f8fafc);
-  text-decoration: none;
-}
-
 /* Outline Button styling */
 .btn-outline {
   background: transparent;
