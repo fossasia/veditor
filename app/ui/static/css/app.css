@@ -667,7 +667,7 @@ html[data-sidebar="collapsed"] .main-content {
   color: #fff;
   border-color: var(--v-primary);
 }
-.btn-primary:hover { background: var(--v-primary-hover); }
+.btn-primary:hover { background: var(--v-primary-hover); color: #fff; }
 
 .btn-success {
   background: var(--v-status-success-bg);
